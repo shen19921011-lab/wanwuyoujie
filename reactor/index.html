@@ -1,0 +1,829 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>加氢反应器交互教学 V1.0</title>
+<style>
+  :root{
+    --bg:#f4f6f8; --panel:#ffffff; --panel2:#eef2f5; --ink:#1c2733; --ink2:#43536a;
+    --line:#c9d4de; --accent:#0f6f8f; --accent2:#b4551d; --good:#1e7d46; --bad:#b3261e;
+    --warn:#8a5a00; --chip:#e3edf3; --hot:#d43a1f; --steel:#5b7186;
+    --shadow:0 1px 3px rgba(20,40,60,.12);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#12181f; --panel:#1b242e; --panel2:#232f3b; --ink:#e6edf3; --ink2:#a9bccd;
+      --line:#3a4a5a; --accent:#4db3d6; --accent2:#e08a4c; --good:#4cc07c; --bad:#f0726a;
+      --warn:#e0b34c; --chip:#263544; --hot:#ff6a4d; --steel:#8fa8bc;
+      --shadow:0 1px 3px rgba(0,0,0,.5);
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;
+    font-size:15px; line-height:1.65; overflow-x:hidden;
+  }
+  .num{font-family:ui-monospace,"SF Mono",Consolas,"Roboto Mono",monospace; font-variant-numeric:tabular-nums}
+  .wrap{max-width:1180px; margin:0 auto; padding:14px 14px 48px}
+  header.top{border-bottom:3px solid var(--accent); padding:6px 2px 12px; margin-bottom:12px}
+  header.top h1{font-size:clamp(20px,4.6vw,30px); margin:0 0 4px; letter-spacing:.5px}
+  header.top .sub{color:var(--ink2); font-size:13.5px; margin:0}
+  .ver{display:inline-block; background:var(--accent); color:#fff; border-radius:4px; padding:0 8px; font-size:12.5px; margin-left:8px; vertical-align:2px}
+  section.panel{background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:14px 16px; margin:0 0 14px; box-shadow:var(--shadow)}
+  section.panel h2{font-size:18px; margin:0 0 8px; padding-bottom:6px; border-bottom:1px solid var(--line)}
+  section.panel h3{font-size:15.5px; margin:14px 0 6px}
+  p{margin:6px 0}
+  .small{font-size:13px; color:var(--ink2)}
+  .note{border-left:4px solid var(--accent2); background:var(--panel2); padding:8px 12px; border-radius:0 6px 6px 0; margin:10px 0; font-size:13.5px}
+  .danger{border-left-color:var(--bad)}
+  /* control bar */
+  .controls{position:sticky; top:0; z-index:30; background:var(--panel); border:1px solid var(--line); border-radius:8px; box-shadow:var(--shadow); padding:8px 10px; margin-bottom:14px}
+  .crow{display:flex; flex-wrap:wrap; gap:6px; align-items:center}
+  .crow + .crow{margin-top:6px}
+  .clabel{font-size:12.5px; color:var(--ink2); margin-right:2px; white-space:nowrap}
+  button,.segbtn{
+    min-height:38px; min-width:38px; padding:6px 12px; border:1px solid var(--line); border-radius:6px;
+    background:var(--panel2); color:var(--ink); font-size:14px; cursor:pointer; font-family:inherit;
+  }
+  button:hover{border-color:var(--accent)}
+  button.on,.segbtn.on{background:var(--accent); color:#fff; border-color:var(--accent)}
+  button:focus-visible,.segbtn:focus-visible{outline:2px solid var(--accent2); outline-offset:1px}
+  select{min-height:38px; border:1px solid var(--line); border-radius:6px; background:var(--panel2); color:var(--ink); font-size:14px; padding:4px 6px; font-family:inherit}
+  /* layout */
+  .grid2{display:grid; grid-template-columns:1fr; gap:14px}
+  @media (min-width:900px){ .grid2{grid-template-columns:1.25fr 1fr} }
+  .figbox{background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:6px}
+  .figbox svg{display:block; width:100%; height:auto}
+  figcaption{font-size:13px; color:var(--ink2); padding:6px 4px 2px}
+  /* sliders */
+  .slider-row{display:grid; grid-template-columns:118px 1fr 118px; gap:8px; align-items:center; padding:5px 0; border-bottom:1px dashed var(--line)}
+  .slider-row:last-child{border-bottom:none}
+  .slider-row label{font-size:13.5px}
+  .slider-row .val{text-align:right; font-size:13.5px}
+  input[type=range]{width:100%; height:38px; accent-color:var(--accent)}
+  @media (max-width:560px){ .slider-row{grid-template-columns:96px 1fr 96px} .slider-row label{font-size:12.5px} .slider-row .val{font-size:12px} }
+  /* 窄屏重排规则统一放在样式表末尾（见 .kbd-status 之后），确保覆盖此处之后的基础规则 */
+  .results{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; margin-top:10px}
+  .rcard{background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:8px 10px}
+  .rcard .rk{font-size:12.5px; color:var(--ink2)}
+  .rcard .rv{font-size:19px; font-weight:600}
+  .rcard .ru{font-size:12px; color:var(--ink2)}
+  /* tables */
+  .tblwrap{overflow-x:auto; -webkit-overflow-scrolling:touch; margin:8px 0}
+  table{border-collapse:collapse; width:100%; min-width:520px; font-size:13.5px}
+  th,td{border:1px solid var(--line); padding:6px 9px; text-align:left; vertical-align:top}
+  th{background:var(--panel2); font-weight:600}
+  td.n,th.n{text-align:right; font-variant-numeric:tabular-nums}
+  /* cases */
+  .casebtns{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px}
+  .casegrid{display:grid; grid-template-columns:1fr; gap:8px}
+  @media (min-width:760px){ .casegrid{grid-template-columns:1fr 1fr} }
+  .casecell{background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:8px 12px}
+  .casecell h4{margin:0 0 4px; font-size:13.5px; color:var(--accent)}
+  .casecell p{margin:0; font-size:13.5px}
+  /* self check */
+  .chk{font-size:13.5px}
+  .chk li{margin:3px 0}
+  .pass{color:var(--good); font-weight:700}
+  .fail{color:var(--bad); font-weight:700}
+  .formula{background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:10px 14px; font-size:14px; overflow-x:auto}
+  .formula .num{white-space:nowrap}
+  ol.refs{font-size:13.5px; padding-left:22px}
+  ol.refs li{margin:5px 0}
+  .eq{font-size:15px; background:var(--panel2); border:1px solid var(--line); border-radius:6px; padding:6px 12px; margin:6px 0; overflow-x:auto; white-space:nowrap}
+  .legend{display:flex; flex-wrap:wrap; gap:10px; font-size:12.5px; color:var(--ink2); margin-top:4px}
+  .sw{display:inline-block; width:12px; height:12px; border-radius:3px; vertical-align:-1px; margin-right:4px; border:1px solid var(--line)}
+  footer{font-size:12.5px; color:var(--ink2); text-align:center; padding:10px 0 0}
+  .kbd-status{font-size:13px; color:var(--ink2)}
+  .kbd-status b{color:var(--ink)}
+  /* 工艺路线对照表：当前场景对应列高亮，随场景切换联动 */
+  #routeTable[data-active="trickle"] th:nth-child(2),
+  #routeTable[data-active="trickle"] td:nth-child(2),
+  #routeTable[data-active="liquid"] th:nth-child(3),
+  #routeTable[data-active="liquid"] td:nth-child(3){background:var(--chip)}
+  /* ===== 窄屏重排：必须置于样式表末尾，覆盖前面的 table/.formula/.eq 基础规则，
+     消除公式区与三张宽表格在 375/390px 下的组件内横向滚动 ===== */
+  @media (max-width:640px){
+    .tblwrap{overflow-x:visible}
+    table{min-width:0 !important; width:100%; table-layout:fixed; font-size:12px}
+    th,td{min-width:0 !important; padding:5px 5px; white-space:normal; overflow-wrap:anywhere; word-break:break-word}
+    th:first-child,td:first-child{width:17%}
+    #sensTable th:nth-child(1),#sensTable td:nth-child(1){width:19%}
+    #sensTable th:nth-child(2),#sensTable td:nth-child(2){width:18%}
+    #sensTable th:nth-child(3),#sensTable td:nth-child(3){width:16%}
+    #sensTable th:nth-child(4),#sensTable td:nth-child(4){width:16%}
+    #sensTable th:nth-child(5),#sensTable td:nth-child(5){width:31%}
+    .formula{font-size:13px; overflow-x:visible}
+    .formula p{overflow-wrap:anywhere}
+    .formula .num{white-space:normal !important; overflow-wrap:anywhere}
+    .eq{white-space:normal !important; overflow-x:visible; overflow-wrap:anywhere; font-size:13.5px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <h1>加氢反应器交互教学系统<span class="ver">V1.0</span></h1>
+  <p class="sub">固定床加氢反应器内部结构 · 流体分布 · 床层压降 —— 面向装置操作人员、技师与技能竞赛学习人员</p>
+  <p class="sub">呈现方式说明：单文件、完全离线、零外部依赖的条件下，内联三维库既无法保证工程结构准确、又会显著增大文件体积，故本软件采用<strong>高质量二维 SVG 工程剖视动画</strong>（剖视 + 分层展示 + 局部放大），并在此如实说明。</p>
+</header>
+
+<!-- ============ 控制条 ============ -->
+<div class="controls" role="group" aria-label="动画与场景控制">
+  <div class="crow">
+    <span class="clabel">动画</span>
+    <button id="btnPlay" type="button">⏸ 暂停</button>
+    <button id="btnStep" type="button">单步 ▸</button>
+    <button id="btnReset" type="button">重置</button>
+    <span class="clabel">速度</span>
+    <button class="spd" data-s="0.5" type="button">0.5×</button>
+    <button class="spd on" data-s="1" type="button">1×</button>
+    <button class="spd" data-s="2" type="button">2×</button>
+    <span class="kbd-status" id="animStatus">状态：<b>运行中</b></span>
+  </div>
+  <div class="crow">
+    <span class="clabel">工艺场景</span>
+    <button class="scene on" data-scene="trickle" type="button">场景一：气液并流滴流床</button>
+    <button class="scene" data-scene="liquid" type="button">场景二：液相循环加氢（通用原理）</button>
+  </div>
+  <div class="crow">
+    <span class="clabel">显示</span>
+    <button class="layer on" data-layer="all" type="button">整体标注</button>
+    <button class="layer" data-layer="grade" type="button">分层展示（级配装填）</button>
+    <button class="layer" data-layer="measure" type="button">测点与差压</button>
+    <span class="clabel">局部放大</span>
+    <button class="zoom on" data-zoom="full" type="button">全图</button>
+    <button class="zoom" data-zoom="inlet" type="button">入口分配段</button>
+    <button class="zoom" data-zoom="quench" type="button">床层间冷氢段</button>
+    <button class="zoom" data-zoom="support" type="button">支撑段</button>
+  </div>
+  <div class="crow">
+    <span class="clabel">异常案例联动</span>
+    <select id="caseSel" aria-label="选择异常工况案例联动动画">
+      <option value="normal">正常运行</option>
+      <option value="maldist">入口分布不均</option>
+      <option value="plug">首床层局部堵塞</option>
+      <option value="dprise">床层压降逐渐升高</option>
+      <option value="tempabn">反应温度分布异常</option>
+      <option value="h2low">氢气供应不足</option>
+      <option value="deact">催化剂逐渐失活</option>
+    </select>
+    <span class="small">选择后主图动画与下方案例面板同步切换。</span>
+  </div>
+</div>
+
+<!-- ============ 主图 + 图表 ============ -->
+<section class="panel">
+  <h2>一、反应器剖视主图（动态）</h2>
+  <div class="grid2">
+    <figure class="figbox" style="margin:0">
+      <svg id="reactorSvg" viewBox="0 0 640 780" role="img" aria-label="固定床加氢反应器剖视图"></svg>
+      <figcaption id="figCaption">典型两床层固定床加氢反应器剖视：原料油与氢气自顶部进入，经入口分配器与气液分配盘均匀分布后并流向下通过催化剂床层；床层间设冷氢混合与再分配结构；底部经支撑格栅与惰性支撑材料后由出口排出。</figcaption>
+      <div class="legend">
+        <span><span class="sw" style="background:#3f8fbf"></span>液相（原料油/循环油）</span>
+        <span><span class="sw" style="background:#f2c14e"></span>气相（氢气）</span>
+        <span><span class="sw" style="background:#8a97a5"></span>催化剂床层</span>
+        <span><span class="sw" style="background:#c96f2e"></span>保护剂/级配层</span>
+        <span><span class="sw" style="background:#d43a1f"></span>热点（异常时）</span>
+      </div>
+    </figure>
+    <div>
+      <figure class="figbox" style="margin:0 0 10px">
+        <svg id="tempSvg" viewBox="0 0 460 300" role="img" aria-label="床层轴向温度分布图"></svg>
+        <figcaption>轴向温度分布（简化模型）：每床层温升按总绝热温升 ΔT 分配，床层间冷氢注入使温度回落。入口温度取 340 ℃ 仅作图示基准。</figcaption>
+      </figure>
+      <figure class="figbox" style="margin:0">
+        <svg id="dpSvg" viewBox="0 0 460 300" role="img" aria-label="床层压降图"></svg>
+        <figcaption>床层压降（单相 Ergun 估算）：累计压降随床层深度近似线性增加；柱状对比为当前工况与两个灵敏度工况。两相实际压降不可由此图直接推断。</figcaption>
+      </figure>
+    </div>
+  </div>
+  <div id="sceneDesc" class="note"></div>
+</section>
+
+<!-- ============ 交互计算 ============ -->
+<section class="panel">
+  <h2>二、交互计算：LHSV · Ergun 压降 · 简化绝热温升</h2>
+  <div class="formula">
+    <p style="margin:2px 0"><span class="num">LHSV = F / V<sub>cat</sub></span>　|　床层截面积 <span class="num">A = V<sub>cat</sub> / H</span>　|　空塔液速 <span class="num">u = F / A</span></p>
+    <p style="margin:2px 0">Ergun 方程（单相）：<span class="num">ΔP/L = 150(1−ε)²μu / (ε³d<sub>p</sub>²) + 1.75(1−ε)ρu² / (ε³d<sub>p</sub>)</span></p>
+    <p style="margin:2px 0">简化绝热温升：<span class="num">ΔT = q / (ρ·C<sub>p</sub>)</span>，C<sub>p</sub> 固定取 2.5 kJ/(kg·K)；q 为每立方米进料的反应放热量。</p>
+  </div>
+  <div id="sliders"></div>
+  <div class="results" id="results"></div>
+  <h3>灵敏度对照（其余参数保持默认，软件实时计算）</h3>
+  <div class="tblwrap"><table id="sensTable">
+    <thead><tr><th>工况</th><th class="n">ΔP/L（kPa/m）</th><th class="n">ΔP（kPa）</th><th class="n">ΔP（MPa）</th><th>说明</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+  <p class="small">读图要点：孔隙率 ε 出现在分母三次方项中，ε 由 0.38 降至 0.30 时压降放大约 2.6 倍——这正是床层结垢、粉尘沉积使压降快速上升的数学根源；颗粒直径 d<sub>p</sub> 增大则压降显著下降，但过大的颗粒会加剧孔内扩散限制，工程上需权衡。</p>
+  <div class="note danger">
+    <strong>Ergun 适用范围声明：</strong>上方压降为<strong>单相（液相）固定床估算，仅供教学</strong>。真实滴流床为气液两相流动，实际压降受气液流率、持液量、润湿效率与分布状态共同影响，<strong>Ergun 单相模型不能直接作为气液两相滴流床实际压降的预测依据</strong>；两相压降需采用两相压降关联式（如 Larkins 等关联式类模型）并结合装置实测差压判断。本软件对两相情况只作定性展示，不给伪精确数值。
+  </div>
+</section>
+
+<!-- ============ 双场景对照 ============ -->
+<section class="panel">
+  <h2>三、两种工艺路线对照</h2>
+  <div class="tblwrap"><table id="routeTable" data-active="trickle">
+    <thead><tr><th style="min-width:110px">对比项</th><th>场景一：常规气液并流滴流床加氢</th><th>场景二：液相循环加氢（通用原理）</th></tr></thead>
+    <tbody>
+      <tr><td>流体状态</td><td>气、液两相并流向下，液体以液膜/溪流方式流过催化剂颗粒表面，床层为部分润湿的滴流状态。</td><td>反应器内以液相为主体，氢气预先溶解于循环油/原料油中，床层接近全液相充满状态。</td></tr>
+      <tr><td>氢气供给方式</td><td>氢气与原料油在反应器入口混合后一同进入，气相连续供氢，靠气→液→固逐级传质到达活性中心。</td><td>氢气先在进料/循环油中溶解，靠溶解氢随液相带入床层；供氢量受氢在油中的溶解度与循环量制约。</td></tr>
+      <tr><td>循环油作用</td><td>一般无大流量液相循环（产品分馏后部分循环属流程层面安排）；反应热主要靠床层间冷氢调节。</td><td>大量循环油稀释新鲜进料、携带溶解氢、吸收并均布反应热，是控制温升与供氢的核心手段。</td></tr>
+      <tr><td>传质特点</td><td>存在气液界面传质与液固润湿问题；分布不均、沟流会显著降低有效润湿与转化率。</td><td>无气液界面阻力，液固传质路径短；但溶解氢浓度沿床层递减，需靠循环比与补氢维持反应推动力。</td></tr>
+      <tr><td>热量控制</td><td>床层间注入冷氢混合降温（冷氢箱/再分配盘），温升按床层分段控制。</td><td>大循环量本身即为热沉，进料被稀释、单程温升小，温度分布更均匀，热点风险相对低。</td></tr>
+      <tr><td>内件结构</td><td>入口分配器、气液分配盘、冷氢混合与再分配结构是关键内件，本软件主图即按此绘制。</td><td>各技术路线的内件差异较大（进料溶解、混合与分配方式各不相同），<strong>不得把滴流床内件照搬到液相工艺</strong>；本软件对液相场景只画通用原理示意，不指定具体专利结构。</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small">说明：不同液相加氢技术路线（如不同专利商的液相循环加氢工艺）在氢气溶解位置、循环回路与内件上存在差异，上表只讲各路线共有的通用原理，不将某一种具体专利工艺的结构泛化到全部装置。</p>
+</section>
+
+<!-- ============ 传质与反应机理 ============ -->
+<section class="panel">
+  <h2>四、传质与反应机理</h2>
+  <div class="grid2">
+    <figure class="figbox" style="margin:0">
+      <svg id="pelletSvg" viewBox="0 0 460 320" role="img" aria-label="催化剂颗粒外部传质与孔内扩散示意图"></svg>
+      <figcaption>反应物到达活性中心的路径：主体流动 → 穿越颗粒外液膜（外部传质）→ 沿孔道向内扩散（孔内扩散）→ 在内表面活性中心上反应。颗粒越大、孔越细长，孔内扩散阻力越大，催化剂内表面利用率（有效因子）越低。</figcaption>
+    </figure>
+    <div>
+      <h3 style="margin-top:0">主要反应（示意式）</h3>
+      <p class="small">加氢脱硫（HDS）——以二苯并噻吩类含硫化合物为例：</p>
+      <div class="eq">C<sub>12</sub>H<sub>8</sub>S ＋ 2H<sub>2</sub> → C<sub>12</sub>H<sub>10</sub>（联苯）＋ H<sub>2</sub>S</div>
+      <p class="small">加氢脱氮（HDN）——以吡啶为例，需先芳环加氢饱和再开环脱氮，通常比 HDS 更难：</p>
+      <div class="eq">C<sub>5</sub>H<sub>5</sub>N ＋ 5H<sub>2</sub> → C<sub>5</sub>H<sub>12</sub>（正戊烷）＋ NH<sub>3</sub></div>
+      <p class="small">烯烃饱和——放热明显，是床层温升的重要来源之一：</p>
+      <div class="eq">R—CH＝CH—R′ ＋ H<sub>2</sub> → R—CH<sub>2</sub>—CH<sub>2</sub>—R′ ＋ 热量</div>
+      <p class="small">芳烃饱和与加氢裂化为次要反应：温度过高、氢分压过高时裂化加剧，液体收率下降、温升失控风险上升。HDS/HDN 反应速率受氢分压、温度、LHSV 与催化剂活性共同影响；生成的 H<sub>2</sub>S、NH<sub>3</sub> 会竞争吸附、抑制反应，NH<sub>3</sub> 对 HDN 的抑制尤为显著。</p>
+    </div>
+  </div>
+  <h3>催化剂失活 与 床层堵塞：区别与关联</h3>
+  <div class="tblwrap"><table>
+    <thead><tr><th style="min-width:96px">对比项</th><th>催化剂失活</th><th>床层堵塞</th></tr></thead>
+    <tbody>
+      <tr><td>本质</td><td>活性中心数量/活性下降（化学问题）：结焦覆盖、金属（Ni、V、Fe 等）沉积中毒、活性相烧结等。</td><td>床层空隙被外来物填充（物理问题）：原料带入的机械杂质、腐蚀产物、结垢物、破碎催化剂粉尘沉积在床层顶部与空隙中。</td></tr>
+      <tr><td>主要表征</td><td>维持相同转化率所需温度（WABT）持续升高，产品硫/氮含量上升，温升幅度变小。</td><td>床层压降持续上升，分布恶化、沟流加剧，径向温差扩大。</td></tr>
+      <tr><td>发生位置</td><td>全床层均可发生，顶部床层因接触杂质与结焦前驱物最多往往最先失活。</td><td>以首床层顶部最典型，沉积层像“滤饼”一样形成在床层上表面。</td></tr>
+      <tr><td>可逆性</td><td>结焦失活可通过再生部分恢复；金属中毒与烧结基本不可逆。</td><td>装置运行中基本不可处理，通常需停工撇头（skimming）或更换顶部催化剂/保护剂。</td></tr>
+      <tr><td>相互关联</td><td colspan="2">堵塞造成分布不均与局部过热，局部过热又加速结焦失活；失活后为维持转化率被迫提温，提温再加速结焦与沉积——两者常互为因果、形成恶性循环，分析异常时必须分开取证、再判关联。</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ============ 异常工况案例 ============ -->
+<section class="panel">
+  <h2>五、异常工况教学案例</h2>
+  <p class="small">点击案例查看“现象—可能原因—影响—核查证据”四要素；主图动画与上方控制条的案例选择同步联动。</p>
+  <div class="casebtns" id="caseBtns"></div>
+  <div id="caseBody"></div>
+  <div class="note danger"><strong>安全声明：</strong>本面板及全软件均为<strong>教学模型</strong>，所列原因与处置思路只用于原理学习与竞赛答题训练，<strong>不得直接作为真实装置的操作、联锁调整或安全处置依据</strong>；实际异常必须按本装置操作规程、工艺卡片与应急预案执行，并听从当班调度与技术管理人员指挥。</div>
+</section>
+
+<!-- ============ 自检 ============ -->
+<section class="panel">
+  <h2>六、模型自检（打开自动运行）</h2>
+  <p class="small">自检用与计算面板完全相同的公式与默认工况，逐项核对下列手算锚点；任一不符即标红，提示模型实现有误。</p>
+  <ul class="chk" id="checkList"></ul>
+  <p class="small" id="checkSummary"></p>
+</section>
+
+<!-- ============ 边界与参考 ============ -->
+<section class="panel">
+  <h2>七、适用边界与参考文献</h2>
+  <h3>模型假设与适用边界</h3>
+  <ul style="font-size:13.5px; margin:6px 0; padding-left:20px">
+    <li>压降计算把床层视为均匀装填的单相固定床，流体物性（ρ、μ）在床层内取常数；不含气液两相、持液量与润湿修正。</li>
+    <li>绝热温升为简化估算：忽略气相带热、溶解热与轴向返混，C<sub>p</sub> 取定值 2.5 kJ/(kg·K)，仅用于理解量级与灵敏度。</li>
+    <li>轴向温度图按“两床层均分总温升、床层间冷氢降温 60%”的教学假设绘制，不代表任何具体装置的温度分布。</li>
+    <li>动画中颗粒/液滴的数量、速度与分布为定性示意，不对应真实流速与持液量数值。</li>
+    <li>本软件不使用任何企业内部资料；结构型式为公开文献中的典型固定床加氢反应器通用型式。</li>
+  </ul>
+  <h3>参考文献（均经核实，只引用以下文献）</h3>
+  <ol class="refs">
+    <li>Ergun, S., “Fluid Flow Through Packed Columns,” <i>Chemical Engineering Progress</i>, 48, 89–94, 1952.</li>
+    <li>Satterfield, C. N., “Trickle-Bed Reactors,” <i>AIChE Journal</i>, 21(2), 209–228, 1975. DOI: 10.1002/aic.690210202.</li>
+    <li>Ancheyta, J. &amp; Speight, J. G.（编）, <i>Hydroprocessing of Heavy Oils and Residua</i>, CRC Press, 2007. ISBN 9780849374197.</li>
+    <li>Gary, J. H., Handwerk, G. E. &amp; Kaiser, M. J., <i>Petroleum Refining: Technology and Economics</i>, 第5版, CRC Press, 2007（第8章 加氢处理）.</li>
+    <li>Stanislaus, A., Marafi, A. &amp; Rana, M. S., “Recent advances in the science and technology of ultra low sulfur diesel (ULSD) production,” <i>Catalysis Today</i>, 153, 1–68, 2010. DOI: 10.1016/j.cattod.2010.05.011.</li>
+    <li>Mederos, F. S., Ancheyta, J. &amp; Chen, J., “Review on criteria to ensure ideal behaviors in trickle-bed reactors,” <i>Applied Catalysis A: General</i>, 355, 1–19, 2009. DOI: 10.1016/j.apcata.2008.11.018.</li>
+    <li>Ancheyta, J., <i>Modeling and Simulation of Catalytic Reactors for Petroleum Refining</i>, Wiley, 2011. ISBN 978-0-470-18530-8.</li>
+  </ol>
+</section>
+
+<footer>加氢反应器交互教学系统 V1.0 · 单文件离线运行 · 全部计算在本地完成 · 教学模型，不作为装置操作依据</footer>
+</div>
+
+<script>
+"use strict";
+/* ================= 计算模型（动画、自检、面板共用） ================= */
+var CP = 2500; // J/(kg·K)，固定
+var DEFAULTS = {F:120, V:80, dp:1.6, eps:0.38, rho:850, mu:2.0, H:12, q:60};
+function compute(p){
+  var LHSV = p.F / p.V;                    // h^-1
+  var A = p.V / p.H;                       // m^2
+  var u_ms = (p.F/3600) / A;               // m/s
+  var dp_m = p.dp/1000, mu_Pas = p.mu/1000;
+  var visc = 150*Math.pow(1-p.eps,2)*mu_Pas*u_ms/(Math.pow(p.eps,3)*dp_m*dp_m);
+  var inert = 1.75*(1-p.eps)*p.rho*u_ms*u_ms/(Math.pow(p.eps,3)*dp_m);
+  var dPL = visc + inert;                  // Pa/m
+  var dP = dPL * p.H;                      // Pa
+  var dT = (p.q*1e6) / (p.rho * CP);       // K
+  return {LHSV:LHSV, A:A, u:u_ms, u_h:u_ms*3600, visc:visc, inert:inert,
+          dPL:dPL, dP:dP, dT:dT};
+}
+function fmt(x, d){ return x.toFixed(d); }
+
+/* ================= 滑杆与结果 ================= */
+var PARAMS = [
+  {k:'F',   name:'进料流量 F',        unit:'m³/h',      min:40,  max:240, step:1,   dec:0},
+  {k:'V',   name:'催化剂装填体积 V',  unit:'m³',        min:40,  max:160, step:1,   dec:0},
+  {k:'dp',  name:'颗粒等效直径 dp',   unit:'mm',        min:0.8, max:4.0, step:0.1, dec:1},
+  {k:'eps', name:'床层孔隙率 ε',      unit:'—',         min:0.30,max:0.45,step:0.01,dec:2},
+  {k:'rho', name:'流体密度 ρ',        unit:'kg/m³',     min:700, max:950, step:5,   dec:0},
+  {k:'mu',  name:'流体黏度 μ',        unit:'mPa·s',     min:0.5, max:8.0, step:0.1, dec:1},
+  {k:'H',   name:'床层高度 H',        unit:'m',         min:6,   max:18,  step:0.5, dec:1},
+  {k:'q',   name:'反应放热参数 q',    unit:'MJ/m³进料', min:20,  max:120, step:1,   dec:0}
+];
+var state = {}; PARAMS.forEach(function(pr){ state[pr.k]=DEFAULTS[pr.k]; });
+
+var slidersEl = document.getElementById('sliders');
+PARAMS.forEach(function(pr){
+  var row = document.createElement('div'); row.className='slider-row';
+  row.innerHTML = '<label for="sl_'+pr.k+'">'+pr.name+'</label>'+
+    '<input type="range" id="sl_'+pr.k+'" min="'+pr.min+'" max="'+pr.max+'" step="'+pr.step+'" value="'+DEFAULTS[pr.k]+'" aria-label="'+pr.name+'">'+
+    '<span class="val num" id="val_'+pr.k+'"></span>';
+  slidersEl.appendChild(row);
+});
+function valText(pr, v){ return fmt(v, pr.dec)+' '+pr.unit; }
+function refreshCalc(){
+  PARAMS.forEach(function(pr){
+    document.getElementById('val_'+pr.k).textContent = valText(pr, state[pr.k]);
+  });
+  var r = compute(state);
+  var cards = [
+    ['LHSV（液时空速）', fmt(r.LHSV,2), 'h⁻¹'],
+    ['床层截面积 A', fmt(r.A,2), 'm²'],
+    ['空塔液速 u', fmt(r.u,4)+' m/s', '＝ '+fmt(r.u_h,1)+' m/h'],
+    ['压降梯度 ΔP/L', fmt(r.dPL/1000,2), 'kPa/m（单相估算）'],
+    ['床层总压降 ΔP', fmt(r.dP/1000,1)+' kPa', '＝ '+fmt(r.dP/1e6,3)+' MPa'],
+    ['简化绝热温升 ΔT', fmt(r.dT,1), 'K（＝ ℃温差）'],
+    ['黏性项 / 惯性项', fmt(r.visc/1000,2)+' / '+fmt(r.inert/1000,2), 'kPa/m（低速下黏性项主导）']
+  ];
+  document.getElementById('results').innerHTML = cards.map(function(c){
+    return '<div class="rcard"><div class="rk">'+c[0]+'</div><div class="rv num">'+c[1]+'</div><div class="ru">'+c[2]+'</div></div>';
+  }).join('');
+  // 灵敏度表
+  var rows = [
+    ['当前工况', state, '滑杆当前取值'],
+    ['默认工况', DEFAULTS, 'F=120，V=80，dp=1.6，ε=0.38，ρ=850，μ=2.0，H=12，q=60'],
+    ['孔隙率 ε=0.30', Object.assign({}, DEFAULTS, {eps:0.30}), '模拟结垢/沉积使空隙变小'],
+    ['颗粒直径 dp=3.0 mm', Object.assign({}, DEFAULTS, {dp:3.0}), '模拟改用大颗粒级配装填']
+  ];
+  document.querySelector('#sensTable tbody').innerHTML = rows.map(function(row){
+    var rr = compute(row[1]);
+    return '<tr><td>'+row[0]+'</td><td class="n num">'+fmt(rr.dPL/1000,2)+'</td><td class="n num">'+fmt(rr.dP/1000,1)+'</td><td class="n num">'+fmt(rr.dP/1e6,3)+'</td><td>'+row[2]+'</td></tr>';
+  }).join('');
+  drawTempChart(r); drawDpChart(r);
+  return r;
+}
+PARAMS.forEach(function(pr){
+  document.getElementById('sl_'+pr.k).addEventListener('input', function(e){
+    state[pr.k] = parseFloat(e.target.value); refreshCalc();
+  });
+});
+
+/* ================= 图表（SVG） ================= */
+var SVGNS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs, parent){
+  var n = document.createElementNS(SVGNS, tag);
+  for (var k in attrs) n.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(n);
+  return n;
+}
+function txt(parent, x, y, s, size, anchor, fill, extra){
+  var t = el('text', {x:x, y:y, 'font-size':size||12, 'text-anchor':anchor||'middle',
+    fill: fill||'var(--ink2)', 'font-family':'inherit'}, parent);
+  if (extra) for (var k in extra) t.setAttribute(k, extra[k]);
+  t.textContent = s; return t;
+}
+var TIN = 340; // 入口温度图示基准 ℃
+function drawTempChart(r){
+  var svg = document.getElementById('tempSvg'); svg.innerHTML='';
+  var W=460,Hh=300, L=68,Rt=14,T=42,B=40, pw=W-L-Rt, ph=Hh-T-B;
+  var tmax = TIN + r.dT*1.25 + 10;
+  var X = function(frac){ return L + frac*pw; };
+  var Y = function(t){ return T + (tmax - t)/(tmax-(TIN-20))*ph; };
+  el('rect',{x:0,y:0,width:W,height:Hh,fill:'var(--panel)'},svg);
+  for (var i=0;i<=4;i++){
+    var tv = (TIN-20) + (tmax-(TIN-20))*i/4, y = Y(tv);
+    el('line',{x1:L,y1:y,x2:L+pw,y2:y,stroke:'var(--line)','stroke-width':1},svg);
+    txt(svg, L-6, y+4, Math.round(tv)+'', 11, 'end');
+  }
+  txt(svg, L, T-8, '温度（℃）', 11.5, 'start', 'var(--ink2)');
+  // 路径: 入口 -> 床1出口(+55% dT) -> 冷氢后(-60% of bed1 rise) -> 床2出口
+  var half = r.dT*0.55, after1 = TIN+half, quench = after1 - half*0.6, out = quench + r.dT*0.45;
+  var pts = [[0,TIN],[0.42,after1],[0.5,quench],[0.92,out],[1,out]];
+  var d = pts.map(function(p,i){ return (i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1); }).join(' ');
+  el('path',{d:d, fill:'none', stroke:'var(--hot)','stroke-width':2.5},svg);
+  pts.forEach(function(p){ el('circle',{cx:X(p[0]),cy:Y(p[1]),r:3.5,fill:'var(--hot)'},svg); });
+  txt(svg, X(0.21), Y(after1)-10, '床层一', 12);
+  txt(svg, X(0.71), Y(out)-10, '床层二', 12);
+  txt(svg, X(0.5), Y(quench)+20, '冷氢降温', 11.5, 'middle', 'var(--accent)');
+  txt(svg, X(0.02), Y(TIN)-8, '入口 '+TIN+'℃', 11.5, 'start');
+  txt(svg, X(0.99), Y(out)+18, '出口 '+fmt(out,0)+'℃', 11.5, 'end');
+  txt(svg, L+pw/2, Hh-8, '反应器轴向位置（入口 → 出口）', 12);
+  txt(svg, L+pw/2, 16, '轴向温度分布 · 总绝热温升 ΔT ≈ '+fmt(r.dT,1)+' K', 13, 'middle', 'var(--ink)', {'font-weight':'600'});
+}
+function drawDpChart(r){
+  var svg = document.getElementById('dpSvg'); svg.innerHTML='';
+  var W=460,Hh=300, L=68,Rt=14,T=42,B=40, pw=W-L-Rt, ph=Hh-T-B;
+  var rEps = compute(Object.assign({}, DEFAULTS, {eps:0.30}));
+  var rDp  = compute(Object.assign({}, DEFAULTS, {dp:3.0}));
+  var pmax = Math.max(r.dP, rEps.dP)*1.1/1000; // kPa
+  var X = function(frac){ return L + frac*pw; };
+  var Y = function(kpa){ return T + (1 - kpa/pmax)*ph; };
+  el('rect',{x:0,y:0,width:W,height:Hh,fill:'var(--panel)'},svg);
+  for (var i=0;i<=4;i++){
+    var pv = pmax*i/4, y = Y(pv);
+    el('line',{x1:L,y1:y,x2:L+pw,y2:y,stroke:'var(--line)','stroke-width':1},svg);
+    txt(svg, L-6, y+4, Math.round(pv)+'', 11, 'end');
+  }
+  txt(svg, L, T-8, '累计压降（kPa）', 11.5, 'start', 'var(--ink2)');
+  // 当前工况累计线（分两床层，斜率相同）
+  var d = 'M'+X(0)+' '+Y(0)+' L'+X(1)+' '+Y(r.dP/1000);
+  el('path',{d:d, fill:'none', stroke:'var(--accent)','stroke-width':2.5},svg);
+  txt(svg, X(0.97), Y(r.dP/1000)-8, '当前 ΔP≈'+fmt(r.dP/1000,0)+' kPa', 11.5, 'end', 'var(--accent)');
+  // 对比柱（右下小图区改为底部三柱）
+  var bars = [['ε=0.30', rEps.dP/1000, 'var(--bad)'], ['dp=3.0mm', rDp.dP/1000, 'var(--good)']];
+  bars.forEach(function(b, i){
+    var bx = L + pw*(0.55 + i*0.2), bw = pw*0.13;
+    el('rect',{x:bx, y:Y(b[1]), width:bw, height:(T+ph)-Y(b[1]), fill:b[2], opacity:0.75},svg);
+    txt(svg, bx+bw/2, Y(b[1])-5, fmt(b[1],0), 11);
+    txt(svg, bx+bw/2, T+ph+14, b[0], 10.5);
+  });
+  txt(svg, L+pw/2, Hh-8, '床层深度（入口 → 出口）与灵敏度工况总压降对比', 12);
+  txt(svg, L+pw/2, 16, '床层压降 · ΔP/L ≈ '+fmt(r.dPL/1000,2)+' kPa/m（单相估算）', 13, 'middle', 'var(--ink)', {'font-weight':'600'});
+}
+/* ================= 反应器主图 ================= */
+var RS = document.getElementById('reactorSvg');
+var INK='var(--ink)', LINE='var(--line)', STEEL='var(--steel)', ACC='var(--accent)';
+function rLabel(x, y, anchorX, anchorY, text, side){
+  el('line',{x1:anchorX,y1:anchorY,x2:x,y2:y,stroke:STEEL,'stroke-width':1}, RS);
+  el('circle',{cx:anchorX,cy:anchorY,r:2.5,fill:STEEL}, RS);
+  var t = el('text',{x:x,y:y,'font-size':13,fill:INK,'text-anchor':side||'start','font-family':'inherit'}, RS);
+  t.textContent = text;
+  t.setAttribute('class','lbl');
+  return t;
+}
+/* 床层几何（SVG 坐标） */
+var BED1 = {y0:300, y1:430}, BED2 = {y0:520, y1:650}, BEDX = {x0:225, x1:415};
+var anim = {t:0, playing:true, speed:1, scene:'trickle', layer:'all', kase:'normal', particles:[]};
+function buildReactor(){
+  RS.innerHTML='';
+  var defs = el('defs',{},RS);
+  var pat = el('pattern',{id:'catpat',width:14,height:14,patternUnits:'userSpaceOnUse'},defs);
+  el('rect',{x:0,y:0,width:14,height:14,fill:'#98a5b1'},pat);
+  el('circle',{cx:4,cy:4,r:2.6,fill:'#6e7d8c'},pat);
+  el('circle',{cx:11,cy:11,r:2.6,fill:'#7d8d9c'},pat);
+  var pat2 = el('pattern',{id:'guardpat',width:12,height:12,patternUnits:'userSpaceOnUse'},defs);
+  el('rect',{x:0,y:0,width:12,height:12,fill:'#d99a5b'},pat2);
+  el('circle',{cx:6,cy:6,r:2.4,fill:'#b4551d'},pat2);
+  // 液相循环回路（仅液相场景显示）
+  var loop = el('g',{id:'loopGroup',opacity:0},RS);
+  el('path',{d:'M455 690 L540 690 L540 130 L470 130',fill:'none',stroke:'#3f8fbf','stroke-width':5,'stroke-linejoin':'round'},loop);
+  el('path',{d:'M470 130 l-14 -6 l0 12 z',fill:'#3f8fbf'},loop);
+  el('circle',{cx:540,cy:430,r:17,fill:'var(--panel)',stroke:'#3f8fbf','stroke-width':3},loop);
+  txt(loop,540,435,'泵',12,'middle','#3f8fbf');
+  var lt = txt(loop,556,300,'循环油回路（示意）',12.5,'start','#3f8fbf');
+  lt.setAttribute('transform','rotate(-90 556 300)');
+  txt(loop,474,116,'氢气预溶于循环油后进料',12.5,'start','#3f8fbf');
+  // 筒体
+  el('path',{d:'M225 120 L225 700 Q225 748 320 748 Q415 748 415 700 L415 120',fill:'var(--panel)',stroke:STEEL,'stroke-width':3},RS);
+  el('path',{d:'M225 120 Q225 62 320 62 Q415 62 415 120',fill:'var(--panel2)',stroke:STEEL,'stroke-width':3},RS);
+  // 入口接管
+  el('rect',{x:302,y:20,width:36,height:44,fill:'var(--panel2)',stroke:STEEL,'stroke-width':3},RS);
+  el('rect',{x:292,y:14,width:56,height:10,fill:STEEL},RS);
+  // 出口接管
+  el('rect',{x:302,y:748,width:36,height:30,fill:'var(--panel2)',stroke:STEEL,'stroke-width':3},RS);
+  el('rect',{x:292,y:776,width:56,height:10,fill:STEEL},RS);
+  // 入口分配器（伞形/挡板式示意）
+  el('path',{d:'M320 78 L268 128 L372 128 Z',fill:'var(--panel2)',stroke:ACC,'stroke-width':2},RS);
+  // 气液分配盘
+  el('rect',{x:232,y:168,width:176,height:10,fill:ACC,opacity:0.85},RS);
+  for (var i=0;i<7;i++){ el('rect',{x:246+i*22,y:150,width:9,height:20,fill:ACC,opacity:0.85},RS); }
+  // 床层一：保护剂层 + 级配层 + 主催化剂
+  var g1 = el('g',{id:'bed1group'},RS);
+  el('rect',{x:BEDX.x0,y:262,width:BEDX.x1-BEDX.x0,height:26,fill:'url(#guardpat)',stroke:STEEL,'stroke-width':1},g1);
+  el('rect',{x:BEDX.x0,y:288,width:BEDX.x1-BEDX.x0,height:14,fill:'#c9ced4',stroke:STEEL,'stroke-width':1},g1);
+  el('rect',{x:BEDX.x0,y:BED1.y0+2,width:BEDX.x1-BEDX.x0,height:BED1.y1-BED1.y0-2,fill:'url(#catpat)',stroke:STEEL,'stroke-width':1},g1);
+  // 沉积带（堵塞类案例时增厚）
+  var dep = el('rect',{id:'depositRect',x:BEDX.x0,y:262,width:BEDX.x1-BEDX.x0,height:0,fill:'#5a4632',opacity:0.9},g1);
+  // 床间：冷氢管 + 混合箱 + 再分配盘
+  el('rect',{x:415,y:452,width:52,height:12,fill:'#f2c14e',stroke:STEEL,'stroke-width':1.5},RS);
+  el('rect',{x:252,y:446,width:136,height:26,fill:'var(--panel2)',stroke:ACC,'stroke-width':2},RS);
+  el('rect',{x:232,y:486,width:176,height:10,fill:ACC,opacity:0.85},RS);
+  for (var j=0;j<7;j++){ el('rect',{x:246+j*22,y:470,width:9,height:18,fill:ACC,opacity:0.85},RS); }
+  // 床层二
+  var g2 = el('g',{id:'bed2group'},RS);
+  el('rect',{x:BEDX.x0,y:500,width:BEDX.x1-BEDX.x0,height:18,fill:'url(#guardpat)',stroke:STEEL,'stroke-width':1},g2);
+  el('rect',{x:BEDX.x0,y:BED2.y0,width:BEDX.x1-BEDX.x0,height:BED2.y1-BED2.y0,fill:'url(#catpat)',stroke:STEEL,'stroke-width':1},g2);
+  // 热点（异常时显示）
+  var hot = el('ellipse',{id:'hotspot',cx:350,cy:560,rx:44,ry:26,fill:'#d43a1f',opacity:0},g2);
+  // 支撑格栅 + 惰性瓷球
+  el('rect',{x:228,y:664,width:184,height:9,fill:STEEL},RS);
+  for (var b=0;b<9;b++){ el('circle',{cx:246+b*21,cy:690,r:10,fill:'#d7dde3',stroke:STEEL,'stroke-width':1.2},RS); }
+  for (var b2=0;b2<8;b2++){ el('circle',{cx:257+b2*21,cy:710,r:9,fill:'#c3ccd4',stroke:STEEL,'stroke-width':1.2},RS); }
+  // 温度测点（热电偶套管）
+  var tg = el('g',{id:'tcGroup'},RS);
+  [330,395,555,625].forEach(function(y){
+    el('line',{x1:415,y1:y,x2:368,y2:y,stroke:'#b3261e','stroke-width':2},tg);
+    el('circle',{cx:415,cy:y,r:4,fill:'#b3261e'},tg);
+  });
+  // 差压引压线
+  var dg = el('g',{id:'dpGroup'},RS);
+  el('path',{d:'M225 268 L168 268 L168 660 L225 660',fill:'none',stroke:ACC,'stroke-width':2,'stroke-dasharray':'6 4'},dg);
+  el('rect',{x:138,y:440,width:60,height:44,fill:'var(--panel)',stroke:ACC,'stroke-width':2},dg);
+  txt(dg,168,459,'床层',12.5,'middle',ACC);
+  txt(dg,168,477,'差压 ΔP',12.5,'middle',ACC);
+  // 标注（class=lbl，可随分层模式显隐）
+  var lg = el('g',{id:'labelGroup'},RS);
+  function L(x,y,ax,ay,t,side){ var old=RS; /* 在标注组内绘制 */
+    var ln=el('line',{x1:ax,y1:ay,x2:x,y2:y,stroke:STEEL,'stroke-width':1},lg);
+    el('circle',{cx:ax,cy:ay,r:2.5,fill:STEEL},lg);
+    var tt=el('text',{x:x,y:y,'font-size':13,fill:INK,'text-anchor':side||'start','font-family':'inherit','class':'lbl'},lg);
+    tt.textContent=t; return tt; }
+  L(28,30,320,26,'原料油＋氢气入口','start');
+  L(452,96,368,100,'上封头','start');
+  L(452,150,340,124,'入口分配器','start');
+  L(452,176,400,172,'气液分配盘','start');
+  L(28,268,228,272,'保护剂层（脱金属/捕硅）','start');
+  L(28,296,228,295,'级配装填层','start');
+  L(28,368,228,368,'催化剂床层一','start');
+  L(452,458,462,458,'冷氢入口','start');
+  L(452,486,386,462,'冷氢混合箱＋再分配盘','start');
+  L(28,580,228,580,'催化剂床层二','start');
+  L(28,672,232,668,'支撑格栅','start');
+  L(28,706,240,700,'惰性瓷球支撑层','start');
+  L(452,724,400,716,'下封头','start');
+  L(452,762,340,762,'反应产物出口','start');
+  // 测点标注（class=lblM）
+  var mg = el('g',{id:'measureLabels'},RS);
+  function LM(x,y,ax,ay,t,side){
+    el('line',{x1:ax,y1:ay,x2:x,y2:y,stroke:'#b3261e','stroke-width':1},mg);
+    var tt=el('text',{x:x,y:y,'font-size':12.5,fill:'#b3261e','text-anchor':side||'start','font-family':'inherit','class':'lblM'},mg);
+    tt.textContent=t; }
+  LM(452,330,415,330,'床层温度测点（多点热电偶）');
+  LM(452,628,415,625,'床层温度测点');
+  LM(16,442,146,446,'差压变送器');
+  LM(16,460,140,464,'（测两床层总 ΔP）');
+  // 分层标注（class=lblG）
+  var gg = el('g',{id:'gradeLabels'},RS);
+  function LG(x,y,ax,ay,t,side){
+    el('line',{x1:ax,y1:ay,x2:x,y2:y,stroke:'#b4551d','stroke-width':1},gg);
+    var tt=el('text',{x:x,y:y,'font-size':12.5,fill:'#b4551d','text-anchor':side||'start','font-family':'inherit','class':'lblG'},gg);
+    tt.textContent=t; }
+  LG(28,246,228,262,'① 保护剂：大孔、低活性，先截留金属与结垢物','start');
+  LG(28,330,228,330,'② 主催化剂：粒径级配，上大下小过渡','start');
+  LG(452,540,408,545,'③ 下床同理分级，减小局部压降','start');
+  // 粒子层
+  el('g',{id:'particleLayer'},RS);
+  applyLayer();
+}
+function applyLayer(){
+  var mode = anim.layer;
+  var all = RS.querySelectorAll('.lbl'), m = RS.querySelectorAll('.lblM'), g = RS.querySelectorAll('.lblG');
+  function set(nodes, show){ nodes.forEach(function(n){ n.style.display = show?'':'none'; }); }
+  set(all, mode==='all');
+  set(m, mode==='measure');
+  set(g, mode==='grade');
+  var ml = document.getElementById('measureLabels'); if (ml) ml.style.display = mode==='measure'?'':'none';
+  var gl = document.getElementById('gradeLabels'); if (gl) gl.style.display = mode==='grade'?'':'none';
+  var tc = document.getElementById('tcGroup'); if (tc) tc.style.opacity = mode==='measure'?1:0.45;
+  var dp = document.getElementById('dpGroup'); if (dp) dp.style.opacity = mode==='measure'?1:0.45;
+}
+
+/* ================= 粒子动画 ================= */
+var PL = null;
+function spawnParticle(init){
+  var liquidScene = anim.scene==='liquid';
+  var isGas = !liquidScene && Math.random()<0.45;
+  var x;
+  if (anim.kase==='maldist'){ x = 240 + Math.random()*70; }       // 偏流到左侧
+  else { x = 238 + Math.random()*164; }
+  return {x:x, y: init? (140+Math.random()*560) : 138, r: isGas? 3.2:2.6,
+          gas:isGas, sp: 26+Math.random()*22, wob: Math.random()*6.28};
+}
+function resetParticles(){
+  anim.particles = [];
+  for (var i=0;i<70;i++) anim.particles.push(spawnParticle(true));
+}
+function stepAnim(dt){
+  anim.t += dt;
+  PL = document.getElementById('particleLayer'); if(!PL) return;
+  // 异常可视状态
+  var dep = document.getElementById('depositRect');
+  var depH = 0;
+  if (anim.kase==='plug') depH = 20;
+  else if (anim.kase==='dprise') depH = 8 + 6*Math.min(anim.t/8, 1);
+  if (dep) dep.setAttribute('height', Math.max(depH,0));
+  var hot = document.getElementById('hotspot');
+  if (hot) hot.setAttribute('opacity', anim.kase==='tempabn' ? (0.45+0.2*Math.sin(anim.t*3)) : 0);
+  var h2factor = anim.kase==='h2low' ? 0.25 : 1;
+  var slowTop = (anim.kase==='plug'||anim.kase==='dprise') ? 0.35 : 1;
+  var html = '';
+  anim.particles.forEach(function(p, idx){
+    var v = p.sp * anim.speed;
+    if (p.y>BED1.y0 && p.y<BED1.y0+40) v *= slowTop;                 // 堵塞段减速
+    if (anim.kase==='maldist' && p.x>330 && p.y>260 && p.y<660) v *= 0.25; // 右侧近乎滞流
+    p.y += v*dt;
+    p.x += Math.sin(anim.t*2 + p.wob)*4*dt;
+    if (p.gas && Math.random()>h2factor && p.y<300){ /* 氢气不足：气相粒子提前消散 */ if (Math.random()<0.02) p.y = 9999; }
+    if (p.y>742 || p.y>9000){
+      var np = spawnParticle(false); p.x=np.x; p.y=np.y; p.gas=np.gas; p.r=np.r; p.sp=np.sp;
+    }
+    var col = p.gas ? '#f2c14e' : (anim.scene==='liquid' ? '#3f8fbf' : '#3f8fbf');
+    var op = p.gas ? 0.95 : 0.8;
+    if (anim.kase==='deact' && !p.gas) col = '#7fa8c9';
+    html += '<circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="'+p.r+'" fill="'+col+'" opacity="'+op+'"/>';
+  });
+  PL.innerHTML = html;
+}
+var lastTs = null;
+function loop(ts){
+  if (lastTs===null) lastTs = ts;
+  var dt = Math.min((ts-lastTs)/1000, 0.05); lastTs = ts;
+  if (anim.playing) stepAnim(dt);
+  requestAnimationFrame(loop);
+}
+
+/* ================= 催化剂颗粒示意 ================= */
+(function(){
+  var svg = document.getElementById('pelletSvg'); svg.innerHTML='';
+  el('rect',{x:0,y:0,width:460,height:320,fill:'var(--panel)'},svg);
+  // 主体流 + 液膜
+  el('circle',{cx:230,cy:160,r:96,fill:'#d7dde3',stroke:'var(--steel)','stroke-width':2},svg);
+  el('circle',{cx:230,cy:160,r:82,fill:'#aeb9c4',stroke:'var(--accent)','stroke-width':2,'stroke-dasharray':'5 4'},svg);
+  // 孔道
+  [[230,84],[168,110],[292,110],[150,180],[310,180],[200,232],[262,232]].forEach(function(c){
+    el('circle',{cx:c[0],cy:c[1],r:11,fill:'var(--panel)',stroke:'var(--steel)','stroke-width':1.2},svg);
+    el('circle',{cx:c[0],cy:c[1],r:3.5,fill:'#b4551d'},svg);
+  });
+  txt(svg,230,164,'催化剂颗粒',14,'middle','var(--ink)',{'font-weight':'600'});
+  txt(svg,230,182,'（内表面活性中心）',11.5);
+  // 外部传质箭头
+  el('path',{d:'M52 90 L128 128',stroke:'#3f8fbf','stroke-width':2.5,marker:'none'},svg);
+  el('path',{d:'M128 128 l-14 -1 l6 12 z',fill:'#3f8fbf'},svg);
+  el('path',{d:'M52 240 L126 200',stroke:'#3f8fbf','stroke-width':2.5},svg);
+  el('path',{d:'M126 200 l-14 2 l5 -13 z',fill:'#3f8fbf'},svg);
+  txt(svg,40,70,'主体液流',12.5,'start','#3f8fbf');
+  txt(svg,96,86,'外部传质：穿过液膜',12.5,'start','#3f8fbf');
+  // 孔内扩散箭头
+  el('path',{d:'M330 96 L268 122',stroke:'#b4551d','stroke-width':2.5},svg);
+  el('path',{d:'M268 122 l13 -6 l-1 13 z',fill:'#b4551d'},svg);
+  txt(svg,318,74,'孔内扩散：沿孔道向内',12.5,'start','#b4551d');
+  txt(svg,318,92,'产物反向扩散出来',12.5,'start','#b4551d');
+  txt(svg,230,306,'液膜＝外部传质阻力 · 孔道＝内扩散阻力 · 与表面反应串联',10.5,'middle');
+})();
+
+/* ================= 场景说明 ================= */
+var SCENE_DESC = {
+  trickle: '<strong>场景一 · 气液并流滴流床：</strong>原料油与氢气自顶部入口进入，经入口分配器减速均布、气液分配盘分散后，气液两相并流向下通过床层。液体润湿催化剂外表面成膜流动，氢气须经气→液→固逐级传质才能到达活性中心；床层温度靠分段床层＋床层间冷氢注入控制。主图中黄色圆点为气相、蓝色圆点为液相。',
+  liquid: '<strong>场景二 · 液相循环加氢（通用原理）：</strong>氢气预先溶解于循环油中随液相进入反应器（图中右侧蓝色回路为示意），床层以液相为主体、无连续气相；大流量循环油同时承担供氢载体、稀释进料与移热三项作用，单程温升小、温度均匀。本图只表达通用原理：具体装置的溶解、混合与分配内件因技术路线而异，不照搬滴流床结构。'
+};
+var FIG_CAPTIONS = {
+  trickle: '典型两床层固定床加氢反应器剖视：原料油与氢气自顶部进入，经入口分配器与气液分配盘均匀分布后并流向下通过催化剂床层；床层间设冷氢混合与再分配结构；底部经支撑格栅与惰性支撑材料后由出口排出。',
+  liquid: '液相循环加氢通用原理示意：氢气预溶于循环油后随液相进料（右侧蓝色回路与泵为示意），床层以液相为主体、无连续气相；循环油兼作供氢载体、稀释剂与热沉。具体装置的溶解与分配内件因技术路线而异，此图不照搬滴流床内件结构。'
+};
+function setSceneDesc(){ document.getElementById('sceneDesc').innerHTML = SCENE_DESC[anim.scene];
+  var loop = document.getElementById('loopGroup'); if (loop) loop.setAttribute('opacity', anim.scene==='liquid'?1:0);
+  var rt = document.getElementById('routeTable'); if (rt) rt.setAttribute('data-active', anim.scene);
+  var fc = document.getElementById('figCaption'); if (fc) fc.textContent = FIG_CAPTIONS[anim.scene]; }
+
+/* ================= 异常案例 ================= */
+var CASES = {
+  normal:{name:'正常运行', ph:'各床层温升平稳、径向温差小，床层差压稳定在基线附近，产品硫/氮含量合格且波动小。',
+    cause:'分配均匀、催化剂活性正常、氢气供应充足，为基准工况，其余案例均与此对照。',
+    impact:'无异常影响；该状态的参数（温升、ΔP 基线）是判断后续异常的参照。',
+    check:'记录基线：各点温度、床层 ΔP、LHSV、氢油比、产品质量，作为趋势对比起点。'},
+  maldist:{name:'入口分布不均', ph:'床层径向温差扩大，局部温度偏高、其余区域温度偏低；总转化率下降，产品质量波动。主图中流体明显偏向一侧（沟流）。',
+    cause:'分配盘堵塞/破损、分配器安装水平度偏差、进料带入杂质局部堵孔、床层顶部结垢不平。',
+    impact:'催化剂利用率下降，热点区结焦加速，可能演变为局部堵塞与压降上升。',
+    check:'核查同层多点热电偶的径向温差；对比各床层温升分配；查分配盘检修记录与进料过滤器差压；必要时停工检查分配内件。'},
+  plug:{name:'首床层局部堵塞', ph:'首床层差压明显上升（主图床层一顶部出现沉积带、流速变慢），分布进一步恶化，下游床层温升前移。',
+    cause:'原料机械杂质、腐蚀产物（硫化铁等）、结焦物在床层顶部沉积形成“滤饼”；保护剂级配失效或已饱和。',
+    impact:'总压降上升、循环氢压缩机负荷增加；偏流加剧可诱发热点；严重时被迫降量或停工撇头。',
+    check:'分床层差压趋势（区分是哪一床涨）；原料杂质与过滤器运行记录；保护剂装填量与运行周期；反应器压降与进料量的对应关系。'},
+  dprise:{name:'床层压降逐渐升高', ph:'数周至数月尺度上床层 ΔP 缓慢爬升（主图沉积带逐渐增厚），提量时压降涨幅明显放大。',
+    cause:'沉积与结焦的渐进过程：杂质沉积、床层顶部结垢、催化剂粉化破碎、结焦使孔隙率 ε 下降——由 Ergun 公式 ε 位于分母三次方，ε 从 0.38 降到 0.30 压降即放大约 2.6 倍。',
+    impact:'能耗上升、处理量受限；若伴随分布恶化，将与失活互相加速，缩短运行周期。',
+    check:'ΔP 长期趋势图并按流量平方/黏性项做归一化对比；区分“沉积型”（伴分布恶化）与“活性型”问题；核对原料性质变化（铁、硅、沥青质含量）。'},
+  tempabn:{name:'反应温度分布异常', ph:'某床层出现局部热点（主图红色发光区），同层温差突增，或床层温升整体前移/后移。',
+    cause:'分布不均造成局部富集反应、冷氢注入故障或混合不均、热电偶故障假指示、进料性质突变（烯烃/芳烃含量升高放热增大）。',
+    impact:'热点区催化剂加速结焦失活，极端情况下温度失控风险上升；必须与假指示严格区分后再行动。',
+    check:'同层相邻测点交叉验证、与床层总温升及产品质量互相印证；查冷氢阀开度与流量；核对进料分析数据。先排除仪表故障，再判断工艺异常。'},
+  h2low:{name:'氢气供应不足', ph:'床层温升减小、转化率下降，产品硫含量上升；主图中气相（黄色）粒子明显稀疏。循环氢量/氢分压低于工艺卡片下限。',
+    cause:'新氢供应中断或量不足、循环氢压缩机故障、氢气纯度下降（甲烷等惰性组分积累、排放气量不足）、系统泄漏或氢耗突增（进料变重）。',
+    impact:'HDS/HDN 反应受抑、催化剂结焦加速（氢分压低时尤甚），长期低氢运行显著缩短催化剂寿命。',
+    check:'新氢与循环氢流量、循环氢纯度分析、氢分压核算、压缩机运行状态、反应系统压力与排放气量。'},
+  deact:{name:'催化剂逐渐失活', ph:'为维持产品合格，反应温度（WABT）被迫逐步提高，床层温升幅度变小；压降可基本不变——这是与堵塞的关键区别。主图中液相粒子颜色变浅，示意转化不足。',
+    cause:'结焦覆盖活性中心（可再生）、原料中 Ni/V/Fe/Si 等杂质沉积中毒（多不可逆）、长期高温使活性相烧结。',
+    impact:'运行周期终点临近；末期提温空间耗尽后产品不合格，需安排再生或换剂。',
+    check:'WABT 趋势与失活速率（℃/月）；产品质量与温度的对应关系；压降是否同步变化（不变→偏失活，上升→偏堵塞）；原料杂质分析与催化剂运行时间。'}
+};
+var caseBtns = document.getElementById('caseBtns');
+Object.keys(CASES).forEach(function(k){
+  var b = document.createElement('button'); b.type='button'; b.textContent = CASES[k].name;
+  b.setAttribute('data-case', k); if (k==='normal') b.className='on';
+  b.addEventListener('click', function(){ selectCase(k, true); });
+  caseBtns.appendChild(b);
+});
+function selectCase(k, fromBtn){
+  anim.kase = k;
+  document.getElementById('caseSel').value = k;
+  caseBtns.querySelectorAll('button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-case')===k); });
+  var c = CASES[k];
+  document.getElementById('caseBody').innerHTML =
+    '<h3 style="margin-top:4px">案例：'+c.name+'</h3><div class="casegrid">'+
+    '<div class="casecell"><h4>异常现象</h4><p>'+c.ph+'</p></div>'+
+    '<div class="casecell"><h4>可能原因</h4><p>'+c.cause+'</p></div>'+
+    '<div class="casecell"><h4>影响</h4><p>'+c.impact+'</p></div>'+
+    '<div class="casecell"><h4>需要核查的证据</h4><p>'+c.check+'</p></div></div>';
+}
+document.getElementById('caseSel').addEventListener('change', function(e){ selectCase(e.target.value, false); });
+
+/* ================= 控制条接线 ================= */
+var btnPlay = document.getElementById('btnPlay');
+function setPlaying(p){ anim.playing = p;
+  btnPlay.textContent = p ? '⏸ 暂停' : '▶ 播放';
+  document.getElementById('animStatus').innerHTML = '状态：<b>'+(p?'运行中':'已暂停')+'</b>'; }
+btnPlay.addEventListener('click', function(){ setPlaying(!anim.playing); });
+document.getElementById('btnStep').addEventListener('click', function(){ setPlaying(false); stepAnim(0.3); });
+document.getElementById('btnReset').addEventListener('click', function(){
+  PARAMS.forEach(function(pr){ state[pr.k]=DEFAULTS[pr.k]; document.getElementById('sl_'+pr.k).value = DEFAULTS[pr.k]; });
+  refreshCalc(); anim.t = 0; resetParticles(); selectCase('normal', false); setPlaying(true);
+});
+document.querySelectorAll('.spd').forEach(function(b){ b.addEventListener('click', function(){
+  document.querySelectorAll('.spd').forEach(function(x){ x.classList.remove('on'); });
+  b.classList.add('on'); anim.speed = parseFloat(b.getAttribute('data-s')); }); });
+document.querySelectorAll('.scene').forEach(function(b){ b.addEventListener('click', function(){
+  document.querySelectorAll('.scene').forEach(function(x){ x.classList.remove('on'); });
+  b.classList.add('on'); anim.scene = b.getAttribute('data-scene'); setSceneDesc(); resetParticles(); }); });
+document.querySelectorAll('.layer').forEach(function(b){ b.addEventListener('click', function(){
+  document.querySelectorAll('.layer').forEach(function(x){ x.classList.remove('on'); });
+  b.classList.add('on'); anim.layer = b.getAttribute('data-layer'); applyLayer(); }); });
+var ZOOMS = { full:'0 0 640 780', inlet:'180 0 300 300', quench:'180 400 300 300', support:'180 560 300 240' };
+document.querySelectorAll('.zoom').forEach(function(b){ b.addEventListener('click', function(){
+  document.querySelectorAll('.zoom').forEach(function(x){ x.classList.remove('on'); });
+  b.classList.add('on'); RS.setAttribute('viewBox', ZOOMS[b.getAttribute('data-zoom')]); }); });
+
+/* ================= 自检 ================= */
+(function(){
+  var tol = 0.03; // 3% 相对容差
+  function chk(name, got, want, unit, dec){
+    var ok = Math.abs(got-want) <= Math.max(Math.abs(want)*tol, Math.pow(10,-dec)/2 + 1e-9);
+    return {name:name, got:fmt(got, dec), want:fmt(want, dec), unit:unit, ok:ok};
+  }
+  var r = compute(DEFAULTS);
+  var rE = compute(Object.assign({}, DEFAULTS, {eps:0.30}));
+  var rD = compute(Object.assign({}, DEFAULTS, {dp:3.0}));
+  var items = [
+    chk('LHSV = F/V', r.LHSV, 1.5, 'h⁻¹', 2),
+    chk('床层截面积 A = V/H', r.A, 6.67, 'm²', 2),
+    chk('空塔液速 u', r.u, 0.0050, 'm/s', 4),
+    chk('空塔液速 u', r.u_h, 18, 'm/h', 1),
+    chk('压降梯度 ΔP/L（默认）', r.dPL/1000, 4.37, 'kPa/m', 2),
+    chk('总压降 ΔP（默认）', r.dP/1000, 52, 'kPa', 0),
+    chk('总压降 ΔP（默认）', r.dP/1e6, 0.052, 'MPa', 3),
+    chk('绝热温升 ΔT', r.dT, 28.2, 'K', 1),
+    chk('灵敏度 ε=0.30：ΔP/L', rE.dPL/1000, 11.2, 'kPa/m', 1),
+    chk('灵敏度 ε=0.30：ΔP', rE.dP/1000, 135, 'kPa', 0),
+    chk('灵敏度 dp=3.0 mm：ΔP/L', rD.dPL/1000, 1.31, 'kPa/m', 2),
+    chk('灵敏度 dp=3.0 mm：ΔP', rD.dP/1000, 15.7, 'kPa', 1)
+  ];
+  var allOk = true;
+  document.getElementById('checkList').innerHTML = items.map(function(it){
+    if (!it.ok) allOk = false;
+    return '<li>'+it.name+'：软件计算 <span class="num">'+it.got+' '+it.unit+'</span>，手算锚点 <span class="num">'+it.want+' '+it.unit+'</span> —— <span class="'+(it.ok?'pass':'fail')+'">'+(it.ok?'✓ 通过':'✗ 不符')+'</span></li>';
+  }).join('');
+  document.getElementById('checkSummary').innerHTML = allOk
+    ? '<span class="pass">自检结论：全部 '+items.length+' 项锚点通过，计算模型与手算结果一致。</span>'
+    : '<span class="fail">自检结论：存在不符项，请勿使用本页计算结果并检查模型实现。</span>';
+})();
+
+/* ================= 初始化 ================= */
+buildReactor();
+resetParticles();
+refreshCalc();
+setSceneDesc();
+selectCase('normal', false);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
