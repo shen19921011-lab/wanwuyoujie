@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>离心泵性能曲线与管网系统综合交互教学软件 V1.0</title>
+<style>
+:root{
+  --bg:#eef2f5; --panel:#ffffff; --panel2:#f2f6f9; --ink:#1b2733; --ink2:#43536a;
+  --line:#c9d4de; --accent:#0b6fa4; --accent2:#c25e00; --good:#1d7a3d; --bad:#b3261e;
+  --warnbg:#fff3d6; --warnline:#d9a400; --chip:#e3eef5;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#12181e; --panel:#1b232b; --panel2:#232e38; --ink:#e8eef3; --ink2:#b6c4d1;
+    --line:#3a4a59; --accent:#5cb3dd; --accent2:#f0a35e; --good:#6fce8e; --bad:#ff8a80;
+    --warnbg:#3a2f10; --warnline:#d9a400; --chip:#24384a; }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.65 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  max-width:1060px;margin:0 auto;padding:14px 14px 60px}
+h1{font-size:22px;line-height:1.35;margin:6px 0 4px}
+h2{font-size:18px;margin:26px 0 8px;border-left:4px solid var(--accent);padding-left:10px}
+h3{font-size:16px;margin:16px 0 6px}
+p,li{margin:6px 0}
+.small{font-size:13px;color:var(--ink2)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0}
+.notice{background:var(--warnbg);border:1px solid var(--warnline);border-radius:10px;padding:10px 12px;margin:10px 0}
+.notice b{color:var(--bad)}
+.badge{display:inline-block;background:var(--chip);border:1px solid var(--line);border-radius:999px;
+  padding:1px 10px;font-size:13px;margin:2px 4px 2px 0}
+.scen{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.scen button,.ctl button,.trendbtn{border:1px solid var(--line);background:var(--panel2);color:var(--ink);
+  border-radius:999px;padding:7px 14px;font-size:14px;cursor:pointer}
+.scen button.on,.trendbtn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.ctl button{border-radius:8px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.kv{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.kv .k{font-size:13px;color:var(--ink2)}
+.kv .v{font-size:21px;font-weight:700;line-height:1.3}
+.kv .v small{font-size:13px;font-weight:400;color:var(--ink2)}
+.kv.alert .v{color:var(--bad)}
+label{display:block;font-size:14px;margin:10px 0 2px}
+label output{font-weight:700;color:var(--accent)}
+input[type=range]{width:100%;accent-color:var(--accent);margin:0}
+svg{width:100%;height:auto;display:block}
+.chart{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:8px}
+.chart h3{margin:2px 0 4px;font-size:14px}
+.legend{font-size:12.5px;color:var(--ink2)}
+.legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin:0 3px 0 10px}
+.formula{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;
+  font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;overflow-wrap:anywhere;white-space:pre-wrap}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{border:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:top}
+th{background:var(--panel2)}
+#selfCheck th:last-child,#selfCheck td:last-child{white-space:nowrap}
+.pass{color:var(--good);font-weight:700}
+.fail{color:var(--bad);font-weight:700}
+.flow{stroke-dasharray:7 6;animation:dashmove 1s linear infinite}
+@keyframes dashmove{to{stroke-dashoffset:-13}}
+.paused .flow{animation-play-state:paused}
+.imp{transform-origin:150px 110px;animation:spin 1.2s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.paused .imp{animation-play-state:paused}
+details{margin:8px 0}
+summary{cursor:pointer;font-weight:700}
+ol.refs li,ul.refs li{margin:5px 0}
+footer{margin-top:30px;border-top:1px solid var(--line);padding-top:10px}
+/* ===== 窄屏适配（必须放在样式表末尾，避免被后续基础规则覆盖）===== */
+@media (max-width:640px){
+  body{padding:10px 10px 48px;font-size:14.5px}
+  h1{font-size:19px}
+  h2{font-size:16.5px}
+  .grid2,.grid3{grid-template-columns:1fr}
+  .kv .v{font-size:19px}
+  .card{padding:12px}
+  .scen button,.ctl button{padding:7px 11px;font-size:13.5px}
+  table{font-size:12.5px}
+  th,td{padding:4px 5px}
+  .formula{font-size:12.5px}
+}
+</style>
+</head>
+<body>
+<h1>离心泵性能曲线与管网系统综合交互教学软件 V1.0</h1>
+<p class="small">适用对象：炼油加氢装置一线操作人员 / 技术人员 / 技能竞赛学员 &nbsp;·&nbsp; 单文件离线运行，零外部依赖、零外部请求 &nbsp;·&nbsp; 全部中文，图形为内联 SVG</p>
+
+<div class="notice"><b>重要声明：本软件全部曲线均为“假设教学曲线，非制造商实测数据”。</b>泵曲线、效率曲线、管网系数均为教学设定，用于讲清原理与趋势，不可用于真实泵的选型、操作或安全决策。真实泵必须以制造商实测性能曲线、NPSH 曲线与现场数据为准。</div>
+
+<div class="card">
+<h2 style="margin-top:0">为什么没有三维动画？</h2>
+<p>本软件采用高质量二维 SVG 工程动画（设备剖面 + 管路流程图），未用三维，原因是：在“单个文件、完全离线、零外部依赖”的前提下，内联三维库不现实——三维引擎体积大、难以塞进单文件且离线可用；更重要的是，三维模型难以保证叶轮、蜗壳、流道的工程尺寸与比例准确，容易让学员把“好看的渲染”误当成“真实的结构”。二维剖面 + 流程图反而能把叶轮旋转、流向、阀门节流、回流等关键过程画准、讲透。</p>
+<p><span class="badge">单文件离线</span><span class="badge">零外部请求</span><span class="badge">手机 / 电脑自适应</span><span class="badge">公式与动画共用同一套计算</span></p>
+</div>
+
+<div class="card">
+<h2 style="margin-top:0">教学场景（点一点切换，参数与曲线联动）</h2>
+<div class="scen" id="scenBtns">
+  <button data-s="normal" class="on">① 正常运行</button>
+  <button data-s="throttle">② 出口节流</button>
+  <button data-s="vfd">③ 变频调速</button>
+  <button data-s="series">④ 双泵串联</button>
+  <button data-s="parallel">⑤ 双泵并联</button>
+  <button data-s="reflux">⑥ 低流量回流</button>
+</div>
+<p id="scenText"></p>
+<div class="ctl">
+  <button id="btnPlay">⏸ 暂停动画</button>
+  <button id="btnStep">单步 ▶（+0.5 s）</button>
+  <button id="btnReset">⟲ 重置本场景</button>
+  <label style="margin:0 0 0 6px">动画速度 <output id="spdOut">1.0×</output>
+    <input type="range" id="spd" min="0.5" max="2" step="0.25" value="1" style="width:130px;vertical-align:middle"></label>
+</div>
+<p class="small">模拟时钟 <b id="clock">0.0 s</b> · 累计输送体积 <b id="cumVol">0.00 m³</b>（按当前泵总流量累计，仅教学示意）</p>
+<div id="noPoint" class="notice" style="display:none"><b>⚠ 无运行点：流量为零。</b><span id="noPointText"></span></div>
+</div>
+
+<div class="grid2">
+<div class="card">
+<h2 style="margin-top:0">离心泵剖面（动画）</h2>
+<svg viewBox="0 0 300 220" role="img" aria-label="离心泵剖面示意图">
+  <rect x="8" y="8" width="284" height="204" rx="10" fill="none" stroke="#8aa0b0" stroke-width="1.5"/>
+  <text x="150" y="26" text-anchor="middle" font-size="12" fill="#43536a">蜗壳（泵壳）</text>
+  <path d="M150 110 m-62 0 a62 62 0 1 0 124 0 a62 62 0 1 0 -124 0" fill="#dcebf5" stroke="#0b6fa4" stroke-width="2"/>
+  <g class="imp" id="impeller">
+    <circle cx="150" cy="110" r="46" fill="#bcd9ea" stroke="#0b6fa4" stroke-width="2"/>
+    <g stroke="#0b6fa4" stroke-width="5" stroke-linecap="round">
+      <path d="M150 110 L150 68"/><path d="M150 110 L186 131"/><path d="M150 110 L114 131"/>
+      <path d="M150 110 L178 89"/><path d="M150 110 L122 89"/><path d="M150 110 L150 152"/>
+    </g>
+    <circle cx="150" cy="110" r="12" fill="#0b6fa4"/>
+  </g>
+  <text x="150" y="196" text-anchor="middle" font-size="12" fill="#43536a">叶轮（旋转）· 轴心</text>
+  <path d="M150 110 L150 212" stroke="#5a6b7c" stroke-width="4"/>
+  <path d="M60 110 L20 110" stroke="#0b6fa4" stroke-width="10"/>
+  <text x="38" y="92" text-anchor="middle" font-size="11" fill="#0b6fa4">吸入口</text>
+  <path d="M212 110 L212 40 L262 40" fill="none" stroke="#c25e00" stroke-width="10"/>
+  <text x="262" y="30" text-anchor="end" font-size="11" fill="#c25e00">排出口 →</text>
+  <rect x="196" y="98" width="22" height="24" rx="3" fill="#f2e2c9" stroke="#8a6d3b"/>
+  <text x="258" y="128" text-anchor="middle" font-size="11" fill="#43536a">密封示意</text>
+  <text x="150" y="176" text-anchor="middle" font-size="11" fill="#43536a">液体由中心吸入，沿叶轮甩向蜗壳，动能→压力能</text>
+</svg>
+<p class="small">动画说明：叶轮转速与转速滑杆联动；暂停后叶轮与管路流动同时停住。剖面为教学示意，不代表某一具体型号泵的真实尺寸。</p>
+</div>
+
+<div class="card">
+<h2 style="margin-top:0">管路流程图（动画）</h2>
+<svg viewBox="0 0 300 220" role="img" aria-label="泵与管网流程示意图">
+  <rect x="8" y="8" width="284" height="204" rx="10" fill="none" stroke="#8aa0b0" stroke-width="1.5"/>
+  <rect x="20" y="60" width="52" height="90" rx="6" fill="#dcebf5" stroke="#0b6fa4" stroke-width="2"/>
+  <text x="46" y="100" text-anchor="middle" font-size="11" fill="#0b6fa4">吸入罐</text>
+  <text x="46" y="116" text-anchor="middle" font-size="11" fill="#0b6fa4">psuc</text>
+  <text x="46" y="132" text-anchor="middle" font-size="11" fill="#0b6fa4">0.15 MPa</text>
+  <circle cx="128" cy="105" r="26" fill="#bcd9ea" stroke="#0b6fa4" stroke-width="2"/>
+  <text x="128" y="109" text-anchor="middle" font-size="13" fill="#0b6fa4">泵</text>
+  <path class="flow" id="flow1" d="M72 105 L102 105" stroke="#0b6fa4" stroke-width="6" fill="none"/>
+  <path class="flow" id="flow2" d="M154 105 L196 105" stroke="#c25e00" stroke-width="6" fill="none"/>
+  <path d="M196 88 L214 88 L214 122 L196 122 Z" fill="#f2e2c9" stroke="#8a6d3b" stroke-width="2"/>
+  <text x="205" y="80" text-anchor="middle" font-size="11" fill="#8a6d3b">出口阀</text>
+  <path class="flow" id="flow3" d="M214 105 L268 105 L268 60 L292 60" stroke="#c25e00" stroke-width="6" fill="none"/>
+  <rect x="228" y="30" width="64" height="34" rx="6" fill="#e6f3e8" stroke="#1d7a3d" stroke-width="2"/>
+  <text x="260" y="52" text-anchor="middle" font-size="11" fill="#1d7a3d">去装置</text>
+  <path class="flow" id="flowR" d="M240 122 L240 180 L60 180 L60 150" stroke="#7a4fa3" stroke-width="5" fill="none" stroke-dasharray="7 6"/>
+  <text x="150" y="172" text-anchor="middle" font-size="11" fill="#7a4fa3">最小流量回流线（仅低流量场景开启）</text>
+  <text x="150" y="200" text-anchor="middle" font-size="11" fill="#43536a">静扬程 Hst：吸入液面 → 排出液面高差</text>
+</svg>
+<p class="small">流动虚线速度随流量变化；阀门开度越小，出口管段流动越慢。回流线平时为灰色示意，仅在“低流量回流”场景按回流量着色流动。</p>
+</div>
+</div>
+
+<div class="card">
+<h2 style="margin-top:0">运行点实时读数</h2>
+<div class="grid3" id="readouts">
+  <div class="kv"><div class="k">流量 Q（泵总流量）</div><div class="v" id="rQ">—</div></div>
+  <div class="kv"><div class="k">扬程 H</div><div class="v" id="rH">—</div></div>
+  <div class="kv"><div class="k">效率 η（单泵）</div><div class="v" id="rE">—</div></div>
+  <div class="kv"><div class="k">轴功率 P（合计）</div><div class="v" id="rP">—</div></div>
+  <div class="kv"><div class="k">出口压力 pout</div><div class="v" id="rPout">—</div></div>
+  <div class="kv"><div class="k">管网阻力系数 K（Kpipe+Kvalve）</div><div class="v" id="rK">—</div></div>
+  <div class="kv"><div class="k">最小连续流量 Qmin = 0.3·Qbep</div><div class="v" id="rQmin">24.0 <small>m³/h</small></div></div>
+  <div class="kv"><div class="k">回流量（仅回流场景）</div><div class="v" id="rReflux">—</div></div>
+  <div class="kv"><div class="k">与最佳效率点 BEP 的偏离</div><div class="v" id="rBep">—</div></div>
+</div>
+<p class="small" id="readNote"></p>
+</div>
+
+<div class="card">
+<h2 style="margin-top:0">控制参数（拖动滑杆，曲线与读数实时联动）</h2>
+<div class="grid2">
+<div>
+  <label>转速 n：<output id="oN">2900 rpm</output>（可调 1450–2900 rpm）</label>
+  <input type="range" id="inN" min="1450" max="2900" step="10" value="2900">
+  <label>静扬程 Hst：<output id="oHst">20 m</output>（可调 0–40 m）</label>
+  <input type="range" id="inHst" min="0" max="40" step="1" value="20">
+  <label>管路阻力系数 Kpipe：<output id="oKp">0.004375</output>（可调 0.001–0.010）</label>
+  <input type="range" id="inKp" min="0.001" max="0.01" step="0.000125" value="0.004375">
+</div>
+<div>
+  <label>出口阀开度：<output id="oV">100%</output>（Kvalve = 0.0175·(1−开度)²）</label>
+  <input type="range" id="inV" min="0" max="100" step="5" value="100">
+  <label>液体密度 ρ：<output id="oRho">1000 kg/m³</output>（可调 700–1200 kg/m³）</label>
+  <input type="range" id="inRho" min="700" max="1200" step="10" value="1000">
+  <label>工艺需求量（仅回流场景）：<output id="oDem">10 m³/h</output>（可调 0–40 m³/h）</label>
+  <input type="range" id="inDem" min="0" max="40" step="1" value="10">
+</div>
+</div>
+<p class="small">固定参数：关死点扬程 H0 = 60 m（2900 rpm 时）；泵曲线系数 a = 0.001875 m/(m³/h)²；ηmax = 72%，Qbep = 80 m³/h；吸入压力 psuc = 0.15 MPa（表压）；g = 9.81 m/s²。运行点由二分法数值求解泵曲线与管网曲线交点，并与解析解交叉核对（见页面内自检）。</p>
+</div>
+
+<div class="card">
+<h2 style="margin-top:0">性能曲线（三图同屏，运行点 ● 与最佳效率点 BEP ◆ 同步标记）</h2>
+<div class="grid2">
+  <div class="chart"><h3>① 流量—扬程 H–Q（泵曲线与管网曲线求交点）</h3>
+    <svg id="chHQ" viewBox="0 0 340 210"></svg>
+    <p class="legend"><i style="background:#0b6fa4"></i>泵曲线（组合）<i style="background:#c25e00"></i>管网曲线<i style="background:#1d7a3d"></i>运行点<i style="background:#7a4fa3"></i>BEP（80 m³/h，H=48 m）为默认运行点</p></div>
+  <div class="chart"><h3>② 流量—效率 η–Q</h3>
+    <svg id="chEta" viewBox="0 0 340 210"></svg>
+    <p class="legend"><i style="background:#0b6fa4"></i>效率曲线<i style="background:#7a4fa3"></i>BEP ηmax=72%<i style="background:#b3261e"></i>Qmin=24 m³/h 线（左侧为低流量区）</p></div>
+</div>
+<div class="chart" style="margin-top:12px"><h3>③ 流量—轴功率 P–Q（ρ=当前密度）</h3>
+  <svg id="chP" viewBox="0 0 340 210"></svg>
+  <p class="legend"><i style="background:#0b6fa4"></i>轴功率曲线（按当前转速、密度与组合方式计算）<i style="background:#1d7a3d"></i>运行点</p></div>
+<p class="small">读图要点：泵曲线向下弯（流量越大扬程越低）；管网曲线向上弯（流量越大阻力越大）；两线交点就是泵实际运行点。改任何一个滑杆，交点都会移动——这就是“泵与管网共同决定流量”，不是泵单独决定的。</p>
+</div>
+
+<div class="card">
+<h2 style="margin-top:0">趋势图：节流 vs 变频，功率差多少？</h2>
+<div class="ctl">
+  <button class="trendbtn on" data-t="valve">功率随阀门开度变化（2900 rpm 定速）</button>
+  <button class="trendbtn" data-t="speed">功率随转速变化（阀全开）</button>
+</div>
+<svg id="chTrend" viewBox="0 0 340 210" style="max-width:560px"></svg>
+<p id="trendText" class="small"></p>
+<p><b>结论（用数值说话）：</b>把流量从 80 m³/h 降到约 54 m³/h，出口节流约需 <b>12.5 kW</b>，变频降速到 2320 rpm 只需 <b>7.5 kW</b>，省约 <b>5.0 kW（约 40%）</b>。节流省下的流量，是以“阀门上白白消耗掉压头”为代价换来的；变频是让泵本身少做功。流量需求长期偏低时，变频通常更划算；但变频有投资与适用范围限制，不能只看电耗。</p>
+</div>
+
+<div class="card">
+<h2 style="margin-top:0">分节讲解</h2>
+<details open><summary>1 · 泵曲线怎么读：H–Q、η–Q、P–Q</summary>
+<p>关死点（Q=0）扬程最高，H0=60 m；流量增大，扬程沿 H = H0·(n/n0)² − a·Q² 下降。效率先升后降，在 Qbep=80 m³/h 达到最高 72%，偏离 BEP 越远效率越低。轴功率 P = ρ·g·Q·H/η：流量、扬程、密度上去，功率上去；效率下来，功率也上去——所以偏离 BEP 运行往往“流量没多多少，电却多耗不少”。</p></details>
+<details><summary>2 · 运行点：泵曲线与管网曲线的交点</summary>
+<p>管网需要多少扬程，由 Hsys = Hst + K·Q² 决定：静扬程 Hst 是必须克服的高差（与流量无关），K·Q² 是沿程与局部阻力（随流量平方增长）。泵能提供多少扬程，由泵曲线决定。两者相等的那一点，就是实际运行点。本软件用二分法数值求解交点，并与解析解交叉核对。</p></details>
+<details><summary>3 · 出口阀节流：运行点沿泵曲线左移</summary>
+<p>关小出口阀 → Kvalve 增大 → K 总增大 → 管网曲线变陡 → 交点左移：流量降、扬程升、效率降。阀门开度 50% 时：Q 由 80.0 降到 61.36 m³/h，H 由 48.0 升到 52.94 m，η 由 72.0% 降到 68.1%，功率 13.0 kW。扬程升高的那部分能量，消耗在阀门节流上，变成无效损失。</p></details>
+<details open><summary>4 · 变频调速与相似定律（单独成节）</summary>
+<p>转速变化时，同一台泵的曲线按相似定律移动：流量与转速成正比（Q ∝ n），扬程与转速平方成正比（H ∝ n²），功率与转速立方成正比（P ∝ n³，效率不变的近似下）。本软件泵曲线中的 H0·(n/n0)² 一项就是该定律的体现。转速降到 80%（2320 rpm）时，流量 54.26 m³/h，扬程 32.88 m，功率仅 7.53 kW。</p>
+<p><b>相似定律适用条件（必须同时满足，缺一不可）：</b>同一台泵、同一叶轮（不换叶轮、不切割）；无汽蚀；效率近似不变；调速范围有限（一般不宜偏离额定转速过远）。</p>
+<p><b>真实泵曲线的局限性：</b>制造商实测曲线才是选型与验收依据；本软件是假设教学曲线。真实情况还要考虑：NPSH（汽蚀余量）随流量与转速变化、液体黏度修正（黏度高时扬程与效率下降）、叶轮磨损与间隙增大导致的性能衰减、以及管网静扬程占比高时变频节能效果打折。转速过低时还可能出现“扬程顶不上去、流量为零”的边界情形（见自检第 10–11 项）。</p></details>
+<details><summary>5 · 串联与并联</summary>
+<p><b>串联：</b>同流量下扬程相加，H串(Q) = 2·H单(Q)。适合单台泵扬程不够、管网静扬程高的场合。默认参数下双泵串联：Q=110.94 m³/h，H=73.85 m，单泵效率 61.2%，总功率约 36.5 kW。注意串联时每台泵仍走自己的流量，扬程叠加；后级泵入口压力升高，要校核承压与密封。</p>
+<p><b>并联：</b>同扬程下流量相加，Q并(H) = 2·Q单(H)。适合单台泵流量不够的场合。默认参数下双泵并联：Q=90.87 m³/h，H=56.13 m，单泵效率 58.6%，总功率约 23.7 kW。注意并联时每台泵只分到总流量的一半（各 45.44 m³/h），单泵效率按单泵流量算；两台泵性能不一致时会“抢水”，甚至一台泵打倒另一台泵（仅定性提示）。</p></details>
+<details open><summary>6 · 最佳效率点 BEP、低流量运行与最小流量回流</summary>
+<p>长期在 BEP 附近运行最经济、对泵最友好。最小连续流量 Qmin = 0.3·Qbep = 24 m³/h：低于它，泵内液体温升、振动、内回流与汽蚀风险明显上升，严重时损坏密封与轴承。</p>
+<p><b>回流原理：</b>当工艺需求量低于 Qmin 时，打开最小流量回流线，把多余流量打回吸入罐，使泵总流量保持不低于 Qmin。回流量 = Qmin − 工艺需求量。示例：工艺需求 10 m³/h 时，回流量 14 m³/h，泵总流量 24 m³/h。需求量 ≥ Qmin 时回流量为 0。</p>
+<p><b>低流量运行的危害（定性）：</b>温升（液体在泵内反复做功、得不到带走）、振动与噪声增大、叶轮入口与出口内回流、汽蚀倾向加重、密封与轴承寿命缩短。低流量不是“省电”，是“伤泵”。</p></details>
+<details><summary>7 · 出口压力、扬程与流量的关系</summary>
+<p>出口压力 pout = psuc + ρ·g·H（忽略速度头，已声明假设；psuc=0.15 MPa 表压固定）。扬程 H 以“米液柱”为单位：同一工况下，密度变化时 H（米液柱）与 Q、η 不变，但压力与功率随密度成正比变化。默认工况 ρ 由 1000 降到 800 kg/m³ 时：Q、H、η 不变，P 由 14.53 降到 11.63 kW，pout 由 0.621 降到 0.527 MPa。反过来，输送重介质时，同样的扬程对应更高的出口压力与更大的轴功率，电机与管线承压都要重新校核——这是现场常被忽略的点。</p></details>
+</div>
+
+<div class="card">
+<h2 style="margin-top:0">模型、公式与假设</h2>
+<div class="formula">泵曲线（假设教学曲线，非制造商实测数据）：
+  H(Q) = H0·(n/n0)² − a·Q² ，H0=60 m，n0=2900 rpm，a=0.001875 m/(m³/h)²
+效率曲线： η(Q) = ηmax·[2·(Q/Qbep) − (Q/Qbep)²] ，ηmax=0.72，Qbep=80 m³/h
+  （Q &gt; 2·Qbep=160 m³/h 时 η 取 0，并标注超出适用范围）
+轴功率： P = ρ·g·Q·H/η ，Q 换算为 m³/s，P 单位 kW，g=9.81 m/s²
+管网曲线： Hsys = Hst + K·Q² ，K = Kpipe + Kvalve，Kvalve = 0.0175·(1−开度)²
+出口压力： pout = psuc + ρ·g·H ，psuc=0.15 MPa（表压），忽略速度头
+串联： H串(Q) = 2·H单(Q) ；并联： Q并(H) = 2·Q单(H)
+最小连续流量： Qmin = 0.3·Qbep = 24 m³/h ；回流量 = Qmin − 工艺需求量（需求量 &lt; Qmin 时）</div>
+<p class="small">适用范围：本模型仅用于教学演示。流量超出 0–160 m³/h、转速低于 1674 rpm（默认 Hst=20 m 时无运行点）、密度超出 700–1200 kg/m³ 时，结果仅作定性参考或明确提示无解。未考虑汽蚀（NPSH）、黏度修正、磨损与真实管网的非平方阻力特性。</p>
+</div>
+
+<div class="card">
+<h2 style="margin-top:0">页面内自检（打开自动运行：公式与动画共用同一套计算）</h2>
+<p class="small">二分法数值解与解析解交叉核对；锚点按修正值核对：阀门 50% 流量取 <b>61.36</b> m³/h（Q²=40/0.010625=3764.71，Q=61.357→61.36）。容差：Q、H ±0.05，η ±0.1%，P ±0.05 kW，pout ±0.001 MPa。</p>
+<table id="selfCheck"><thead><tr><th>检查项</th><th>计算值</th><th>手算锚点</th><th>结果</th></tr></thead><tbody></tbody></table>
+<p id="selfSummary" class="small"></p>
+<button class="ctl" id="btnRecheck" style="border:1px solid var(--line);background:var(--panel2);border-radius:8px;padding:7px 14px;cursor:pointer">重新运行自检</button>
+</div>
+
+<div class="card">
+<h2 style="margin-top:0">参考来源</h2>
+<p class="small">以下文献由另一路联网核实通过，核实日期 2026-12-06。本软件的数学模型为假设教学曲线，不直接引自下列文献的具体数据；下列文献作为离心泵理论与工程应用的背景参考。</p>
+<ol class="refs">
+<li>Karassik, I. J. 等主编《Pump Handbook》，第 4 版，McGraw-Hill，2008，ISBN 978-0-07-146044-6。</li>
+<li>Gülich, J. F.《Centrifugal Pumps》，第 4 版，Springer，2020，ISBN 978-3-030-14787-7（第 3 版为 2014，已被取代）。</li>
+<li>Stepanoff, A. J.《Centrifugal and Axial Flow Pumps: Theory, Design, and Application》，第 2 版，John Wiley &amp; Sons，1957。</li>
+<li>API Standard 610《Centrifugal Pumps for Petroleum, Petrochemical and Natural Gas Industries》，第 12 版，2021 年 1 月（第 11 版为 2010 年 9 月，旧版）。注：本条未直接读到 api.org 官网商店页原文，是以 GlobalSpec 记录、制造商通告与 API 2025 年出版物目录三方交叉确认的，引用时不声称读过 API 官网原文。</li>
+<li>Hydraulic Institute：ANSI/HI 1.1-1.2-2014《Rotodynamic Centrifugal Pumps for Nomenclature and Definitions》与 ANSI/HI 2.1-2.2-2014《Rotodynamic Vertical Pumps of Radial, Mixed, and Axial Flow Types for Nomenclature and Definitions》，2014 年（2008 版已被取代；这两项是术语与定义标准）。</li>
+<li>Bloch, H. P., Budris, A. R.《Pump User's Handbook: Life Extension》，第 4 版，Fairmont Press，2014，ISBN 978-1-4822-2864-9。注：该书第 4 版存在 2013（首次出版）/2014（版权页）两种年份标注，此处按 2014 年引用。</li>
+<li>Nelik, L.《Centrifugal &amp; Rotary Pumps: Fundamentals with Applications》，第 1 版，CRC Press，1999，ISBN 0-8493-0701-5。</li>
+</ol>
+</div>
+
+<div class="card">
+<h2 style="margin-top:0">观察任务（做完再走）</h2>
+<ol>
+<li>默认工况下，读出运行点 Q、H、η、P、pout，与自检锚点对照。</li>
+<li>把阀门开度拖到 50%，记录运行点变化，并说出“节流损失”体现在哪里。</li>
+<li>切到“变频调速”，把转速拖到 2320 rpm，再与“节流到同样流量”的功率对比，算出省了多少 kW。</li>
+<li>把转速一路降到 1450 rpm，观察“无运行点”提示，并算出有流量所需的最低转速约 1674 rpm。</li>
+<li>切到“低流量回流”，把工艺需求调到 10 m³/h，算出回流量与泵总流量。</li>
+<li>把密度调到 800 kg/m³，观察哪些量变了、哪些量没变，并解释为什么。</li>
+</ol>
+</div>
+
+<footer class="small">离心泵性能曲线与管网系统综合交互教学软件 V1.0 · 单文件离线版 · 假设教学曲线，非制造商实测数据 · 不使用企业内部数据 · 模型自检与动画共用同一套计算。</footer>
+<script>
+"use strict";
+var G=9.81, H0=60, N0=2900, A=0.001875, EMAX=0.72, QBEP=80, QMIN=24, PSUC=0.15;
+var S={scen:"normal",mode:"single",n:2900,Hst:20,Kp:0.004375,valve:1,rho:1000,dem:10,
+  playing:true,spd:1,t:0,cum:0,trend:"valve"};
+function $(id){return document.getElementById(id);}
+function Ktot(p){p=p||S;return p.Kp+0.0175*Math.pow(1-p.valve,2);}
+function pumpH1(Q,n){return H0*Math.pow(n/N0,2)-A*Q*Q;}
+function Hcomb(Q,p){p=p||S;if(p.mode==="series")return 2*pumpH1(Q,p.n);if(p.mode==="parallel")return pumpH1(Q/2,p.n);return pumpH1(Q,p.n);}
+function Hsys(Q,p){p=p||S;return p.Hst+Ktot(p)*Q*Q;}
+function solve(p){
+  p=p||S;
+  if(Hcomb(0,p)-Hsys(0,p)<=0)return null; /* 关死扬程顶不过静扬程：无运行点 */
+  var lo=0,hi=200,i;
+  for(i=0;i<80;i++){var mid=(lo+hi)/2;if(Hcomb(mid,p)-Hsys(mid,p)>0)lo=mid;else hi=mid;}
+  return (lo+hi)/2;
+}
+function solveAnalytic(p){ /* 仅单泵解析解，用于交叉核对 */
+  p=p||S;var h0p=H0*Math.pow(p.n/N0,2);
+  if(h0p<=p.Hst)return null;
+  return Math.sqrt((h0p-p.Hst)/(A+Ktot(p)));
+}
+function eta1(q){if(q<=0||q>160)return 0;var x=q/QBEP;return EMAX*(2*x-x*x);}
+function power(rho,Qm3h,H,eta){if(eta<=0)return 0;return rho*G*(Qm3h/3600)*H/eta/1000;}
+function pout(rho,H){return PSUC+rho*G*H/1e6;}
+function perPumpQ(Q,p){return p.mode==="parallel"?Q/2:Q;}
+function compute(p){
+  p=p||S;
+  if(p.scen==="reflux"&&p.dem<QMIN){
+    var Qt=QMIN, H=pumpH1(Qt,p.n), e=eta1(Qt);
+    return {Q:Qt,H:H,eta:e,P:power(p.rho,Qt,H,e),pout:pout(p.rho,H),K:Ktot(p),
+      reflux:QMIN-p.dem,noPoint:false,refluxMode:true,perQ:Qt};
+  }
+  var Q=solve(p);
+  if(Q===null)return {Q:0,H:0,eta:0,P:0,pout:PSUC,K:Ktot(p),reflux:0,noPoint:true,refluxMode:false,perQ:0};
+  var H=Hcomb(Q,p), q1=perPumpQ(Q,p), e=eta1(q1), P;
+  if(p.mode==="series")P=2*power(p.rho,Q,H/2,e);
+  else if(p.mode==="parallel")P=2*power(p.rho,q1,H,e);
+  else P=power(p.rho,Q,H,e);
+  return {Q:Q,H:H,eta:e,P:P,pout:pout(p.rho,H),K:Ktot(p),reflux:0,noPoint:false,refluxMode:false,perQ:q1};
+}
+function f2(x){return (Math.round(x*100)/100).toFixed(2);}
+function f1(x){return (Math.round(x*10)/10).toFixed(1);}
+function f3(x){return (Math.round(x*1000)/1000).toFixed(3);}
+
+/* ---------- 图表 ---------- */
+function plot(id,xMax,yMax,xLab,yLab,series,markers,vlines){
+  var W=340,Hh=210,L=40,R=8,T=10,B=26,iw=W-L-R,ih=Hh-T-B;
+  function X(x){return L+x/xMax*iw;} function Y(y){return T+ih-y/yMax*ih;}
+  var s='<rect x="0" y="0" width="'+W+'" height="'+Hh+'" fill="none"/>';
+  var i,gx,gy;
+  for(i=1;i<=4;i++){gy=T+ih*i/5;s+='<line x1="'+L+'" y1="'+gy+'" x2="'+(W-R)+'" y2="'+gy+'" stroke="#dbe3ea" stroke-width="1"/>';}
+  for(i=1;i<=4;i++){gx=L+iw*i/5;s+='<line x1="'+gx+'" y1="'+T+'" x2="'+gx+'" y2="'+(T+ih)+'" stroke="#dbe3ea" stroke-width="1"/>';}
+  s+='<line x1="'+L+'" y1="'+(T+ih)+'" x2="'+(W-R)+'" y2="'+(T+ih)+'" stroke="#43536a" stroke-width="1.5"/>';
+  s+='<line x1="'+L+'" y1="'+T+'" x2="'+L+'" y2="'+(T+ih)+'" stroke="#43536a" stroke-width="1.5"/>';
+  s+='<text x="'+(L+iw/2)+'" y="'+(Hh-6)+'" text-anchor="middle" font-size="11" fill="#43536a">'+xLab+'</text>';
+  s+='<text x="10" y="'+(T+ih/2)+'" text-anchor="middle" font-size="11" fill="#43536a" transform="rotate(-90 10 '+(T+ih/2)+')">'+yLab+'</text>';
+  s+='<text x="'+(W-R)+'" y="'+(T+ih+14)+'" text-anchor="end" font-size="10" fill="#43536a">'+xMax+'</text>';
+  s+='<text x="'+(L+2)+'" y="'+(T-2)+'" font-size="10" fill="#43536a">'+yMax+'</text>';
+  s+='<text x="'+L+'" y="'+(T+ih+14)+'" font-size="10" fill="#43536a">0</text>';
+  (vlines||[]).forEach(function(v){
+    s+='<line x1="'+X(v.x)+'" y1="'+T+'" x2="'+X(v.x)+'" y2="'+(T+ih)+'" stroke="'+v.color+'" stroke-width="1.5" stroke-dasharray="4 3"/>';
+    if(v.label)s+='<text x="'+X(v.x)+'" y="'+(T+10)+'" text-anchor="middle" font-size="10" fill="'+v.color+'">'+v.label+'</text>';
+  });
+  series.forEach(function(sr){
+    var d="",pen=false;
+    sr.pts.forEach(function(pt){
+      var inR=pt[1]>=0&&pt[1]<=yMax;
+      if(!inR){pen=false;return;} /* 超出绘图区时断开路径，不把曲线压扁成平台 */
+      d+=(pen?"L":"M")+X(pt[0]).toFixed(1)+" "+Y(pt[1]).toFixed(1)+" ";pen=true;
+    });
+    s+='<path d="'+d+'" fill="none" stroke="'+sr.color+'" stroke-width="2.5"/>';
+  });
+  (markers||[]).forEach(function(m){
+    if(m.x>xMax||m.y>yMax||m.y<0)return;
+    s+='<circle cx="'+X(m.x)+'" cy="'+Y(m.y)+'" r="5.5" fill="'+m.color+'" stroke="#fff" stroke-width="1.5"/>';
+    if(m.label){
+      var ly=Y(m.y)-9;
+      (vlines||[]).forEach(function(v){ /* 标注若与竖线标签重叠（如运行点落在 BEP 峰顶），改标在圆点下方 */
+        if(Math.abs(X(v.x)-X(m.x))<32&&Math.abs(ly-(T+10))<18)ly=Y(m.y)+20;
+      });
+      s+='<text x="'+X(m.x)+'" y="'+ly+'" text-anchor="middle" font-size="10" fill="'+m.color+'">'+m.label+'</text>';
+    }
+  });
+  $(id).innerHTML=s;
+}
+function curvePts(fn,xMax,step){var p=[],x;for(x=0;x<=xMax;x+=step)p.push([x,fn(x)]);return p;}
+
+/* ---------- 渲染 ---------- */
+var SCEN={
+  normal:{t:"<b>正常运行：</b>单泵、2900 rpm、阀全开。运行点应在 BEP（80 m³/h）附近：Q=80.0，H=48.0 m，η=72.0%，P=14.53 kW。先记住这组数，后面所有对比都以它为基准。"},
+  throttle:{t:"<b>出口节流：</b>阀门开度 50%。Kvalve=0.0175×(1−0.5)²=0.004375，K总=0.00875，管网曲线变陡，运行点沿泵曲线左移：流量降、扬程升、效率降。对比“变频到同样流量”的功率，看节流浪费了多少。"},
+  vfd:{t:"<b>变频调速：</b>转速 2320 rpm（80%）。泵曲线整体下移，运行点 Q=54.26，H=32.88 m，P 仅 7.53 kW。把转速继续往下拖到 1450 rpm，看“无运行点”边界。"},
+  series:{t:"<b>双泵串联：</b>同流量扬程相加。运行点 Q=110.94，H=73.85 m，单泵效率 61.2%，总功率约 36.5 kW。适合扬程不够的场合，注意后级泵承压。"},
+  parallel:{t:"<b>双泵并联：</b>同扬程流量相加。运行点 Q=90.87，H=56.13 m，每台泵只走 45.44 m³/h，单泵效率 58.6%，总功率约 23.7 kW。"},
+  reflux:{t:"<b>低流量回流：</b>工艺需求 10 m³/h ＜ Qmin=24 m³/h。回流量=24−10=14 m³/h，泵总流量保持 24 m³/h。拖动“工艺需求量”滑杆：需求≥24 时回流量为 0。本场景泵总流量按最小流量运行设定（定性演示，非管网交点解）。"}
+};
+function render(){
+  var r=compute();
+  $("scenText").innerHTML=SCEN[S.scen].t;
+  $("noPoint").style.display=r.noPoint?"block":"none";
+  if(r.noPoint){
+    var h0p=H0*Math.pow(S.n/N0,2);
+    $("noPointText").textContent="当前转速 "+S.n+" rpm 时关死点扬程仅 "+f1(h0p)+" m，顶不过静扬程 Hst="+S.Hst+" m，泵打不出水。有流量所需的最低转速约为 "+Math.round(N0*Math.sqrt(S.Hst/H0))+" rpm（按 H0·(n/n0)²=Hst 解出）。";
+  }
+  $("rQ").innerHTML=r.noPoint?"0.00 <small>m³/h（无运行点）</small>":f2(r.Q)+" <small>m³/h</small>";
+  $("rH").innerHTML=r.noPoint?"—":f2(r.H)+" <small>m</small>";
+  $("rE").innerHTML=r.noPoint?"—":(r.eta*100).toFixed(1)+" <small>%</small>";
+  $("rP").innerHTML=r.noPoint?"0.00 <small>kW</small>":f2(r.P)+" <small>kW</small>";
+  $("rPout").innerHTML=f3(r.pout)+" <small>MPa（表压）</small>";
+  $("rK").innerHTML=r.K.toFixed(5)+" <small>m/(m³/h)²（Kpipe "+S.Kp.toFixed(5)+" + Kvalve "+(0.0175*Math.pow(1-S.valve,2)).toFixed(5)+")</small>";
+  $("rQmin").innerHTML="24.0 <small>m³/h</small>";
+  $("rReflux").innerHTML=S.scen==="reflux"?(f1(r.reflux)+" <small>m³/h（泵总流量 "+f1(r.Q)+" m³/h）</small>"):"0.0 <small>m³/h（本场景无回流）</small>";
+  var dev=r.noPoint?"—":(r.perQ>=QBEP?"+":"")+f1(r.perQ-QBEP)+" <small>m³/h（单泵流量 "+f1(r.perQ)+" vs BEP 80）</small>";
+  $("rBep").innerHTML=dev;
+  $("readNote").textContent=r.refluxMode?"回流场景：泵总流量按 Qmin=24 m³/h 设定，扬程/效率/功率按该流量在单泵曲线上取值；管网交点解在此场景不适用，已声明。":
+    (r.noPoint?"无运行点时流量、扬程、效率、功率均无意义，软件不给出虚假数值。":
+    "组合方式："+(S.mode==="series"?"双泵串联":S.mode==="parallel"?"双泵并联":"单泵")+"；单泵流量 "+f1(r.perQ)+" m³/h；效率按单泵流量取值。");
+  /* 动画速度 */
+  var imp=$("impeller");
+  imp.style.animationDuration=(2.4*(N0/Math.max(S.n,1))/S.spd).toFixed(2)+"s";
+  var fd=r.noPoint?2.2:Math.max(0.35,Math.min(2.2,2.2-r.Q/60))/S.spd;
+  ["flow1","flow2","flow3","flowR"].forEach(function(id){$(id).style.animationDuration=fd.toFixed(2)+"s";});
+  $("flowR").style.stroke=(S.scen==="reflux"&&r.reflux>0)?"#7a4fa3":"#b9c4ce";
+  $("flowR").style.opacity=(S.scen==="reflux"&&r.reflux>0)?"1":"0.45";
+  /* 图表 */
+  var hmax=S.mode==="series"?130:70;
+  var mk=r.noPoint?[]:[{x:r.Q,y:r.H,color:"#1d7a3d",label:"运行点"}];
+  plot("chHQ",140,hmax,"流量 Q（m³/h）","扬程 H（m）",[
+    {pts:curvePts(function(q){return Hcomb(q);},140,2),color:"#0b6fa4"},
+    {pts:curvePts(function(q){return Hsys(q);},140,2),color:"#c25e00"}
+  ],mk,[{x:80,color:"#7a4fa3",label:"BEP"}]);
+  var emk=r.noPoint?[]:[{x:r.perQ,y:r.eta*100,color:"#1d7a3d",label:"运行点"}];
+  plot("chEta",160,80,"流量 Q（m³/h）","效率 η（%）",[
+    {pts:curvePts(function(q){return eta1(q)*100;},160,2),color:"#0b6fa4"}
+  ],emk,[{x:80,color:"#7a4fa3",label:"BEP"},{x:24,color:"#b3261e",label:"Qmin"}]);
+  var pmax=S.mode==="series"?45:25;
+  var pmk=r.noPoint?[]:[{x:r.Q,y:r.P,color:"#1d7a3d",label:"运行点"}];
+  plot("chP",140,pmax,"流量 Q（m³/h）","轴功率 P（kW）",[
+    {pts:curvePts(function(q){
+      var qq=S.mode==="parallel"?q/2:q, e=eta1(qq); if(e<=0)return 0;
+      var h=S.mode==="series"?2*pumpH1(q,S.n):S.mode==="parallel"?pumpH1(qq,S.n):pumpH1(q,S.n);
+      var pw=S.mode==="series"?2*power(S.rho,q,h/2,e):S.mode==="parallel"?2*power(S.rho,qq,h,e):power(S.rho,q,h,e);
+      return pw;},140,2).filter(function(pt){return pt[0]>0;}),color:"#0b6fa4"} /* 去掉 Q=0 点：η→0 时功率定义为 0，与 Q→0+ 的极限约 9 kW 之间会画出一条假的竖线 */
+  ],pmk,[]);
+  renderTrend();
+  $("clock").textContent=S.t.toFixed(1)+" s";
+  $("cumVol").textContent=S.cum.toFixed(2)+" m³";
+}
+function renderTrend(){
+  var pts=[],i;
+  if(S.trend==="valve"){
+    for(i=20;i<=100;i+=4){
+      var p={mode:"single",n:2900,Hst:20,Kp:0.004375,valve:i/100,rho:1000,scen:"normal"};
+      var Q=solve(p); if(Q===null){pts.push([i,0]);continue;}
+      var H=pumpH1(Q,2900),e=eta1(Q);
+      pts.push([i,power(1000,Q,H,e)]);
+    }
+    plot("chTrend",100,16,"阀门开度（%）","轴功率 P（kW）",[{pts:pts,color:"#c25e00"}],
+      [{x:S.valve*100,y:compute().P,color:"#1d7a3d",label:"当前"}]);
+    $("trendText").textContent="定速 2900 rpm、Hst=20 m：阀门从 100% 关到 50%，功率由 14.53 kW 降到 13.00 kW——流量降了 23%，功率只降了约 11%，省下的电很少，大部分扬程白白消耗在阀门上。";
+  }else{
+    for(i=1700;i<=2900;i+=50){
+      var p2={mode:"single",n:i,Hst:20,Kp:0.004375,valve:1,rho:1000,scen:"normal"};
+      var Q2=solve(p2); if(Q2===null){pts.push([i,0]);continue;}
+      var H2=pumpH1(Q2,i),e2=eta1(Q2);
+      pts.push([i,power(1000,Q2,H2,e2)]);
+    }
+    plot("chTrend",2900,16,"转速 n（rpm）","轴功率 P（kW）",[{pts:pts,color:"#0b6fa4"}],
+      [{x:S.n,y:compute().P,color:"#1d7a3d",label:"当前"}]);
+    $("trendText").textContent="阀全开、Hst=20 m：转速 2900→2320 rpm，功率 14.53→7.53 kW。注意转速低于约 1674 rpm 后曲线中断——关死扬程顶不过静扬程，流量为零（见自检边界项）。";
+  }
+}
+
+/* ---------- 自检 ---------- */
+function chkRow(name,got,exp,ok){
+  return "<tr><td>"+name+"</td><td>"+got+"</td><td>"+exp+"</td><td class='"+(ok?"pass":"fail")+"'>"+(ok?"通过":"未通过")+"</td></tr>";
+}
+function runSelfCheck(){
+  var rows="",pass=0,total=0;
+  function add(name,got,exp,ok){total++;if(ok)pass++;rows+=chkRow(name,got,exp,ok);}
+  function base(p){return {mode:"single",n:2900,Hst:20,Kp:0.004375,valve:1,rho:1000,scen:"normal"};}
+  function res(p){var Q=solve(p);if(Q===null)return null;var H=Hcomb(Q,p),q1=perPumpQ(Q,p),e=eta1(q1),P;
+    if(p.mode==="series")P=2*power(p.rho,Q,H/2,e);else if(p.mode==="parallel")P=2*power(p.rho,q1,H,e);else P=power(p.rho,Q,H,e);
+    return {Q:Q,H:H,eta:e*100,P:P,pout:pout(p.rho,H)};}
+  var d=res(base());
+  add("默认工况 Q",""+f2(d.Q)+" m³/h","80.00 m³/h",Math.abs(d.Q-80)<0.05);
+  add("默认工况 H",""+f2(d.H)+" m","48.00 m",Math.abs(d.H-48)<0.05);
+  add("默认工况 η",""+d.eta.toFixed(1)+" %","72.0 %",Math.abs(d.eta-72)<0.1);
+  add("默认工况 P",""+f2(d.P)+" kW","14.53 kW",Math.abs(d.P-14.53)<0.05);
+  add("默认工况 pout",""+f3(d.pout)+" MPa","0.621 MPa",Math.abs(d.pout-0.621)<0.001);
+  var v50=base();v50.valve=0.5;var r50=res(v50);
+  add("阀门 50% Q（修正值 61.36）",""+f2(r50.Q)+" m³/h","61.36 m³/h",Math.abs(r50.Q-61.36)<0.05);
+  add("阀门 50% H / η / P",""+f2(r50.H)+" m / "+r50.eta.toFixed(2)+" % / "+f2(r50.P)+" kW","52.94 m / 68.09 % / 13.00 kW",
+    Math.abs(r50.H-52.94)<0.05&&Math.abs(r50.eta-68.09)<0.1&&Math.abs(r50.P-13.00)<0.05);
+  var vfd=base();vfd.n=2320;var rv=res(vfd);
+  add("变频 80%（2320 rpm）","Q "+f2(rv.Q)+" / H "+f2(rv.H)+" / η "+rv.eta.toFixed(2)+" % / P "+f2(rv.P)+" kW",
+    "Q 54.26 / H 32.88 / η 64.55 % / P 7.53 kW",
+    Math.abs(rv.Q-54.26)<0.05&&Math.abs(rv.H-32.88)<0.05&&Math.abs(rv.eta-64.55)<0.1&&Math.abs(rv.P-7.53)<0.05);
+  var Qs=54.26,Hp=pumpH1(Qs,2900),es=eta1(Qs),Ps=power(1000,Qs,Hp,es);
+  add("节流到同样流量（54.26）的功率",""+f2(Ps)+" kW","约 12.5 kW（变频 7.53 kW，省约 5.0 kW）",Math.abs(Ps-12.5)<0.05);
+  var ser=base();ser.mode="series";var rs=res(ser);
+  add("双泵串联","Q "+f2(rs.Q)+" / H "+f2(rs.H)+" / η "+rs.eta.toFixed(2)+" % / P总 "+f2(rs.P)+" kW",
+    "Q 110.94 / H 73.85 / η 61.23 % / P总约 36.5 kW",
+    Math.abs(rs.Q-110.94)<0.05&&Math.abs(rs.H-73.85)<0.05&&Math.abs(rs.eta-61.23)<0.1&&Math.abs(rs.P-36.5)<0.05);
+  var par=base();par.mode="parallel";var rp=res(par);
+  add("双泵并联","Q "+f2(rp.Q)+" / H "+f2(rp.H)+" / η "+rp.eta.toFixed(2)+" % / P总 "+f2(rp.P)+" kW",
+    "Q 90.87 / H 56.13 / η 58.56 % / P总约 23.7 kW",
+    Math.abs(rp.Q-90.87)<0.05&&Math.abs(rp.H-56.13)<0.05&&Math.abs(rp.eta-58.56)<0.1&&Math.abs(rp.P-23.7)<0.05);
+  var h30=base();h30.Hst=30;var r30=res(h30);
+  add("静扬程 30 m","Q "+f2(r30.Q)+" / H "+f2(r30.H),"Q 69.28 / H 51.00",Math.abs(r30.Q-69.28)<0.05&&Math.abs(r30.H-51.0)<0.05);
+  var d8=base();d8.rho=800;var r8=res(d8);
+  add("密度 800 kg/m³（默认工况）","Q、H、η 不变；P "+f2(r8.P)+" kW / pout "+f3(r8.pout)+" MPa","P 11.63 kW / pout 0.527 MPa（0.5267 修约）",
+    Math.abs(r8.P-11.63)<0.05&&Math.abs(r8.pout-0.527)<0.001&&Math.abs(r8.Q-80)<0.05);
+  var reflux=QMIN-10;
+  add("最小流量回流示例（需求 10）","回流量 "+reflux+" m³/h，泵总流量 "+QMIN+" m³/h","回流量 14 m³/h，泵总流量 24 m³/h",reflux===14);
+  var v50p=base();v50p.n=1450;var r50p=solve(v50p);
+  add("边界：变频 50%（1450 rpm）",""+(r50p===null?"无运行点（H0'=15.0 m < Hst=20 m）":"Q="+f2(r50p)),"无运行点 / 流量为零",r50p===null);
+  var nmin=N0*Math.sqrt(20/H0);
+  add("边界：有流量最低转速",""+Math.round(nmin)+" rpm","约 1674 rpm",Math.abs(nmin-1674)<1);
+  var v25=base();v25.valve=0.25;var K25=Ktot(v25),r25=res(v25);
+  add("灵敏度：阀门 25%","K总 "+K25.toFixed(5)+" / Q "+f2(r25.Q)+" / H "+f2(r25.H)+" / η "+r25.eta.toFixed(2)+" % / P "+f2(r25.P)+" kW / pout "+f3(r25.pout)+" MPa",
+    "K总 0.01422 / Q 49.85 / H 55.34 / η 61.78 % / P 12.17 kW / pout 0.6929 MPa",
+    Math.abs(K25-0.01422)<0.00001&&Math.abs(r25.Q-49.85)<0.05&&Math.abs(r25.H-55.34)<0.05&&Math.abs(r25.eta-61.78)<0.1&&Math.abs(r25.P-12.17)<0.05&&Math.abs(r25.pout-0.6929)<0.001);
+  var an=solveAnalytic(base());
+  add("二分法 vs 解析解（默认工况）","差值 "+Math.abs(d.Q-an).toFixed(4)+" m³/h","差值 < 0.001 m³/h",Math.abs(d.Q-an)<0.001);
+  $("selfCheck").querySelector("tbody").innerHTML=rows;
+  $("selfSummary").textContent="自检结果："+pass+" / "+total+" 项通过。"+(pass===total?"全部通过。":"有未通过项，请勿使用本软件的计算结果。");
+}
+
+/* ---------- 事件 ---------- */
+function syncInputs(){
+  $("inN").value=S.n;$("inHst").value=S.Hst;$("inKp").value=S.Kp;
+  $("inV").value=S.valve*100;$("inRho").value=S.rho;$("inDem").value=S.dem;
+  $("oN").textContent=S.n+" rpm";$("oHst").textContent=S.Hst+" m";
+  $("oKp").textContent=S.Kp.toFixed(5);$("oV").textContent=Math.round(S.valve*100)+"%";
+  $("oRho").textContent=S.rho+" kg/m³";$("oDem").textContent=S.dem+" m³/h";
+}
+function setScen(sc){
+  S.scen=sc;
+  var d={mode:"single",n:2900,Hst:20,Kp:0.004375,valve:1,rho:1000,dem:10};
+  if(sc==="throttle")d.valve=0.5;
+  if(sc==="vfd")d.n=2320;
+  if(sc==="series")d.mode="series";
+  if(sc==="parallel")d.mode="parallel";
+  if(sc==="reflux")d.dem=10;
+  S.mode=d.mode;S.n=d.n;S.Hst=d.Hst;S.Kp=d.Kp;S.valve=d.valve;S.rho=d.rho;S.dem=d.dem;
+  document.querySelectorAll("#scenBtns button").forEach(function(b){b.classList.toggle("on",b.dataset.s===sc);});
+  syncInputs();render();
+}
+document.querySelectorAll("#scenBtns button").forEach(function(b){b.addEventListener("click",function(){setScen(b.dataset.s);});});
+document.querySelectorAll(".trendbtn").forEach(function(b){b.addEventListener("click",function(){
+  S.trend=b.dataset.t;
+  document.querySelectorAll(".trendbtn").forEach(function(x){x.classList.toggle("on",x===b);});
+  renderTrend();
+});});
+$("inN").addEventListener("input",function(){S.n=+this.value;syncInputs();render();});
+$("inHst").addEventListener("input",function(){S.Hst=+this.value;syncInputs();render();});
+$("inKp").addEventListener("input",function(){S.Kp=+this.value;syncInputs();render();});
+$("inV").addEventListener("input",function(){S.valve=+this.value/100;syncInputs();render();});
+$("inRho").addEventListener("input",function(){S.rho=+this.value;syncInputs();render();});
+$("inDem").addEventListener("input",function(){S.dem=+this.value;syncInputs();render();});
+$("spd").addEventListener("input",function(){S.spd=+this.value;$("spdOut").textContent=S.spd.toFixed(2).replace(/0$/,"")+"×";render();});
+$("btnPlay").addEventListener("click",function(){
+  S.playing=!S.playing;document.body.classList.toggle("paused",!S.playing);
+  this.textContent=S.playing?"⏸ 暂停动画":"▶ 播放动画";
+});
+$("btnStep").addEventListener("click",function(){
+  var r=compute();S.t+=0.5;if(!r.noPoint)S.cum+=r.Q/3600*0.5;render();
+});
+$("btnReset").addEventListener("click",function(){S.t=0;S.cum=0;setScen(S.scen);});
+$("btnRecheck").addEventListener("click",runSelfCheck);
+setInterval(function(){
+  if(!S.playing)return;
+  var r=compute();S.t+=0.1*S.spd;if(!r.noPoint)S.cum+=r.Q/3600*0.1*S.spd;
+  $("clock").textContent=S.t.toFixed(1)+" s";$("cumVol").textContent=S.cum.toFixed(2)+" m³";
+},100);
+syncInputs();render();runSelfCheck();
+</script>
+</body>
+</html>
