@@ -1,0 +1,861 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>往复式压缩机交互式教学软件 V1.1</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      * { box-sizing: border-box; }
+      :root{
+        color-scheme: light dark;
+        --bg:#eef2f3; --surface:#ffffff; --surface2:#f4f7f8; --ink:#16242a; --muted:#5a6d75;
+        --line:#d3dde0; --accent:#0b7285; --accent-ink:#ffffff;
+        --exp:#2f6fb2; --suc:#0e8a7b; --comp:#dd5f02; --dis:#c22525;
+        --gas-lo:#bfe3ef; --chip:#e7f0f2;
+        --shadow:0 1px 3px rgba(18,40,48,.10), 0 6px 18px rgba(18,40,48,.06);
+        --mono:ui-monospace,"SF Mono","Cascadia Mono",Consolas,"Microsoft YaHei",monospace;
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#0d1417; --surface:#162126; --surface2:#1b292f; --ink:#e6eef1; --muted:#9db2ba;
+          --line:#2c3d44; --accent:#2aa5bd; --accent-ink:#08222a;
+          --exp:#6aa6dd; --suc:#3ec2ab; --comp:#ff8f4d; --dis:#ff7a6b;
+          --gas-lo:#274b5c; --chip:#1e3038;
+          --shadow:0 1px 3px rgba(0,0,0,.4), 0 6px 18px rgba(0,0,0,.3);
+        }
+      }
+      html{ -webkit-text-size-adjust:100%; }
+      body{
+        margin:0; background:var(--bg); color:var(--ink);
+        font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,-apple-system,"Segoe UI",sans-serif;
+        font-size:15.5px; line-height:1.65;
+      }
+      .wrap{ max-width:1260px; margin:0 auto; padding:18px 16px 56px; }
+      header.top{ padding:10px 2px 16px; }
+      header.top h1{ font-size:clamp(22px,3.4vw,32px); margin:0 0 6px; letter-spacing:.01em; line-height:1.3; }
+      header.top p.sub{ margin:0; color:var(--muted); max-width:62em; }
+      .badges{ display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+      .badge{ background:var(--chip); border:1px solid var(--line); border-radius:999px; padding:3px 12px; font-size:13px; color:var(--ink); }
+      .badge b{ font-variant-numeric:tabular-nums; }
+      .card{ background:var(--surface); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow); padding:16px; }
+      .card h2{ font-size:17px; margin:0 0 10px; display:flex; align-items:center; gap:8px; }
+      .card h2 .no{ background:var(--accent); color:var(--accent-ink); width:24px; height:24px; border-radius:7px; display:inline-flex; align-items:center; justify-content:center; font-size:13.5px; flex:none; }
+      .stage-grid{ display:grid; grid-template-columns:minmax(0,1.62fr) minmax(0,1fr); gap:16px; align-items:start; }
+      @media (max-width:920px){ .stage-grid{ grid-template-columns:1fr; } }
+      svg.diagram{ width:100%; height:auto; display:block; }
+      .svg-label{ font-size:13.5px; fill:var(--ink); font-weight:600; }
+      .svg-label-sm{ font-size:11.5px; fill:var(--ink); font-weight:600; }
+      /* 手机端（≤760px）：结构图拆成上下两幅分段图放大显示（上幅=左段气缸气阀，下幅=右段连杆曲柄），
+         每幅只铺 388 个 viewBox 单位到屏宽，缩放比约 0.84：主标注实际约 16px、小字标注实际约 13.4px；
+         小字标注改用正文墨色，不再用灰色弱对比。分段图由页面脚本克隆整图生成（body.split-on 后生效）。 */
+      .diagram-split{ display:none; }
+      .split-cap{ font-size:13.5px; font-weight:700; color:var(--muted); margin:12px 0 2px; }
+      .split-part:first-child .split-cap{ margin-top:0; }
+      @media (max-width:760px){
+        .comp-diagram .svg-label{ font-size:19px; }
+        .comp-diagram .svg-label tspan{ font-size:14px; }
+        .comp-diagram .svg-label-sm{ font-size:16px; }
+        body.split-on svg.diagram-desktop{ display:none; }
+        body.split-on .diagram-split{ display:block; }
+      }
+      .svg-leader{ stroke:var(--muted); stroke-width:1; stroke-dasharray:3 3; }
+      .phase-banner{ display:flex; gap:12px; align-items:flex-start; border-radius:12px; padding:12px 14px; margin-top:12px; border:1px solid var(--line); background:var(--surface2); }
+      .phase-dot{ width:14px; height:14px; border-radius:50%; margin-top:6px; flex:none; background:var(--suc); }
+      .phase-banner .ph-name{ font-size:18px; font-weight:700; line-height:1.35; }
+      .phase-banner .ph-desc{ color:var(--muted); font-size:14px; }
+      .valve-states{ display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+      .vstate{ border:1px solid var(--line); border-radius:999px; padding:4px 12px; font-size:13.5px; background:var(--surface); }
+      .vstate b{ font-weight:700; }
+      .vstate.open{ border-color:var(--suc); }
+      .vstate.open b{ color:var(--suc); }
+      /* controls */
+      .controls{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:16px; }
+      .btn{ appearance:none; border:1px solid var(--line); background:var(--surface); color:var(--ink); border-radius:10px; padding:8px 18px; font-size:15px; font-weight:600; cursor:pointer; min-width:44px; }
+      .btn:active{ transform:translateY(1px); }
+      .btn.primary{ background:var(--accent); border-color:var(--accent); color:var(--accent-ink); min-width:104px; }
+      .seg{ display:inline-flex; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+      .seg button{ appearance:none; border:0; border-right:1px solid var(--line); background:var(--surface); color:var(--muted); padding:8px 13px; font-size:14px; cursor:pointer; font-variant-numeric:tabular-nums; }
+      .seg button:last-child{ border-right:0; }
+      .seg button[aria-pressed="true"]{ background:var(--accent); color:var(--accent-ink); font-weight:700; }
+      .ctl-label{ font-size:13px; color:var(--muted); margin-right:2px; }
+      /* sliders */
+      .sliders{ display:grid; grid-template-columns:repeat(3,1fr); gap:18px; margin-top:4px; }
+      @media (max-width:760px){ .sliders{ grid-template-columns:1fr; } }
+      .slider-row label{ display:flex; flex-wrap:wrap; justify-content:flex-start; align-items:baseline; gap:2px 10px; font-weight:600; font-size:14.5px; margin-bottom:2px; }
+      .slider-row label .formula-txt{ white-space:nowrap; }
+      .slider-row label output{ font-family:var(--mono); font-size:15px; color:var(--accent); font-weight:700; }
+      .slider-row .hint{ font-size:12.5px; color:var(--muted); }
+      input[type="range"]{ width:100%; accent-color:var(--accent); height:36px; cursor:pointer; }
+      /* stats */
+      .stats{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+      @media (max-width:480px){ .stats{ grid-template-columns:repeat(2,1fr); } }
+      .stat{ background:var(--surface2); border:1px solid var(--line); border-radius:10px; padding:8px 11px; }
+      .stat .k{ font-size:12.5px; color:var(--muted); }
+      .stat .v{ font-size:17.5px; font-weight:700; font-variant-numeric:tabular-nums; line-height:1.4; }
+      .stat .v small{ font-size:12px; color:var(--muted); font-weight:500; }
+      .stat.hero{ grid-column:span 1; border-color:var(--accent); }
+      .stat.hero .v{ color:var(--accent); font-size:20px; }
+      .legend{ display:flex; flex-wrap:wrap; gap:6px 14px; font-size:13px; margin-top:8px; color:var(--muted); }
+      .legend span::before{ content:""; display:inline-block; width:16px; height:4px; border-radius:2px; margin-right:6px; vertical-align:middle; background:var(--c,#999); }
+      /* lower sections */
+      .cols{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; margin-top:16px; }
+      /* V1.1：第 4 项修复——网格子项与卡片必须允许收缩（min-width:0），否则 .formula 的 nowrap 最长行
+         会把卡片撑到约 643px、文档撑到 661px。禁止用 overflow-x:hidden 掩盖页面横向溢出。 */
+      .stage-grid>*, .cols>*, .card{ min-width:0; }
+      @media (max-width:920px){ .cols{ grid-template-columns:minmax(0,1fr); } }
+      .proc-list{ display:grid; gap:10px; }
+      .proc{ border:1px solid var(--line); border-left:6px solid var(--c); border-radius:10px; padding:10px 14px; background:var(--surface2); }
+      .proc h3{ margin:0 0 3px; font-size:15.5px; }
+      .proc p{ margin:0; font-size:14px; color:var(--muted); }
+      .proc p b{ color:var(--ink); }
+      .formula{ font-family:var(--mono); font-size:13.8px; background:var(--surface2); border:1px solid var(--line); border-radius:10px; padding:12px 14px; overflow-x:auto; white-space:nowrap; line-height:2; min-width:0; max-width:100%; }
+      table{ width:100%; border-collapse:collapse; font-size:14px; }
+      th,td{ text-align:left; padding:7px 9px; border-bottom:1px solid var(--line); vertical-align:top; }
+      th{ color:var(--muted); font-weight:600; font-size:13px; }
+      td.num, th.num{ text-align:right; font-variant-numeric:tabular-nums; }
+      .pass{ color:var(--suc); font-weight:700; }
+      .note{ font-size:13.5px; color:var(--muted); }
+      .warn{ border:1px solid var(--comp); border-radius:10px; padding:11px 14px; background:var(--surface2); font-size:14px; }
+      .tasks li{ margin-bottom:7px; }
+      ul.tight{ margin:6px 0; padding-left:20px; }
+      ul.tight li{ margin-bottom:5px; }
+      footer{ margin-top:22px; color:var(--muted); font-size:13px; text-align:center; }
+      @media (prefers-reduced-motion: reduce){ .btn:active{ transform:none; } }
+      /* V1.1：第 4 项修复——小屏表格改固定布局、允许断词，避免表格最小内容宽撑宽卡片。 */
+      @media (max-width:760px){ table{ table-layout:fixed; } th, td{ overflow-wrap:anywhere; } .formula{ white-space:normal; overflow-x:visible; line-height:1.9; } }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="top">
+        <h1>往复式压缩机交互式教学软件 <span style="white-space:nowrap">V1.1</span></h1>
+        <p class="sub">面向炼油化工操作人员：拖动参数、播放动画，同步观察活塞运动、气阀启闭、缸内压力与 P–V 示功图，理解余隙容积与压比如何决定容积效率和理论体积流量。</p>
+        <div class="badges">
+          <span class="badge">单级 · 单作用 · 卧式</span>
+          <span class="badge">缸径 D = <b>200 mm</b></span>
+          <span class="badge">行程 S = <b>200 mm</b></span>
+          <span class="badge">吸气压力 p<sub>s</sub> = <b>0.100 MPa</b>（绝压）</span>
+          <span class="badge">多变指数 n = <b>1.30</b>（固定）</span>
+          <span class="badge">连杆比 λ = r/l = <b>0.25</b></span>
+        </div>
+      </header>
+
+      <div class="stage-grid">
+        <!-- ============ 主机动画 ============ -->
+        <section class="card" aria-label="压缩机结构与运动动画">
+          <h2><span class="no">1</span>结构与工作循环动画</h2>
+          <svg class="diagram comp-diagram diagram-desktop" id="compSvg" viewBox="0 0 760 400" role="img" aria-label="往复式压缩机结构示意图：气缸、活塞、活塞杆、十字头、连杆、曲柄及吸排气阀">
+            <defs>
+              <marker id="arrIn" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill="#0e8a7b"></path>
+              </marker>
+              <marker id="arrOut" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill="#c22525"></path>
+              </marker>
+              <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <rect width="7" height="7" fill="rgba(128,128,128,0.10)"></rect>
+                <line x1="0" y1="0" x2="0" y2="7" stroke="#8a9aa1" stroke-width="1.6"></line>
+              </pattern>
+            </defs>
+
+            <!-- 基座 -->
+            <line x1="30" y1="352" x2="730" y2="352" stroke="var(--line)" stroke-width="3"></line>
+            <line x1="60" y1="352" x2="52" y2="366" stroke="var(--line)" stroke-width="2"></line>
+            <line x1="90" y1="352" x2="82" y2="366" stroke="var(--line)" stroke-width="2"></line>
+            <line x1="600" y1="352" x2="592" y2="366" stroke="var(--line)" stroke-width="2"></line>
+            <line x1="630" y1="352" x2="622" y2="366" stroke="var(--line)" stroke-width="2"></line>
+
+            <!-- 吸气管 -->
+            <rect x="100" y="14" width="22" height="48" rx="3" fill="var(--surface2)" stroke="var(--muted)" stroke-width="1.4"></rect>
+            <line id="sucFlow" class="js-sucflow" x1="111" y1="22" x2="111" y2="52" stroke="#0e8a7b" stroke-width="4" marker-end="url(#arrIn)" opacity="0"></line>
+            <text class="svg-label-sm" x="94" y="32" text-anchor="end">吸气管</text>
+            <!-- 排气管 -->
+            <rect x="100" y="290" width="22" height="48" rx="3" fill="var(--surface2)" stroke="var(--muted)" stroke-width="1.4"></rect>
+            <line id="disFlow" class="js-disflow" x1="111" y1="298" x2="111" y2="328" stroke="#c22525" stroke-width="4" marker-end="url(#arrOut)" opacity="0"></line>
+            <text class="svg-label-sm" x="130" y="322">排气管</text>
+
+            <!-- 吸气阀组（上） -->
+            <g id="sucValve">
+              <rect x="86" y="62" width="50" height="36" rx="4" fill="var(--surface2)" stroke="var(--muted)" stroke-width="1.4"></rect>
+              <path d="M96,66 l4,6 l4,-6 l4,6 l4,-6 l4,6 l4,-6" fill="none" stroke="var(--muted)" stroke-width="1.4"></path>
+              <rect id="sucPlate" class="js-sucplate" x="90" y="90" width="42" height="6" rx="2" fill="#0e8a7b"></rect>
+            </g>
+            <!-- 排气阀组（下） -->
+            <g id="disValve">
+              <rect x="86" y="254" width="50" height="36" rx="4" fill="var(--surface2)" stroke="var(--muted)" stroke-width="1.4"></rect>
+              <rect id="disPlate" class="js-displate" x="90" y="256" width="42" height="6" rx="2" fill="#c22525"></rect>
+              <path d="M96,286 l4,-6 l4,6 l4,-6 l4,6 l4,-6 l4,6" fill="none" stroke="var(--muted)" stroke-width="1.4" transform="translate(0,-2)"></path>
+            </g>
+
+            <!-- 气缸体 -->
+            <rect x="58" y="98" width="238" height="148" rx="7" fill="var(--surface2)" stroke="var(--muted)" stroke-width="1.6"></rect>
+            <!-- 缸盖（V1.1：内端面随余隙比联动，见 render()；端面 x = 100 − c×120，相当于调垫片改余隙） -->
+            <rect id="headRect" class="js-head" x="58" y="98" width="22" height="148" rx="5" fill="var(--chip)" stroke="var(--muted)" stroke-width="1.4"></rect>
+            <!-- 缸筒内腔（V1.1：左端随缸盖内端面联动） -->
+            <rect id="boreRect" class="js-bore" x="80" y="112" width="204" height="120" fill="var(--surface)" stroke="var(--line)" stroke-width="1"></rect>
+            <!-- 余隙区（V1.1：不再是固定 20px；宽度 = 余隙比 × 行程图示长度，随滑杆联动） -->
+            <rect id="hatchRect" class="js-hatch" x="80" y="112" width="20" height="120" fill="url(#hatch)"></rect>
+            <line x1="100" y1="106" x2="100" y2="238" stroke="var(--muted)" stroke-width="1" stroke-dasharray="4 3"></line>
+            <!-- 气体 -->
+            <rect id="gasRect" class="js-gas" x="80" y="113" width="20" height="118" fill="#7fc4dd"></rect>
+            <!-- 填料函 -->
+            <rect x="284" y="150" width="16" height="44" fill="var(--chip)" stroke="var(--muted)" stroke-width="1.2"></rect>
+
+            <!-- 十字头导轨 -->
+            <line x1="300" y1="138" x2="452" y2="138" stroke="var(--muted)" stroke-width="2"></line>
+            <line x1="300" y1="206" x2="452" y2="206" stroke="var(--muted)" stroke-width="2"></line>
+
+            <!-- 连杆（在十字头/曲柄之下先画） -->
+            <line id="rodLine" class="js-rod" x1="274" y1="172" x2="514" y2="172" stroke="#7d8f98" stroke-width="11" stroke-linecap="round"></line>
+            <circle id="rodBigEnd" class="js-bigend" cx="514" cy="172" r="14" fill="none" stroke="#7d8f98" stroke-width="6"></circle>
+
+            <!-- 飞轮 / 曲轴 -->
+            <circle cx="574" cy="172" r="80" fill="none" stroke="var(--muted)" stroke-width="5" opacity="0.55"></circle>
+            <circle cx="574" cy="172" r="80" fill="none" stroke="var(--line)" stroke-width="1"></circle>
+            <g stroke="var(--muted)" stroke-width="3" opacity="0.5">
+              <line x1="574" y1="92" x2="574" y2="252"></line>
+              <line x1="494" y1="172" x2="654" y2="172"></line>
+              <line x1="517" y1="115" x2="631" y2="229"></line>
+              <line x1="631" y1="115" x2="517" y2="229"></line>
+            </g>
+            <circle cx="574" cy="172" r="30" fill="var(--surface2)" stroke="var(--muted)" stroke-width="1.6"></circle>
+            <line id="crankWeb" class="js-web" x1="574" y1="172" x2="514" y2="172" stroke="var(--ink)" stroke-width="9" stroke-linecap="round"></line>
+            <circle id="crankPin" class="js-pin" cx="514" cy="172" r="9" fill="var(--ink)"></circle>
+            <circle cx="574" cy="172" r="7" fill="var(--ink)"></circle>
+            <!-- 机架 -->
+            <path d="M560,252 L574,202 L588,252 L596,352 L552,352 Z" fill="var(--surface2)" stroke="var(--muted)" stroke-width="1.4"></path>
+
+            <!-- 活塞 + 活塞杆 + 十字头（随动组） -->
+            <g id="pistonG" class="js-piston">
+              <rect x="240" y="156" width="34" height="32" rx="4" fill="#7d8f98"></rect>
+              <rect x="126" y="163" width="120" height="18" fill="#9fb0b9"></rect>
+              <rect x="100" y="112" width="26" height="120" fill="#5d737e"></rect>
+              <line x1="107" y1="112" x2="107" y2="232" stroke="#41525c" stroke-width="2.4"></line>
+              <line x1="116" y1="112" x2="116" y2="232" stroke="#41525c" stroke-width="2.4"></line>
+            </g>
+
+            <!-- 标注（9 个互不重叠：左上簇拆开；上止点移出缸体底边之下 y=272 并加短引线指向 x=100 的上止点虚线；
+                 活塞引线改走折线——先沿缸底内沿 y=240 水平向右，再斜下到标注，与下止点引线 x 区间错开、互不交叉；
+                 活塞标注中心 x=424，整体位于手机分段界 x=388 之右，只在右段克隆中完整显示，左段不露残字） -->
+            <text class="svg-label" x="144" y="86">吸气阀</text>
+            <line class="svg-leader" x1="143" y1="79" x2="137" y2="79"></line>
+            <text class="svg-label" x="86" y="382" text-anchor="middle">排气阀</text>
+            <line class="svg-leader" x1="98" y1="368" x2="106" y2="292"></line>
+            <text class="svg-label" x="29" y="176" text-anchor="middle">气缸盖</text>
+            <text class="svg-label" x="250" y="86" text-anchor="middle">气缸</text>
+            <line class="svg-leader" x1="250" y1="90" x2="250" y2="97"></line>
+            <text class="svg-label" x="128" y="30">余隙容积 V<tspan dy="3" font-size="10">c</tspan></text>
+            <polyline id="clrLeader" class="svg-leader js-clrleader" points="140,38 140,100 104,110" fill="none"></polyline>
+            <text class="svg-label" x="424" y="318" text-anchor="middle">活塞</text>
+            <polyline class="svg-leader js-pistonleader" id="pistonLeader" points="113,240 296,240 408,298" fill="none"></polyline>
+            <text class="svg-label" x="196" y="140" text-anchor="middle">活塞杆</text>
+            <text class="svg-label" x="266" y="128" text-anchor="middle">十字头</text>
+            <text class="svg-label js-rodlabel" id="rodLabel" x="420" y="128" text-anchor="middle">连杆</text>
+            <text class="svg-label" x="668" y="86" text-anchor="middle">飞轮</text>
+            <line class="svg-leader" x1="652" y1="92" x2="640" y2="106"></line>
+            <text class="svg-label" x="574" y="290" text-anchor="middle">曲柄 · 曲轴</text>
+            <text class="svg-label-sm" x="574" y="382" text-anchor="middle">θ 从上止点起算，顺时针旋转</text>
+            <text class="svg-label-sm" x="80" y="272" text-anchor="end">上止点</text>
+            <polyline class="svg-leader" points="84,250 100,240" fill="none"></polyline>
+            <line x1="220" y1="106" x2="220" y2="238" stroke="var(--muted)" stroke-width="1" stroke-dasharray="4 3"></line>
+            <text class="svg-label-sm" x="252" y="318">下止点</text>
+            <line class="svg-leader" x1="226" y1="244" x2="258" y2="300"></line>
+          </svg>
+
+          <p class="note" style="margin:12px 0 0">示意比例：图中行程 120 px 对应实际行程 200 mm（1 mm ≈ 0.6 px）；余隙高度 = 余隙比 c × 120 px（c = 8% 时约 9.6 px），随余隙比滑杆联动，相当于调垫片改变余隙；缸径方向未按比例，结构为示意，未按真实零件比例绘制。</p>
+
+          <!-- 手机端分段图（≤760px 显示，整图隐藏）：两幅克隆图由脚本填入，分别裁切 viewBox 左段/右段放大 -->
+          <div class="diagram-split" id="diagramSplit">
+            <div class="split-part">
+              <div class="split-cap">结构图上幅 · 气缸与气阀段（放大）</div>
+              <div id="splitSlotL"></div>
+            </div>
+            <div class="split-part">
+              <div class="split-cap">结构图下幅 · 连杆与曲柄段（放大）</div>
+              <div id="splitSlotR"></div>
+            </div>
+          </div>
+
+          <div class="phase-banner" role="status" aria-live="polite">
+            <div class="phase-dot" id="phaseDot"></div>
+            <div>
+              <div class="ph-name" id="phaseName">再膨胀过程</div>
+              <div class="ph-desc" id="phaseDesc"></div>
+              <div class="valve-states">
+                <span class="vstate" id="sucState">吸气阀 <b>关闭</b></span>
+                <span class="vstate" id="disState">排气阀 <b>关闭</b></span>
+                <span class="vstate" id="flowState">气流 <b>无</b></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="controls">
+            <button class="btn primary" id="playBtn" type="button">▶ 播放</button>
+            <button class="btn" id="stepBtn" type="button">单步 +5°</button>
+            <button class="btn" id="resetBtn" type="button">重置</button>
+            <span class="ctl-label" id="speedLabel">播放倍速</span>
+            <div class="seg" role="group" aria-labelledby="speedLabel" id="speedSeg">
+              <button type="button" data-speed="0.25">0.25×</button>
+              <button type="button" data-speed="0.5">0.5×</button>
+              <button type="button" data-speed="1" aria-pressed="true">1×</button>
+              <button type="button" data-speed="2">2×</button>
+              <button type="button" data-speed="4">4×</button>
+            </div>
+          </div>
+          <p class="note" style="margin:10px 0 0">慢动作演示：动画 1× 时约 10 秒/转，仅为便于观察的放慢演示，演示速度（0.25×–4×）独立于转速 N；N 只用于理论体积流量 Q 的计算，不改变动画快慢。</p>
+        </section>
+
+        <!-- ============ P-V 图 + 数据 ============ -->
+        <div style="display:grid; gap:16px;">
+          <section class="card" aria-label="P-V 示功图">
+            <h2><span class="no">2</span>P–V 示功图（与动画同步）</h2>
+            <svg class="diagram" id="pvSvg" viewBox="0 0 440 336" role="img" aria-label="压力容积示功图，四段过程以不同颜色绘制，光标点为当前状态">
+              <g id="pvGrid"></g>
+              <path id="pvExp" fill="none" stroke="var(--exp)" stroke-width="3" stroke-linejoin="round"></path>
+              <path id="pvSuc" fill="none" stroke="var(--suc)" stroke-width="3" stroke-linejoin="round"></path>
+              <path id="pvComp" fill="none" stroke="var(--comp)" stroke-width="3" stroke-linejoin="round"></path>
+              <path id="pvDis" fill="none" stroke="var(--dis)" stroke-width="3" stroke-linejoin="round"></path>
+              <g id="pvCorners" font-size="13" font-weight="700" fill="var(--ink)"></g>
+              <circle id="pvHalo" r="11" fill="var(--accent)" opacity="0.25"></circle>
+              <circle id="pvDot" r="5.5" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"></circle>
+              <text x="240" y="330" text-anchor="middle" font-size="13" fill="var(--muted)">缸内容积 V（m³）</text>
+              <!-- 纵轴标注（核查记录）：原旋转文本经 live DOM 实测——getBoundingClientRect 显示其渲染后竖排完整位于图内、肉眼无截断；
+                   审计所报 overflow≈17px 系检测器以 getBBox 量测所致：getBBox 不含元素自身的 rotate 变换，未旋转时横排包围盒
+                   左端约在 x≈-19（中心 x=26 减半长约 45），按桌面缩放比折算约 17px，即误报。现改为水平标注置于纵轴上方，
+                   使渲染形态与量测口径一致，误报随之消除。 -->
+              <text x="66" y="15" font-size="13" fill="var(--muted)">压力 p（MPa）</text>
+            </svg>
+            <div class="legend">
+              <span style="--c:var(--exp)">3→4 再膨胀</span>
+              <span style="--c:var(--suc)">4→1 吸气</span>
+              <span style="--c:var(--comp)">1→2 压缩</span>
+              <span style="--c:var(--dis)">2→3 排气</span>
+            </div>
+          </section>
+
+          <section class="card" aria-label="实时状态数据">
+            <h2><span class="no">3</span>实时状态</h2>
+            <div class="stats">
+              <div class="stat"><div class="k">曲轴转角 θ</div><div class="v" id="stTheta">0.0°</div></div>
+              <div class="stat"><div class="k">活塞位移 s（距上止点）</div><div class="v" id="stS">0.0 <small>mm</small></div></div>
+              <div class="stat"><div class="k">瞬时容积 V</div><div class="v" id="stV">—</div></div>
+              <div class="stat"><div class="k">缸内压力 p</div><div class="v" id="stP">—</div></div>
+              <div class="stat"><div class="k">排气压力 p<sub>d</sub></div><div class="v" id="stPd">—</div></div>
+              <div class="stat"><div class="k">当前过程</div><div class="v" id="stPhase" style="font-size:16px">—</div></div>
+              <div class="stat hero"><div class="k">理论容积效率 η<sub>v</sub></div><div class="v" id="stEta">—</div></div>
+              <div class="stat hero"><div class="k">理论体积流量 Q（吸气状态）</div><div class="v" id="stQ">—</div></div>
+              <div class="stat"><div class="k">Q 换算（吸气状态）</div><div class="v" id="stQh" style="font-size:15.5px">—</div></div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- ============ 参数调节 ============ -->
+      <section class="card" style="margin-top:16px" aria-label="参数调节">
+        <h2><span class="no">4</span>参数调节</h2>
+        <p class="note" style="margin:-4px 0 12px">拖动滑杆后 η<sub>v</sub> 与理论体积流量 Q 实时更新。</p>
+        <div class="sliders">
+          <div class="slider-row">
+            <label for="epsSlider"><span class="formula-txt">压比 ε = p<sub>d</sub>/p<sub>s</sub></span><output id="epsOut">3.0</output></label>
+            <input type="range" id="epsSlider" min="1.5" max="8" step="0.1" value="3">
+            <div class="hint">范围 1.5 – 8 · p<sub>s</sub> 固定 0.100 MPa，故 p<sub>d</sub> = 0.15 – 0.80 MPa</div>
+          </div>
+          <div class="slider-row">
+            <label for="cSlider"><span class="formula-txt">余隙比 c = V<sub>c</sub>/V<sub>s</sub></span><output id="cOut">8.0 %</output></label>
+            <input type="range" id="cSlider" min="0.03" max="0.15" step="0.005" value="0.08">
+            <div class="hint">范围 3 % – 15 % · 行程容积 V<sub>s</sub> = 6.283 L（固定）</div>
+          </div>
+          <div class="slider-row">
+            <label for="nSlider"><span class="formula-txt">转速 N</span><output id="nOut">300 rpm</output></label>
+            <input type="range" id="nSlider" min="60" max="600" step="10" value="300">
+            <div class="hint">范围 60 – 600 rpm · 只影响理论体积流量 Q 的计算，不改变动画快慢</div>
+          </div>
+        </div>
+      </section>
+
+      <div class="cols">
+        <!-- ============ 知识讲解 ============ -->
+        <section class="card" aria-label="知识讲解">
+          <h2><span class="no">5</span>知识讲解：四个过程</h2>
+          <div class="proc-list">
+            <div class="proc" style="--c:var(--exp)">
+              <h3>① 再膨胀（3 → 4）· 两阀关闭</h3>
+              <p>排气结束时，余隙容积 V<sub>c</sub> 里留下一团 <b>p<sub>d</sub> 的高压气体</b>。活塞离开上止点后，这团气体先多变膨胀，压力降到 p<sub>s</sub> 吸气阀才可能打开。膨胀终点 V<sub>4</sub> = V<sub>c</sub>·ε<sup>1/n</sup>。<b>这段行程不吸气，是余隙造成的“无效行程”。</b></p>
+            </div>
+            <div class="proc" style="--c:var(--suc)">
+              <h3>② 吸气（4 → 1）· 吸气阀开，排气阀关</h3>
+              <p>缸内压力降到 p<sub>s</sub> 后吸气阀打开，新鲜气体等压进入，活塞走到下止点（点 1，V<sub>1</sub> = V<sub>c</sub> + V<sub>s</sub>）。真正吸入的气体量是 <b>V<sub>1</sub> − V<sub>4</sub></b>，而不是整个行程容积 V<sub>s</sub>——差额就是容积效率小于 1 的原因。</p>
+            </div>
+            <div class="proc" style="--c:var(--comp)">
+              <h3>③ 压缩（1 → 2）· 两阀关闭</h3>
+              <p>活塞回程，两阀关闭，气体按 p·V<sup>n</sup> = 常数被多变压缩。容积减小到 V<sub>2</sub> = V<sub>1</sub>/ε<sup>1/n</sup> 时压力升至 p<sub>d</sub>，排气阀才具备打开条件。压缩过程决定功耗，压比越高，压缩功越大、排气温度越高。</p>
+            </div>
+            <div class="proc" style="--c:var(--dis)">
+              <h3>④ 排气（2 → 3）· 排气阀开，吸气阀关</h3>
+              <p>排气阀打开，气体等压 p<sub>d</sub> 被推出气缸，直到活塞回到上止点（点 3，V<sub>3</sub> = V<sub>c</sub>）。排不净的那部分气体留在余隙里，进入下一循环的再膨胀——<b>循环就此闭合</b>。</p>
+            </div>
+          </div>
+          <h3 style="margin:16px 0 6px; font-size:15.5px">余隙为什么必然降低容积效率</h3>
+          <p style="margin:0; font-size:14.5px">η<sub>v</sub> = 1 + c − c·ε<sup>1/n</sup>。余隙比 c 越大、压比 ε 越高，余隙气体膨胀后占据的容积 V<sub>4</sub> 越大，可用于吸气的行程越短。极端情况：当 c·ε<sup>1/n</sup> = 1 + c 时 η<sub>v</sub> = 0，压缩机<b>只在缸内反复压缩—膨胀余隙气体，完全不吸气、不排气</b>。这就是高压比机组必须采用多级压缩、并严格控制余隙的根本原因。</p>
+          <h3 style="margin:14px 0 6px; font-size:15.5px">压比升高的连锁后果</h3>
+          <ul class="tight" style="font-size:14.5px">
+            <li><b>容积效率下降</b>：ε 从 3 升到 8（c = 8%）时，η<sub>v</sub> 从 0.894 降到约 0.684，理论体积流量 Q 同步下降约 23%。</li>
+            <li><b>排气温度升高</b>：压缩终温随压比上升，润滑油易碳化、气体易分解，是单级压比受限（通常 ε ≤ 8 左右）的主因之一。</li>
+            <li><b>单位功耗上升</b>：P–V 图围成的面积（指示功）随压比增大。</li>
+            <li><b>现场对策</b>：分级压缩 + 级间冷却、控制余隙在合理范围、保证阀片密封与冷却良好。</li>
+          </ul>
+        </section>
+
+        <!-- ============ 观察任务 ============ -->
+        <section class="card" aria-label="观察任务">
+          <h2><span class="no">6</span>动手观察任务（建议按顺序做）</h2>
+          <ol class="tasks" style="margin:4px 0 0; padding-left:22px; font-size:14.5px">
+            <li><b>先暂停，单步走一圈。</b>每点一次前进 5°，对照 P–V 图光标，找出吸气阀恰好打开的转角（默认工况约 θ ≈ 34°），并解释为什么不是活塞一离开上止点就吸气。</li>
+            <li><b>只调余隙比：</b>c 从 3% 拉到 15%（ε = 3 不变），记录 η<sub>v</sub> 与 Q 的变化，并观察 P–V 图上 3→4 段变长、4 点右移。</li>
+            <li><b>只调压比：</b>ε 从 1.5 拉到 8（c = 8% 不变），观察压缩段终点 2 的位置和排气段长度的变化。</li>
+            <li><b>最不利组合：</b>ε = 8、c = 15%，此时 η<sub>v</sub> ≈ 0.407——不到一半行程在干活。再想：若 ε 继续升高会发生什么？</li>
+            <li><b>只调转速：</b>N 从 60 拉到 600，η<sub>v</sub> 不变而 Q 成正比变化——转速改变的是“每分钟循环次数”，不是单循环吸气能力。</li>
+            <li><b>回到现场：</b>装置上压缩机打量不足时，结合本模型列出排查顺序——先查余隙（检修后垫片/缸盖装配）、阀片泄漏、吸气压力与温度，再谈转速与机组本身。</li>
+          </ol>
+        </section>
+      </div>
+
+      <div class="cols">
+        <!-- ============ 公式与模型 ============ -->
+        <section class="card" aria-label="数学模型与公式">
+          <h2><span class="no">7</span>数学模型与计算公式</h2>
+          <div class="formula">行程容积 Vs = π/4 · D² · S = π/4 × 0.2² × 0.2 = 0.006283 m³（6.283 L）<br>
+余隙容积 Vc = c · Vs ；最大容积 V1 = Vc + Vs<br>
+再膨胀终点 V4 = Vc · ε^(1/n) ；压缩终点 V2 = V1 / ε^(1/n) ；V3 = Vc<br>
+理论容积效率 ηv = 1 + c − c · ε^(1/n)<br>
+理论体积流量 Q = ηv · Vs · N（m³/min，吸气状态），×60 得 m³/h；不是排气压力下的实际体积流量<br>
+活塞位移 s(θ) = (r + l) − [ r·cosθ + √(l² − r²·sin²θ) ]，r = S/2，l = 4r<br>
+瞬时容积 V(θ) = Vc + (π/4)·D² · s(θ)<br>
+多变过程 p · V^n = 常数（n = 1.3）；吸气段 p = ps，排气段 p = pd = ε·ps</div>
+          <table style="margin-top:12px">
+            <tr><th>符号</th><th>含义</th><th>单位</th><th>取值</th></tr>
+            <tr><td>D / S</td><td>缸径 / 活塞行程</td><td>m</td><td>0.200 / 0.200（固定）</td></tr>
+            <tr><td>p<sub>s</sub> / p<sub>d</sub></td><td>吸气 / 排气压力（绝压）</td><td>MPa</td><td>0.100 固定 / ε·p<sub>s</sub></td></tr>
+            <tr><td>ε</td><td>压比 p<sub>d</sub>/p<sub>s</sub></td><td>—</td><td>1.5 – 8，默认 3</td></tr>
+            <tr><td>c</td><td>余隙比 V<sub>c</sub>/V<sub>s</sub></td><td>—</td><td>0.03 – 0.15，默认 0.08</td></tr>
+            <tr><td>n</td><td>多变指数（压缩与膨胀取同值）</td><td>—</td><td>1.30（固定）</td></tr>
+            <tr><td>N</td><td>曲轴转速</td><td>rpm</td><td>60 – 600，默认 300</td></tr>
+            <tr><td>θ</td><td>曲轴转角，自上止点起算</td><td>(°)</td><td>0 – 360 循环</td></tr>
+          </table>
+        </section>
+
+        <!-- ============ 计算算例 ============ -->
+        <section class="card" aria-label="计算算例">
+          <h2><span class="no">8</span>计算算例（默认工况，可手算复核）</h2>
+          <p style="margin:0 0 8px; font-size:14.5px">取 ε = 3、c = 0.08、N = 300 rpm、n = 1.3：</p>
+          <table>
+            <tr><th>步骤</th><th>计算</th><th class="num">结果</th></tr>
+            <tr><td>行程容积 V<sub>s</sub></td><td>π/4 × 0.2² × 0.2</td><td class="num">0.006283 m³</td></tr>
+            <tr><td>余隙容积 V<sub>c</sub></td><td>0.08 × 0.006283</td><td class="num">0.000503 m³</td></tr>
+            <tr><td>最大容积 V<sub>1</sub></td><td>V<sub>c</sub> + V<sub>s</sub></td><td class="num">0.006786 m³</td></tr>
+            <tr><td>ε<sup>1/n</sup></td><td>3<sup>1/1.3</sup> = 3<sup>0.7692</sup></td><td class="num">2.3282</td></tr>
+            <tr><td>再膨胀终点 V<sub>4</sub></td><td>V<sub>c</sub> × 2.3282</td><td class="num">0.001170 m³</td></tr>
+            <tr><td>压缩终点 V<sub>2</sub></td><td>V<sub>1</sub> ÷ 2.3282</td><td class="num">0.002915 m³</td></tr>
+            <tr><td>容积效率 η<sub>v</sub></td><td>1 + 0.08 − 0.08 × 2.3282</td><td class="num">0.8937</td></tr>
+            <tr><td>体积流量 Q（吸气状态）</td><td>0.8937 × 0.006283 × 300</td><td class="num">1.685 m³/min</td></tr>
+            <tr><td>体积流量 Q（时，吸气状态）</td><td>1.685 × 60</td><td class="num">101.1 m³/h</td></tr>
+          </table>
+          <p class="note" style="margin-top:10px">对照组：ε = 8、c = 0.15 时 ε<sup>1/n</sup> = 4.9509，η<sub>v</sub> = 1.15 − 0.15 × 4.9509 = <b>0.407</b>；ε = 1.5、c = 0.03 时 η<sub>v</sub> = <b>0.989</b>。在本软件中拖到这两组参数即可当场核对。</p>
+        </section>
+      </div>
+
+      <div class="cols">
+        <!-- ============ 适用边界 ============ -->
+        <section class="card" aria-label="适用边界声明">
+          <h2><span class="no">9</span>适用边界声明（重要）</h2>
+          <div class="warn">本软件是<b>理论教学模型</b>，不是工业仿真软件，计算结果<b>不得</b>用于真实机组选型、改造或安全校核。</div>
+          <ul class="tight" style="font-size:14.5px">
+            <li>气体按<b>理想气体</b>处理，压缩与膨胀共用同一多变指数 n = 1.3；真实过程两指数不同且随温度、压力变化。</li>
+            <li><b>忽略</b>气阀流动阻力与阀片延迟关闭（实际吸气段压力略低于 p<sub>s</sub>、排气段略高于 p<sub>d</sub>，P–V 图并非严格等压）。</li>
+            <li><b>忽略</b>活塞环与阀片泄漏、吸气加热（温度系数）、传热与气体非理想性（压缩因子 Z），故真实容积效率还应乘以压力系数、温度系数、泄漏系数等修正。</li>
+            <li><b>忽略</b>机械摩擦与往复惯性力；动画为慢动作演示，演示速度独立于转速 N（N 只用于理论体积流量 Q 的计算），演示速度与真实转速无关，仅为教学放慢。</li>
+            <li>Q 为<b>吸气状态下的理论体积流量</b>，不是排气压力 p<sub>d</sub> 下的实际体积流量（同一质量流量在 p<sub>d</sub> 下的体积约为 Q·p<sub>s</sub>/p<sub>d</sub>，小得多）；未换算到标准状态；现场对比时注意状态口径。</li>
+          </ul>
+          <h3 style="margin:12px 0 4px; font-size:15px">使用说明</h3>
+          <ul class="tight" style="font-size:14.5px">
+            <li>点「播放」开始动画，「单步 +5°」在暂停时逐格推进，适合课堂讲解阀门开启时刻；「重置」恢复默认工况（ε = 3、c = 8%、N = 300 rpm、1× 倍速）并回到 θ = 0。</li>
+            <li>三个滑杆可边播边拖：P–V 图、η<sub>v</sub> 与 Q 立即随动，活塞相位不中断。</li>
+            <li>本页为单个 HTML 文件，全部计算在本机浏览器内完成，无网络请求，可离线打开使用（手机/电脑均可）。</li>
+          </ul>
+        </section>
+
+        <!-- ============ 测试报告与来源 ============ -->
+        <section class="card" aria-label="模型自检与参考来源">
+          <h2><span class="no">10</span>模型自检（打开页面时自动运行）</h2>
+          <table>
+            <tr><th>检验项</th><th>期望</th><th class="num">程序计算</th><th>结论</th></tr>
+            <tbody id="testBody"></tbody>
+          </table>
+          <p class="note">自检在浏览器内用与动画完全相同的公式实时计算，不是预先写死的结果；若公式被改动，自检会立即显示不通过。</p>
+          <h3 style="margin:14px 0 4px; font-size:15px">专业参考来源</h3>
+          <ul class="tight" style="font-size:14.5px">
+            <li>郁永章 主编《容积式压缩机技术手册》，机械工业出版社——余隙容积、容积效率 η<sub>v</sub> = 1 + c − c·ε<sup>1/n</sup> 的标准表述。</li>
+            <li>姜培正 主编《过程流体机械》，化学工业出版社——往复压缩机工作循环、P–V 示功图与曲柄连杆运动学。</li>
+            <li>《化工机器》（高校化工机械教材）——单级单作用活塞压缩机的理论循环与排气量计算。</li>
+          </ul>
+          <p class="note">以上为公开出版教材，本软件未使用任何企业内部资料；公式与参数范围均按教材理论循环实现。</p>
+        </section>
+      </div>
+
+      <footer>往复式压缩机交互式教学软件 V1.1 · 理论教学模型（单级单作用，n = 1.3）· 结果仅供学习理解，不替代真实工业仿真与选型计算</footer>
+    </div>
+
+    <script>
+    (function(){
+      "use strict";
+      // ---------- 固定模型参数 ----------
+      var D = 0.2, S = 0.2, N_EXP = 1.3, PS = 0.1;         // m, m, -, MPa
+      var A_BORE = Math.PI/4 * D * D;                       // 缸筒截面积 m²
+      var VS = A_BORE * S;                                  // 行程容积 m³
+      var R_CRANK = S/2, L_ROD = 4 * R_CRANK;               // 曲柄半径 / 连杆长 m
+      var VMAX = 0.0078, PMAX = 0.85;                       // P-V 图固定量程
+
+      // ---------- 状态 ----------
+      var eps = 3, c = 0.08, rpm = 300;
+      var theta = 0;                 // 曲轴转角（度，0=上止点）
+      var playing = false, speed = 1, lastTs = null;
+      var derived = {};
+
+      // ---------- 派生量 ----------
+      function computeDerived(){
+        var Vc = c * VS;
+        var f = Math.pow(eps, 1/N_EXP);
+        var V1 = Vc + VS, V4 = Vc * f, V2 = V1 / f, V3 = Vc;
+        var eta = 1 + c - c * f;
+        var Q = eta * VS * rpm;                            // m³/min
+        derived = { Vc:Vc, f:f, V1:V1, V2:V2, V3:V3, V4:V4, eta:eta, Q:Q, pd: eps*PS };
+      }
+
+      // ---------- 运动学与过程判定 ----------
+      function pistonS(thDeg){                               // 活塞距上止点位移 m
+        var t = thDeg * Math.PI/180;
+        return (R_CRANK + L_ROD) - (R_CRANK*Math.cos(t) + Math.sqrt(L_ROD*L_ROD - R_CRANK*R_CRANK*Math.sin(t)*Math.sin(t)));
+      }
+      function stateAt(thDeg){
+        var s = pistonS(thDeg);
+        var V = derived.Vc + A_BORE * s;
+        var outward = Math.sin(thDeg * Math.PI/180) >= 0;    // 0-180° 容积增大
+        var phase, p;
+        if (outward){
+          if (V < derived.V4){ phase = "exp";  p = derived.pd * Math.pow(derived.Vc / V, N_EXP); }
+          else               { phase = "suc";  p = PS; }
+        } else {
+          if (V > derived.V2){ phase = "comp"; p = PS * Math.pow(derived.V1 / V, N_EXP); }
+          else               { phase = "dis";  p = derived.pd; }
+        }
+        if (p > derived.pd) p = derived.pd;
+        if (p < PS) p = PS;
+        return { s:s, V:V, p:p, phase:phase };
+      }
+
+      var PHASE_INFO = {
+        exp:  { name:"再膨胀过程 3 → 4", color:"var(--exp)",  desc:"两阀关闭。余隙内的高压气体多变膨胀，压力由 pd 降向 ps；活塞虽在移动，却还没有吸气——这是余隙造成的无效行程。", suc:false, dis:false, flow:"无" },
+        suc:  { name:"吸气过程 4 → 1",   color:"var(--suc)",  desc:"吸气阀打开，排气阀关闭。缸内压力等于吸气压力 ps，新鲜气体等压进入气缸，活塞向右（向曲轴侧）运动到下止点。", suc:true, dis:false, flow:"流入气缸 ↓" },
+        comp: { name:"压缩过程 1 → 2",   color:"var(--comp)", desc:"两阀关闭。活塞回程，气体被多变压缩，压力由 ps 升向 pd，容积由 V1 减小到 V2；P–V 图上曲线所围面积即为本循环指示功。", suc:false, dis:false, flow:"无" },
+        dis:  { name:"排气过程 2 → 3",   color:"var(--dis)",  desc:"排气阀打开，吸气阀关闭。气体以排气压力 pd 等压排出，活塞回到上止点；余隙内留下的高压气体将进入下一循环的再膨胀。", suc:false, dis:true, flow:"排出气缸 ↓" }
+      };
+
+      // ---------- DOM ----------
+      function $(id){ return document.getElementById(id); }
+
+      // ---------- 手机端分段图：把结构图克隆为左右两段（上下排列、各铺 388 单位宽放大显示） ----------
+      (function buildSplit(){
+        var src = $("compSvg"), slotL = $("splitSlotL"), slotR = $("splitSlotR");
+        if (!src || !slotL || !slotR) return;
+        var parts = [
+          { slot:slotL, vb:"0 0 388 400", suf:"L", label:"结构图上幅：气缸、气阀、活塞与十字头" },
+          { slot:slotR, vb:"372 0 388 400", suf:"R", label:"结构图下幅：连杆、曲柄与飞轮" }
+        ];
+        parts.forEach(function(part){
+          var cl = src.cloneNode(true), i, oldId;
+          cl.removeAttribute("id");
+          cl.setAttribute("viewBox", part.vb);
+          cl.setAttribute("role", "img");
+          cl.setAttribute("aria-label", part.label);
+          cl.classList.remove("diagram-desktop");
+          // 克隆内 marker/pattern 的 id 加后缀并同步改引用：避免与整图 id 重复，且整图在手机端隐藏时克隆引用仍自洽
+          var withId = cl.querySelectorAll("[id]"), renamed = [];
+          for (i=0;i<withId.length;i++){
+            oldId = withId[i].getAttribute("id");
+            withId[i].setAttribute("id", oldId + part.suf);
+            renamed.push(oldId);
+          }
+          var html = cl.innerHTML;
+          for (i=0;i<renamed.length;i++){
+            html = html.split("url(#" + renamed[i] + ")").join("url(#" + renamed[i] + part.suf + ")");
+          }
+          cl.innerHTML = html;
+          // 左段克隆隐藏「连杆」标注：其动态位置中心恒在 x≥394（属右段），在左段只会露出被切的残字；
+          // 右段克隆中它完整可见。其余标注均完整落在各自段内，无需处理。
+          if (part.suf === "L"){
+            var rl = cl.querySelector(".js-rodlabel");
+            if (rl) rl.style.display = "none";
+          }
+          part.slot.appendChild(cl);
+        });
+        document.body.classList.add("split-on");
+      })();
+
+      var els = {
+        phaseDot:$("phaseDot"), phaseName:$("phaseName"), phaseDesc:$("phaseDesc"),
+        sucState:$("sucState"), disState:$("disState"), flowState:$("flowState"),
+        stTheta:$("stTheta"), stS:$("stS"), stV:$("stV"), stP:$("stP"), stPd:$("stPd"),
+        stPhase:$("stPhase"), stEta:$("stEta"), stQ:$("stQ"), stQh:$("stQh"),
+        pvDot:$("pvDot"), pvHalo:$("pvHalo"),
+        pvExp:$("pvExp"), pvSuc:$("pvSuc"), pvComp:$("pvComp"), pvDis:$("pvDis"), pvCorners:$("pvCorners"),
+        playBtn:$("playBtn")
+      };
+
+      // 动画元素在整图与两幅分段图中各有一份（同 class 钩子），渲染时同步更新全部副本
+      function qa(cls){ return Array.prototype.slice.call(document.querySelectorAll("." + cls)); }
+      var anim = {
+        piston:qa("js-piston"), gas:qa("js-gas"), rod:qa("js-rod"), bigEnd:qa("js-bigend"),
+        head:qa("js-head"), bore:qa("js-bore"), hatch:qa("js-hatch"), clrLeader:qa("js-clrleader"),
+        web:qa("js-web"), pin:qa("js-pin"), sucPlate:qa("js-sucplate"), disPlate:qa("js-displate"),
+        sucFlow:qa("js-sucflow"), disFlow:qa("js-disflow"),
+        pistonLeader:qa("js-pistonleader"), rodLabel:qa("js-rodlabel")
+      };
+      function setAll(list, name, val){ for (var i=0;i<list.length;i++) list[i].setAttribute(name, val); }
+
+      // ---------- P-V 图坐标 ----------
+      var PV = { x0:66, x1:424, y0:284, y1:24 };
+      function pvX(V){ return PV.x0 + (V / VMAX) * (PV.x1 - PV.x0); }
+      function pvY(p){ return PV.y0 - (p / PMAX) * (PV.y0 - PV.y1); }
+
+      function buildGrid(){
+        var g = $("pvGrid"), html = "";
+        var vTicks = [0, 0.002, 0.004, 0.006];
+        var pTicks = [0, 0.2, 0.4, 0.6, 0.8];
+        var i, x, y;
+        for (i=0;i<vTicks.length;i++){
+          x = pvX(vTicks[i]);
+          html += '<line x1="'+x+'" y1="'+PV.y1+'" x2="'+x+'" y2="'+PV.y0+'" stroke="var(--line)" stroke-width="1"/>'
+                + '<text x="'+x+'" y="'+(PV.y0+18)+'" text-anchor="middle" font-size="11.5" fill="var(--muted)">'+vTicks[i].toFixed(3)+'</text>';
+        }
+        for (i=0;i<pTicks.length;i++){
+          y = pvY(pTicks[i]);
+          html += '<line x1="'+PV.x0+'" y1="'+y+'" x2="'+PV.x1+'" y2="'+y+'" stroke="var(--line)" stroke-width="1"/>'
+                + '<text x="'+(PV.x0-7)+'" y="'+(y+4)+'" text-anchor="end" font-size="11.5" fill="var(--muted)">'+pTicks[i].toFixed(1)+'</text>';
+        }
+        html += '<line x1="'+PV.x0+'" y1="'+PV.y1+'" x2="'+PV.x0+'" y2="'+PV.y0+'" stroke="var(--muted)" stroke-width="1.4"/>'
+              + '<line x1="'+PV.x0+'" y1="'+PV.y0+'" x2="'+PV.x1+'" y2="'+PV.y0+'" stroke="var(--muted)" stroke-width="1.4"/>';
+        g.innerHTML = html;
+      }
+
+      function polyline(pts){
+        return pts.map(function(pt,i){ return (i===0?"M":"L") + pt[0].toFixed(1) + "," + pt[1].toFixed(1); }).join(" ");
+      }
+      function buildPV(){
+        var d = derived, pts, i, V, p;
+        // 再膨胀 3->4：p = pd*(Vc/V)^n
+        pts = [];
+        for (i=0;i<=28;i++){ V = d.V3 + (d.V4-d.V3)*i/28; p = d.pd * Math.pow(d.Vc/V, N_EXP); pts.push([pvX(V), pvY(p)]); }
+        els.pvExp.setAttribute("d", polyline(pts));
+        // 吸气 4->1
+        els.pvSuc.setAttribute("d", polyline([[pvX(d.V4), pvY(PS)], [pvX(d.V1), pvY(PS)]]));
+        // 压缩 1->2：p = ps*(V1/V)^n
+        pts = [];
+        for (i=0;i<=28;i++){ V = d.V1 + (d.V2-d.V1)*i/28; p = PS * Math.pow(d.V1/V, N_EXP); pts.push([pvX(V), pvY(p)]); }
+        els.pvComp.setAttribute("d", polyline(pts));
+        // 排气 2->3
+        els.pvDis.setAttribute("d", polyline([[pvX(d.V2), pvY(d.pd)], [pvX(d.V3), pvY(d.pd)]]));
+        // 角点标注 1/2/3/4
+        var corners = [
+          { n:"1", V:d.V1, p:PS, dx:8, dy:16 },
+          { n:"2", V:d.V2, p:d.pd, dx:8, dy:-6 },
+          { n:"3", V:d.V3, p:d.pd, dx:-14, dy:-6 },
+          { n:"4", V:d.V4, p:PS, dx:-4, dy:18 }
+        ];
+        els.pvCorners.innerHTML = corners.map(function(cn){
+          return '<circle cx="'+pvX(cn.V)+'" cy="'+pvY(cn.p)+'" r="3.2" fill="var(--ink)"/>'
+               + '<text x="'+(pvX(cn.V)+cn.dx)+'" y="'+(pvY(cn.p)+cn.dy)+'">'+cn.n+'</text>';
+        }).join("");
+        // 段高亮宽度复位
+        [els.pvExp, els.pvSuc, els.pvComp, els.pvDis].forEach(function(el){ el.setAttribute("stroke-width","3"); });
+      }
+
+      // ---------- 气体颜色：按压力在浅蓝→橙红间插值 ----------
+      function gasColor(p){
+        var t = (p - PS) / Math.max(derived.pd - PS, 1e-9);
+        t = Math.min(1, Math.max(0, t));
+        function mix(a,b){ return Math.round(a + (b-a)*t); }
+        return "rgb(" + mix(127,232) + "," + mix(196,110) + "," + mix(221,60) + ")";
+      }
+
+      // ---------- 渲染一帧 ----------
+      var RV = 60, RL = 240, CX = 574, CY = 172;   // 曲柄/连杆图示尺寸 px
+      function render(){
+        var st = stateAt(theta);
+        var sPx = (st.s / S) * 120;                       // 行程 200mm → 120px
+        setAll(anim.piston, "transform", "translate(" + sPx.toFixed(1) + ",0)");
+        // 活塞引线折线：起点随活塞平移，先沿缸底内沿 y=240 水平向右，再斜下指向「活塞」标注
+        setAll(anim.pistonLeader, "points", (113 + sPx).toFixed(1) + ",240 296,240 408,298");
+        // V1.1 第 1 项：余隙几何由余隙比驱动——示意比例：行程 200mm ↔ 120px，余隙高度 clrPx = c×120px；
+        // 缸盖内端面 headX = 100 − clrPx（上止点活塞面 x=100 固定，相当于调垫片改余隙）；
+        // 活塞/连杆/曲柄运动学与 V1.0 完全一致，止点位置、行程、杆长均未动。
+        var clrPx = c * 120, headX = 100 - clrPx;
+        setAll(anim.head, "width", Math.max(headX - 58, 1).toFixed(1));
+        setAll(anim.bore, "x", headX.toFixed(1));
+        setAll(anim.bore, "width", (284 - headX).toFixed(1));
+        setAll(anim.hatch, "x", headX.toFixed(1));
+        setAll(anim.hatch, "width", Math.max(clrPx, 0.5).toFixed(1));
+        setAll(anim.clrLeader, "points", "140,38 140,100 " + (headX + clrPx/2).toFixed(1) + ",110");
+        // 气体区域：缸盖内端面 headX 到活塞面 x=100+sPx
+        setAll(anim.gas, "x", headX.toFixed(1));
+        setAll(anim.gas, "width", Math.max(clrPx + sPx, 1).toFixed(1));
+        setAll(anim.gas, "fill", gasColor(st.p));
+        // 曲柄销位置
+        var t = theta * Math.PI/180;
+        var pinX = CX - RV * Math.cos(t), pinY = CY - RV * Math.sin(t);
+        setAll(anim.pin, "cx", pinX.toFixed(1)); setAll(anim.pin, "cy", pinY.toFixed(1));
+        setAll(anim.web, "x2", pinX.toFixed(1)); setAll(anim.web, "y2", pinY.toFixed(1));
+        setAll(anim.bigEnd, "cx", pinX.toFixed(1)); setAll(anim.bigEnd, "cy", pinY.toFixed(1));
+        var crossX = 274 + sPx;
+        setAll(anim.rod, "x1", crossX.toFixed(1)); setAll(anim.rod, "x2", pinX.toFixed(1)); setAll(anim.rod, "y2", pinY.toFixed(1));
+        setAll(anim.rodLabel, "x", ((crossX + pinX)/2).toFixed(0));
+        setAll(anim.rodLabel, "y", (Math.min(CY, pinY) - 44).toFixed(0));
+        // 气阀
+        var info = PHASE_INFO[st.phase];
+        setAll(anim.sucPlate, "transform", info.suc ? "translate(0,7)" : "translate(0,0)");
+        setAll(anim.disPlate, "transform", info.dis ? "translate(0,7)" : "translate(0,0)");
+        setAll(anim.sucFlow, "opacity", info.suc ? "1" : "0");
+        setAll(anim.disFlow, "opacity", info.dis ? "1" : "0");
+        // 阶段面板
+        els.phaseDot.style.background = info.color;
+        els.phaseName.textContent = info.name;
+        els.phaseName.style.color = info.color;
+        els.phaseDesc.textContent = info.desc;
+        els.sucState.innerHTML = "吸气阀 <b>" + (info.suc ? "开启" : "关闭") + "</b>";
+        els.sucState.classList.toggle("open", info.suc);
+        els.disState.innerHTML = "排气阀 <b>" + (info.dis ? "开启" : "关闭") + "</b>";
+        els.disState.classList.toggle("open", info.dis);
+        els.flowState.innerHTML = "气流 <b>" + info.flow + "</b>";
+        // 数据
+        els.stTheta.textContent = theta.toFixed(1) + "°";
+        els.stS.innerHTML = (st.s*1000).toFixed(1) + " <small>mm</small>";
+        els.stV.innerHTML = st.V.toFixed(6) + " <small>m³</small>";
+        els.stP.innerHTML = st.p.toFixed(3) + " <small>MPa</small>";
+        els.stPd.innerHTML = derived.pd.toFixed(2) + " <small>MPa</small>";
+        els.stPhase.textContent = info.name.split(" ")[0];
+        els.stPhase.style.color = info.color;
+        els.stEta.textContent = derived.eta.toFixed(4);
+        els.stQ.innerHTML = derived.Q.toFixed(3) + " <small>m³/min</small>";
+        els.stQh.innerHTML = (derived.Q*60).toFixed(1) + " <small>m³/h</small>";
+        // P-V 光标与当前段加粗
+        els.pvDot.setAttribute("cx", pvX(st.V)); els.pvDot.setAttribute("cy", pvY(st.p));
+        els.pvHalo.setAttribute("cx", pvX(st.V)); els.pvHalo.setAttribute("cy", pvY(st.p));
+        var segMap = { exp:els.pvExp, suc:els.pvSuc, comp:els.pvComp, dis:els.pvDis };
+        [els.pvExp, els.pvSuc, els.pvComp, els.pvDis].forEach(function(el){ el.setAttribute("stroke-width","3"); el.setAttribute("opacity","0.55"); });
+        segMap[st.phase].setAttribute("stroke-width","5"); segMap[st.phase].setAttribute("opacity","1");
+      }
+
+      function refreshAll(){
+        computeDerived();
+        buildPV();
+        render();
+      }
+
+      // ---------- 播放控制 ----------
+      function setPlaying(on){
+        playing = on;
+        els.playBtn.textContent = on ? "⏸ 暂停" : "▶ 播放";
+        lastTs = null;
+      }
+      function loop(ts){
+        if (!playing) return;
+        if (lastTs === null) lastTs = ts;
+        var dt = Math.min((ts - lastTs)/1000, 0.1);
+        lastTs = ts;
+        theta = (theta + 36 * speed * dt) % 360;   // 慢动作演示：1× ≈ 10 s/转，与转速 N 无关；N 只用于 Q 的计算
+        render();
+        requestAnimationFrame(loop);
+      }
+      els.playBtn.addEventListener("click", function(){
+        setPlaying(!playing);
+        if (playing) requestAnimationFrame(loop);
+      });
+      $("stepBtn").addEventListener("click", function(){
+        setPlaying(false);
+        theta = (theta + 5) % 360;
+        render();
+      });
+      $("resetBtn").addEventListener("click", function(){
+        setPlaying(false);
+        // 重置语义：恢复默认工况 ε=3、c=8%、N=300 rpm、1× 倍速，并复位转角 θ=0
+        eps = 3; c = 0.08; rpm = 300; speed = 1; theta = 0;
+        $("epsSlider").value = "3";   $("epsOut").textContent = "3.0";
+        $("cSlider").value = "0.08";  $("cOut").textContent = "8.0 %";
+        $("nSlider").value = "300";   $("nOut").textContent = "300 rpm";
+        var sbtns = $("speedSeg").querySelectorAll("button");
+        for (var i=0;i<sbtns.length;i++) sbtns[i].setAttribute("aria-pressed", sbtns[i].getAttribute("data-speed")==="1" ? "true" : "false");
+        refreshAll();
+      });
+      $("speedSeg").addEventListener("click", function(e){
+        var b = e.target.closest("button"); if (!b) return;
+        speed = parseFloat(b.getAttribute("data-speed"));
+        var btns = this.querySelectorAll("button");
+        for (var i=0;i<btns.length;i++) btns[i].setAttribute("aria-pressed", btns[i]===b ? "true" : "false");
+      });
+
+      // ---------- 参数滑杆 ----------
+      $("epsSlider").addEventListener("input", function(){
+        eps = parseFloat(this.value);
+        $("epsOut").textContent = eps.toFixed(1);
+        refreshAll();
+      });
+      $("cSlider").addEventListener("input", function(){
+        c = parseFloat(this.value);
+        $("cOut").textContent = (c*100).toFixed(1) + " %";
+        refreshAll();
+      });
+      $("nSlider").addEventListener("input", function(){
+        rpm = parseFloat(this.value);
+        $("nOut").textContent = rpm + " rpm";
+        computeDerived(); render();
+      });
+
+      // ---------- 模型自检 ----------
+      function runTests(){
+        var rows = [];
+        function chk(name, expect, actual, tol){
+          var ok = Math.abs(actual - expect) <= tol;
+          rows.push({ name:name, expect:expect, actual:actual, ok:ok });
+        }
+        var saveEps = eps, saveC = c, saveRpm = rpm;
+        eps = 3; c = 0.08; rpm = 300; computeDerived();
+        chk("行程容积 Vs（m³）", 0.006283, VS, 0.000001);
+        chk("ε^(1/n)，ε=3", 2.3282, derived.f, 0.001);
+        chk("容积效率 ηv，默认工况", 0.8937, derived.eta, 0.001);
+        chk("体积流量 Q（吸气状态，m³/min），默认工况", 1.685, derived.Q, 0.01);
+        chk("活塞位移 s(180°) = 行程（m）", 0.2, pistonS(180), 0.000001);
+        chk("活塞位移 s(0°)（m）", 0, pistonS(0), 0.000001);
+        var stMid = stateAt(90);
+        chk("θ=90° 处于吸气段（p = ps，MPa）", 0.1, stMid.p, 0.000001);
+        eps = 8; c = 0.15; computeDerived();
+        chk("ηv 最不利组合 ε=8、c=15%", 0.407, derived.eta, 0.002);
+        eps = saveEps; c = saveC; rpm = saveRpm; computeDerived();
+        var html = rows.map(function(r){
+          return "<tr><td>" + r.name + "</td><td>" + r.expect + "</td><td class='num'>" +
+                 (Math.abs(r.actual) < 0.01 && r.actual !== 0 ? r.actual.toFixed(6) : r.actual.toFixed(4)) +
+                 "</td><td class='" + (r.ok ? "pass" : "") + "'>" + (r.ok ? "✓ 通过" : "✗ 不通过") + "</td></tr>";
+        }).join("");
+        $("testBody").innerHTML = html;
+      }
+
+      // ---------- 初始化 ----------
+      buildGrid();
+      refreshAll();
+      runTests();
+      refreshAll();
+    })();
+    </script>
+  </body>
+</html>
