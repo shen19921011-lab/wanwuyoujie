@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>止回阀结构与工作原理交互教学软件 V1.0</title>
+<style>
+/* ===== 基础样式 ===== */
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;font-size:16px;line-height:1.65;color:#1c2733;background:#f2f5f7}
+header{background:#0f3a5c;color:#fff;padding:20px 16px 16px}
+header h1{margin:0 0 6px;font-size:22px;line-height:1.35}
+header p{margin:4px 0;color:#cfe0ee;font-size:14px}
+.badge{display:inline-block;background:#e8f3ff;color:#0f3a5c;border-radius:4px;padding:2px 8px;font-size:12px;font-weight:700;margin:2px 4px 2px 0}
+.badge.warn{background:#fff3cd;color:#7a5b00}
+main{max-width:980px;margin:0 auto;padding:14px 14px 40px}
+section{background:#fff;border:1px solid #dfe6ec;border-radius:10px;padding:16px;margin:0 0 16px}
+h2{font-size:19px;color:#0f3a5c;border-left:5px solid #1b7ac0;padding-left:10px;margin:4px 0 12px}
+h3{font-size:16px;color:#144a75;margin:16px 0 8px}
+p,li{font-size:15px}
+ul,ol{padding-left:22px}
+.note{background:#eef7ff;border:1px solid #bcd9ef;border-radius:8px;padding:10px 12px;font-size:14px}
+.note.warn{background:#fff8e1;border-color:#e6c87a}
+.note strong{color:#0f3a5c}
+code{font-family:ui-monospace,Consolas,monospace;background:#eef1f4;padding:1px 5px;border-radius:4px;font-size:13px}
+/* 控件 */
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.ctl-group{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#f4f8fb;border:1px solid #d5e2ec;border-radius:8px;padding:8px 10px}
+.ctl-group .lab{font-weight:700;font-size:14px;color:#0f3a5c;margin-right:2px}
+button{font-family:inherit;font-size:15px;padding:8px 14px;border-radius:8px;border:1px solid #1b7ac0;background:#fff;color:#145a86;cursor:pointer;min-height:42px}
+button.on{background:#1b7ac0;color:#fff;font-weight:700}
+button.primary{background:#1b7ac0;color:#fff;font-weight:700}
+button:disabled{opacity:.5;cursor:not-allowed}
+input[type=range]{width:220px;max-width:100%;accent-color:#1b7ac0}
+select{font-family:inherit;font-size:15px;padding:8px;border-radius:8px;border:1px solid #9fb6c6;min-height:42px}
+.qval{font-weight:700;font-size:18px;color:#0f3a5c;min-width:110px}
+/* SVG 与数值 */
+.svg-wrap{width:100%;overflow:hidden;border:1px solid #d5e2ec;border-radius:8px;background:#fbfdff}
+.svg-wrap svg{display:block;width:100%;height:auto}
+.part{cursor:pointer}
+.part:hover{opacity:.82}
+.part.sel{outline:none}
+.part.sel *{stroke:#d97706 !important;stroke-width:3}
+.part-label{font-size:13px;fill:#33475b}
+.legend{font-size:13px;color:#4a5d6e;margin-top:8px}
+.values{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.value-box{background:#f4f8fb;border:1px solid #d5e2ec;border-radius:8px;padding:10px;text-align:center}
+.value-box .k{font-size:13px;color:#5a6d7d}
+.value-box .v{font-size:20px;font-weight:700;color:#0f3a5c;word-break:break-word}
+.value-box .v small{font-size:13px;font-weight:400;color:#5a6d7d}
+.status-pill{display:inline-block;padding:4px 12px;border-radius:20px;font-size:16px;font-weight:700}
+.status-closed{background:#e5e7eb;color:#374151}
+.status-jitter{background:#fde68a;color:#92400e}
+.status-part{background:#bfdbfe;color:#1e40af}
+.status-full{background:#bbf7d0;color:#166534}
+.status-reverse{background:#fecaca;color:#991b1b}
+.part-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.part-btns button{font-size:13px;padding:6px 10px;min-height:36px}
+#partInfo{background:#fffbe6;border:1px solid #e6c87a;border-radius:8px;padding:10px 12px;margin-top:10px;font-size:14px;min-height:56px}
+/* 表格 */
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:14px}
+th,td{border:1px solid #ccd6df;padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#0f3a5c;color:#fff}
+tr:nth-child(even) td{background:#f4f8fb}
+.formula{background:#f4f8fb;border:1px solid #d5e2ec;border-radius:8px;padding:12px;overflow-x:auto}
+.formula p{margin:6px 0}
+.pass{color:#166534;font-weight:700}
+.fail{color:#991b1b;font-weight:700}
+.selfcheck-summary{font-size:16px;font-weight:700;margin:8px 0}
+.refs li{margin-bottom:8px}
+footer{color:#5a6d7d;font-size:13px;text-align:center;padding:8px}
+/* ===== 窄屏适配（必须放在样式表末尾，避免被后续基础规则覆盖） ===== */
+@media (max-width:640px){
+  body{font-size:15px}
+  header{padding:16px 12px 12px}
+  header h1{font-size:19px}
+  main{padding:10px 8px 32px}
+  section{padding:12px 10px;border-radius:8px}
+  h2{font-size:17px}
+  .values{grid-template-columns:repeat(2,1fr);gap:8px}
+  .value-box .v{font-size:17px}
+  .controls{gap:8px}
+  .ctl-group{width:100%}
+  input[type=range]{width:100%;flex:1 1 160px}
+  button{padding:8px 10px;font-size:14px}
+  table{min-width:520px;font-size:13px}
+  th,td{padding:6px 8px}
+  .formula{font-size:13px}
+}
+@media (max-width:380px){
+  header h1{font-size:18px}
+  .values{grid-template-columns:repeat(2,1fr)}
+  .qval{font-size:16px;min-width:96px}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>止回阀结构与工作原理交互教学软件 V1.0</h1>
+  <p>适用对象：炼油化工一线操作人员（柴油加氢等装置）｜二维 SVG 剖面动画｜单个文件、可离线运行、零外部依赖、零外部请求</p>
+  <div>
+    <span class="badge">示意模型，非实测特性曲线</span>
+    <span class="badge warn">不提供任何具体阀门的实测流量特性、开启压差数值与水锤压力计算</span>
+  </div>
+</header>
+<main>
+
+<!-- ============ 控件 ============ -->
+<section aria-label="操作区">
+  <h2>操作区</h2>
+  <div class="controls">
+    <div class="ctl-group" role="group" aria-label="阀型选择">
+      <span class="lab">阀型</span>
+      <button type="button" id="btnSwing" class="on">旋启式</button>
+      <button type="button" id="btnLift">升降式</button>
+    </div>
+    <div class="ctl-group" role="group" aria-label="流向选择">
+      <span class="lab">流向</span>
+      <button type="button" id="btnFwd" class="on">正向 →</button>
+      <button type="button" id="btnStop">停止</button>
+      <button type="button" id="btnRev">← 反向</button>
+    </div>
+    <div class="ctl-group" role="group" aria-label="流量调节">
+      <span class="lab">流量 Q</span>
+      <input type="range" id="qSlider" min="0" max="100" step="0.5" value="60" aria-label="流量，单位立方米每小时">
+      <span class="qval"><span id="qText">60.0</span> m³/h</span>
+    </div>
+    <div class="ctl-group" role="group" aria-label="动画控制">
+      <button type="button" id="btnPlay" class="primary">暂停</button>
+      <button type="button" id="btnStep">单步 ▶</button>
+      <button type="button" id="btnReset">重置</button>
+      <label class="lab" for="speedSel">速度</label>
+      <select id="speedSel">
+        <option value="0.25">0.25×</option>
+        <option value="0.5">0.5×</option>
+        <option value="1" selected>1×</option>
+        <option value="2">2×</option>
+      </select>
+    </div>
+  </div>
+  <p class="legend">操作提示：先选阀型与流向，再拖动流量滑杆；点击剖面图中的部件（阀瓣、阀座、阀体、阀盖等）或下方部件按钮，可查看该部件的说明。暂停后点“单步”可逐帧观察阀瓣关闭瞬间。</p>
+
+  <!-- 旋启式 SVG -->
+  <div class="svg-wrap" id="wrapSwing">
+    <svg viewBox="0 0 640 380" role="img" aria-label="旋启式止回阀剖面动画：阀瓣绕铰链摆动开启">
+      <defs>
+        <marker id="arrB" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1b7ac0"/></marker>
+        <marker id="arrR" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b91c1c"/></marker>
+      </defs>
+      <rect x="0" y="150" width="640" height="80" fill="#dbeafe"/>
+      <rect x="0" y="150" width="640" height="6" fill="#93c5fd"/>
+      <rect x="0" y="224" width="640" height="6" fill="#93c5fd"/>
+      <text x="30" y="140" class="part-label">← 来流方向（正向：左 → 右）</text>
+      <text x="470" y="140" class="part-label">去下游 →</text>
+      <!-- 阀体 -->
+      <g class="part" data-part="swing-body" tabindex="0">
+        <path d="M210,150 L210,110 L430,110 L430,150 L430,230 L210,230 L210,150 Z" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>
+        <path d="M210,150 L250,150 L250,230 L210,230 Z" fill="#94a3b8" stroke="#475569" stroke-width="2"/>
+        <path d="M390,150 L430,150 L430,230 L390,230 Z" fill="#94a3b8" stroke="#475569" stroke-width="2"/>
+        <text x="222" y="262" class="part-label">阀体</text>
+      </g>
+      <!-- 阀盖 -->
+      <g class="part" data-part="swing-bonnet" tabindex="0">
+        <rect x="205" y="92" width="230" height="20" fill="#64748b" stroke="#334155" stroke-width="2"/>
+        <text x="300" y="84" class="part-label" text-anchor="middle">阀盖（点击查看）</text>
+      </g>
+      <!-- 阀座 -->
+      <g class="part" data-part="swing-seat" tabindex="0">
+        <rect x="318" y="150" width="10" height="80" fill="#f59e0b" stroke="#92400e" stroke-width="2"/>
+        <text x="336" y="262" class="part-label">阀座</text>
+      </g>
+      <!-- 铰链 -->
+      <g class="part" data-part="swing-hinge" tabindex="0">
+        <circle cx="320" cy="128" r="11" fill="#334155" stroke="#0f172a" stroke-width="2"/>
+        <circle cx="320" cy="128" r="4" fill="#e2e8f0"/>
+        <text x="338" y="122" class="part-label">铰链</text>
+      </g>
+      <!-- 阀瓣组：绕铰链 (320,128) 旋转 -->
+      <g id="swingDisc" transform="rotate(0 320 128)">
+        <g class="part" data-part="swing-rocker" tabindex="0">
+          <line x1="320" y1="128" x2="320" y2="188" stroke="#475569" stroke-width="7" stroke-linecap="round"/>
+        </g>
+        <g class="part" data-part="swing-disc" tabindex="0">
+          <rect x="302" y="168" width="36" height="58" rx="5" fill="#f97316" stroke="#7c2d12" stroke-width="2"/>
+        </g>
+      </g>
+      <!-- 固定引线标注：文字不随阀瓣旋转，引线端点由 render() 跟随阀瓣角度更新 -->
+      <g class="part" data-part="swing-rocker" tabindex="0">
+        <line id="swingLeaderRocker" x1="350" y1="141" x2="320" y2="148" stroke="#33475b" stroke-width="1.5"/>
+        <text x="354" y="145" class="part-label">摇杆</text>
+      </g>
+      <g class="part" data-part="swing-disc" tabindex="0">
+        <line id="swingLeaderDisc" x1="263" y1="296" x2="320" y2="197" stroke="#33475b" stroke-width="1.5"/>
+        <text x="250" y="300" class="part-label">阀瓣</text>
+      </g>
+      <!-- 压力箭头 -->
+      <line id="swingP1" x1="90" y1="190" x2="180" y2="190" stroke="#1b7ac0" stroke-width="4" marker-end="url(#arrB)"/>
+      <text x="105" y="176" class="part-label">p₁ 阀前压力</text>
+      <line id="swingP2" x1="460" y1="190" x2="550" y2="190" stroke="#1b7ac0" stroke-width="4" marker-end="url(#arrB)"/>
+      <text x="470" y="176" class="part-label">p₂ 阀后压力</text>
+      <text x="320" y="330" class="part-label" text-anchor="middle">旋启式：阀瓣绕铰链摆动；正向推开、反向与重力使阀瓣回座</text>
+      <g id="swingParticles"></g>
+    </svg>
+  </div>
+
+  <!-- 升降式 SVG -->
+  <div class="svg-wrap" id="wrapLift" style="display:none">
+    <svg viewBox="0 0 640 380" role="img" aria-label="升降式止回阀剖面动画：阀瓣沿阀座轴线垂直升降">
+      <defs>
+        <marker id="arrB2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1b7ac0"/></marker>
+      </defs>
+      <rect x="0" y="160" width="640" height="70" fill="#dbeafe"/>
+      <rect x="0" y="160" width="640" height="6" fill="#93c5fd"/>
+      <rect x="0" y="224" width="640" height="6" fill="#93c5fd"/>
+      <text x="30" y="150" class="part-label">← 来流方向（正向：左 → 右）</text>
+      <text x="470" y="150" class="part-label">去下游 →</text>
+      <g class="part" data-part="lift-body" tabindex="0">
+        <path d="M220,160 L220,110 L420,110 L420,160 L420,230 L220,230 L220,160 Z" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>
+        <path d="M220,160 L255,160 L255,230 L220,230 Z" fill="#94a3b8" stroke="#475569" stroke-width="2"/>
+        <path d="M385,160 L420,160 L420,230 L385,230 Z" fill="#94a3b8" stroke="#475569" stroke-width="2"/>
+        <text x="232" y="262" class="part-label">阀体</text>
+      </g>
+      <g class="part" data-part="lift-bonnet" tabindex="0">
+        <rect x="280" y="62" width="80" height="50" fill="#64748b" stroke="#334155" stroke-width="2"/>
+        <text x="320" y="54" class="part-label" text-anchor="middle">阀盖（点击查看）</text>
+      </g>
+      <g class="part" data-part="lift-seat" tabindex="0">
+        <rect x="285" y="212" width="70" height="12" fill="#f59e0b" stroke="#92400e" stroke-width="2"/>
+        <text x="360" y="222" class="part-label">阀座</text>
+      </g>
+      <!-- 导向套 / 导杆：标注放在阀体左上空白处（单行、水平），折线引线指向导向套左侧；阀瓣升到最高时也不会被阀瓣遮住 -->
+      <g class="part" data-part="lift-guide" tabindex="0">
+        <rect x="312" y="112" width="16" height="52" fill="#94a3b8" stroke="#475569" stroke-width="2"/>
+        <polyline points="274,96 274,118 312,118" fill="none" stroke="#33475b" stroke-width="1.5"/>
+        <text x="270" y="100" class="part-label" text-anchor="end">导向套 / 阀瓣导杆</text>
+      </g>
+      <!-- 弹簧（示意：部分结构带弹簧）：顶端固定在阀盖下沿 y=112，底端随阀瓣升程压缩，点列由 render() 按升程重算 -->
+      <g class="part" data-part="lift-spring" tabindex="0">
+        <polyline id="liftSpring" points="300,112 340,112 300,122.4 340,122.4 300,132.8 340,132.8 300,143.2 340,143.2 300,153.6 340,153.6 300,164 340,164" fill="none" stroke="#7c3aed" stroke-width="3"/>
+        <text x="360" y="132" class="part-label">弹簧（如有）</text>
+      </g>
+      <!-- 阀瓣组：整体上移 liftPx -->
+      <g id="liftDisc">
+        <g class="part" data-part="lift-disc" tabindex="0">
+          <rect x="282" y="182" width="76" height="30" rx="5" fill="#f97316" stroke="#7c2d12" stroke-width="2"/>
+          <line x1="320" y1="182" x2="320" y2="164" stroke="#475569" stroke-width="6"/>
+          <text x="366" y="200" class="part-label">阀瓣</text>
+        </g>
+      </g>
+      <line x1="90" y1="195" x2="180" y2="195" stroke="#1b7ac0" stroke-width="4" marker-end="url(#arrB2)"/>
+      <text x="105" y="182" class="part-label">p₁ 阀前压力</text>
+      <line x1="460" y1="195" x2="550" y2="195" stroke="#1b7ac0" stroke-width="4" marker-end="url(#arrB2)"/>
+      <text x="470" y="182" class="part-label">p₂ 阀后压力</text>
+      <text x="320" y="330" class="part-label" text-anchor="middle">升降式：阀瓣沿阀座轴线垂直升降；正向顶起、反向与重力（或弹簧）使阀瓣落座</text>
+      <g id="liftParticles"></g>
+    </svg>
+  </div>
+
+  <div class="part-btns" id="partBtns" aria-label="部件说明按钮"></div>
+  <div id="partInfo">点击剖面图中的部件或上方部件按钮，查看该部件的作用。默认提示：阀瓣是止回阀的活动密封件，它的开、关决定了介质能不能通过。</div>
+
+  <div class="values" aria-label="实时数值">
+    <div class="value-box"><div class="k">流量 Q</div><div class="v"><span id="vQ">60.0</span> <small>m³/h</small></div></div>
+    <div class="value-box"><div class="k" id="vOpenK">阀瓣开启角 θ</div><div class="v" id="vOpen">51.33°</div></div>
+    <div class="value-box"><div class="k">阀门压降 Δp（示意值）</div><div class="v" id="vDp">18.000 kPa</div></div>
+    <div class="value-box"><div class="k">状态</div><div class="v"><span class="status-pill status-part" id="vStatus">部分开启</span></div></div>
+  </div>
+  <p class="note" id="jitterNote" style="display:none;margin-top:12px">⚠ <strong>抖动区提示：</strong><span id="jitterText"></span></p>
+  <p class="note" style="margin-top:12px">开启压差（示意值）：旋启式 <strong>125 Pa（0.125 kPa）</strong>，升降式 <strong>512 Pa（0.512 kPa）</strong>。这是阀瓣开始开启所需的最小压差的示意值，按 Δp = k·Q<sub>crack</sub>² 计算；<strong>关闭时实时 Δp 显示为“—”</strong>（见模型说明第 1 条），不要把开启压差示意值当成关闭时的实测压降。</p>
+</section>
+
+<!-- ============ 1 作用 ============ -->
+<section>
+  <h2>1．止回阀是干什么的</h2>
+  <p>止回阀只允许介质<strong>单向流动</strong>、阻止倒流。它不是调节阀，也不是切断阀——正常工作时不需要人去操作它，靠介质自身的流动和压差自动开、关。</p>
+  <ul>
+    <li><strong>保护泵与设备：</strong>泵停运后，出口管路里的介质会倒流、冲击叶轮甚至使泵反转，止回阀把它挡住。</li>
+    <li><strong>防止管路排空：</strong>停泵后阻止介质倒回上游，避免管路、设备排空，下次开泵不用重新灌泵、排气。</li>
+    <li><strong>防止水锤：</strong>倒流被及时截止，就减少了流体突然转向、撞击带来的压力波动（水锤的定性讲解见第 4 节；本软件不计算水锤压力数值）。</li>
+    <li><strong>隔离系统：</strong>多台泵并联、多路汇合时，防止一路的介质倒灌进另一路。</li>
+  </ul>
+  <p>一句话记住：<strong>顺流开、逆流关；开靠流体推，关靠重力（或弹簧）加逆流推。</strong></p>
+</section>
+
+<!-- ============ 2 结构 ============ -->
+<section>
+  <h2>2．两种典型结构（可切换对比）</h2>
+  <h3>旋启式止回阀</h3>
+  <ul>
+    <li><strong>阀瓣绕铰链（摇杆）摆动开启。</strong>正向流动把阀瓣推开，阀瓣像一扇门一样绕顶部铰链摆起来；流量越大，摆角越大。</li>
+    <li><strong>关闭：</strong>流量减小、停止或反向时，阀瓣在自重和反向流动的推动下摆回阀座，贴合密封。</li>
+    <li><strong>主要部件：</strong>阀体、阀盖、铰链、摇杆、阀瓣、阀座。点击上方剖面图中的部件可逐个查看。</li>
+    <li><strong>特点：</strong>流道比较顺直，流阻相对小；适合大口径、流量变化不频繁的场合。</li>
+  </ul>
+  <h3>升降式止回阀</h3>
+  <ul>
+    <li><strong>阀瓣沿阀座轴线垂直升降。</strong>正向流动把阀瓣顶起来，介质从阀瓣与阀座之间的环形间隙流过；流量越大，升程越大。</li>
+    <li><strong>关闭：</strong>流量减小、停止或反向时，阀瓣在自重（有些结构还有弹簧力）和反向流动的推动下落回阀座。</li>
+    <li><strong>主要部件：</strong>阀体、阀盖、阀瓣、阀座、导向套 / 阀瓣导杆、弹簧（如有）。导向套保证阀瓣升降不偏斜、不卡住。</li>
+    <li><strong>特点：</strong>密封相对可靠，但流道要拐弯，流阻相对大；对安装方向与介质清洁度更敏感（见对比表）。</li>
+  </ul>
+  <p class="note">动手试一试：把流量从 0 慢慢拖到 100 m³/h，观察阀瓣是“摆起来”还是“顶起来”；再切到“反向”，看阀瓣是不是立刻回到关闭位置、倒流被截止。</p>
+</section>
+
+<!-- ============ 3 开启压差 ============ -->
+<section>
+  <h2>3．开启压差与阀瓣动作</h2>
+  <p><strong>开启压差（cracking pressure）</strong>是阀瓣开始开启所需的最小压差。阀前压力 p₁ 必须比阀后压力 p₂ 高出这么多，才能克服阀瓣自重、摩擦（和弹簧力，如有）把阀瓣推开；压差不够，阀门就打不开。</p>
+  <ul>
+    <li>本软件示意值：旋启式 125 Pa（0.125 kPa），升降式 512 Pa（0.512 kPa）。<strong>示意关系，非实测特性曲线。</strong></li>
+    <li>达到全开需要的流量 / 压差：本示意模型中两种阀型都在 Q = 80 m³/h 时达到全开（旋启式 θ = 70.00°，升降式 h = 12.00 mm）。</li>
+    <li><strong>低流量抖动：</strong>流量刚超过开启点时（旋启式 Q ∈ (5, 12] m³/h，升降式 Q ∈ (8, 16] m³/h），阀瓣推力与重力接近平衡，阀瓣会在阀座附近反复开合、抖动，发出响声，长期这样运行会加速阀瓣与阀座密封面的磨损。实际运行中应避免让止回阀长期工作在抖动区——要么流量再大一点让它稳定开启，要么流量小到让它稳定关闭。</li>
+    <li><strong>全开后 Δp 仍上升是合理的：</strong>全开后（Q &gt; 80 m³/h）θ / h 已封顶不再增大，但 Δp 仍按 Q² 上升——因为全开的阀门仍有固定的流道阻力，流量越大，克服这段固定阻力需要的压降就越大。不要误以为 Δp 也应该跟着封顶。</li>
+  </ul>
+</section>
+
+<!-- ============ 4 水锤 ============ -->
+<section>
+  <h2>4．水锤（定性讲解，不做数值预测）</h2>
+  <p>水锤是流体动量突然变化引起的压力波动。定性理解就够了：</p>
+  <ul>
+    <li>介质在管里流动时带着动量；阀瓣快速关闭，相当于流动的介质突然撞上一堵墙，动量来不及平稳释放，就变成一股压力波，沿管道来回传播，表现为压力忽高忽低、管道振动、发出响声。</li>
+    <li>关闭越快、流速越高、管路越长，压力波动的趋势越明显；阀瓣在抖动区反复拍击阀座，也会激起类似的波动并损伤密封面。</li>
+    <li>工程上常通过缓闭、选型、控制流速、设置缓冲等办法减轻水锤，具体措施要按装置设计与规程来，不在本软件讨论范围。</li>
+  </ul>
+  <p class="note warn"><strong>边界声明：</strong>本软件只做水锤的定性讲解，<strong>不做未经验证的水锤压力数值预测</strong>，不提供任何具体阀门的水锤压力计算结果。</p>
+</section>
+
+<!-- ============ 5 对比表 ============ -->
+<section>
+  <h2>5．两种阀型对比</h2>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>对比项</th><th>旋启式</th><th>升降式</th></tr></thead>
+    <tbody>
+      <tr><td><strong>动作方式</strong></td><td>阀瓣绕铰链摆动开启</td><td>阀瓣沿阀座轴线垂直升降</td></tr>
+      <tr><td><strong>适用场合</strong></td><td>大口径、流量较大且相对稳定的管路；泵出口常用</td><td>小口径、要求密封较严、对倒流敏感的场合；常用于水平管路</td></tr>
+      <tr><td><strong>流阻（定性）</strong></td><td>相对小，流道较顺直</td><td>相对大，流道需拐弯绕过阀瓣</td></tr>
+      <tr><td><strong>安装要求</strong></td><td>宜水平安装；阀盖朝上，保证阀瓣靠自重能回座</td><td>对安装方向与清洁度更敏感；必须按阀体箭头方向安装，介质中的杂质易卡在导向间隙或密封面</td></tr>
+      <tr><td><strong>优点</strong></td><td>流阻小、结构简单、维修方便</td><td>密封较可靠、关闭行程短、动作较灵敏</td></tr>
+      <tr><td><strong>缺点 / 注意点</strong></td><td>低流量易抖动拍击；阀瓣回座冲击相对大；不适合脉动流</td><td>流阻大、易被杂质卡住；弹簧（如有）长期使用会疲劳</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="legend">表中“适用场合、流阻、优缺点”均为定性教学表述，具体选型必须按设计文件、阀门样本与装置规程执行。</p>
+</section>
+
+<!-- ============ 6 模型说明 ============ -->
+<section>
+  <h2>6．示意模型说明（公式与动画共用同一套计算）</h2>
+  <div class="formula">
+    <p><strong>可调参数：</strong>流量 Q（滑杆 0–100 m³/h，默认 60 m³/h）；流向（正向 / 停止 / 反向）；阀型（旋启式 / 升降式）。</p>
+    <p><strong>旋启式：</strong>Q<sub>crack</sub> = 5 m³/h，Q<sub>full</sub> = 80 m³/h，θ<sub>max</sub> = 70°。Q ≤ 5 时 θ = 0°；5 &lt; Q &lt; 80 时 θ = 70°·(Q − 5)/75；Q ≥ 80 时 θ = 70°。</p>
+    <p><strong>升降式：</strong>Q<sub>crack</sub> = 8 m³/h，Q<sub>full</sub> = 80 m³/h，h<sub>max</sub> = 12 mm。Q ≤ 8 时 h = 0 mm；8 &lt; Q &lt; 80 时 h = 12·(Q − 8)/72 mm；Q ≥ 80 时 h = 12 mm。</p>
+    <p><strong>阀门压降（示意值）：</strong>Δp = k·Q²；旋启式 k = 5×10⁻⁶ MPa/(m³/h)²，升降式 k = 8×10⁻⁶ MPa/(m³/h)²；结果以 kPa 显示（1 MPa = 1000 kPa）。开启压差示意值 = k·Q<sub>crack</sub>²（旋启式 0.125 kPa = 125 Pa，升降式 0.512 kPa = 512 Pa）。</p>
+    <p><strong>抖动区：</strong>旋启式 Q ∈ (5, 12] m³/h，升降式 Q ∈ (8, 16] m³/h。</p>
+    <p><strong>状态优先级（按此顺序判定，先满足的为准）：</strong>反向截止 ＞ 关闭（Q = 0 或停止）＞ 关闭（Q ≤ Q<sub>crack</sub>）＞ 抖动区 ＞ 部分开启 ＞ 全开。抖动区落在部分开启区间之内，按此优先级判定——例如 Q = 10 m³/h（旋启式）判“抖动区”，不判“部分开启”；Q = Q<sub>full</sub> 判“全开”。</p>
+  </div>
+  <h3>关于关闭段 Δp 的定义（重要修正）</h3>
+  <p><strong>Δp = k·Q² 只在 Q &gt; Q<sub>crack</sub>（阀瓣已开启）时适用。</strong>关闭段（含 Q ≤ Q<sub>crack</sub> 与停止状态）实时 Δp 显示为“—”，反向状态显示为“—（已截止）”，不编造数值。原因是：</p>
+  <ul>
+    <li>本模型中的 Q 理解为<strong>阀前来流 / 需求流量</strong>（上游想送过来的流量），关闭时实际过阀流量为 0；阀瓣开度为 0、没有过阀流量时，用 k·Q² 算出一个非零 Δp 与“关闭阀门无过阀流量”矛盾，所以关闭段不显示数值。</li>
+    <li>开启压差示意值（125 Pa / 512 Pa）是阀瓣“刚要打开”那个临界点的压差概念值，单独列出，不等于关闭时的实时压降。</li>
+    <li>反向截止时同样不显示压降数值：阀门已关死、倒流为 0，阀前后的静压差取决于上下游系统，与本示意模型无关。</li>
+  </ul>
+  <h3>显示精度</h3>
+  <p>θ、h 保留 <strong>2 位小数</strong>（如 θ = 4.67°、h = 0.67 mm）；Δp 保留 <strong>3 位小数</strong>（kPa），Δp &lt; 1 kPa 时同时以 Pa 显示（如 500 Pa（0.500 kPa））。自检容差：θ ±0.01°、h ±0.01 mm、Δp ±0.001 kPa。</p>
+</section>
+
+<!-- ============ 7 为什么是示意模型 ============ -->
+<section>
+  <h2>7．为什么是示意模型</h2>
+  <p>真实阀门的流量特性曲线、开启压差和水锤压力，取决于阀门的具体结构尺寸、弹簧、介质物性、安装条件和上下游系统，只能由制造厂试验或装置实测得到，没有任何一个通用公式能代替。</p>
+  <ul>
+    <li>本软件的 θ–Q、h–Q 用<strong>分段线性</strong>近似，只是为了让学员直观看到“流量越大开度越大、到全开就封顶”的趋势；真实阀瓣的开启过程不是严格的直线。</li>
+    <li>Δp = k·Q² 是<strong>示意关系</strong>，k 是为教学任意取的常数，不代表任何具体阀门的实测阻力系数；真实压降还受阀门开度变化、介质黏度、雷诺数等因素影响。</li>
+    <li>抖动区、水锤只做定性讲解，不给数值预测；对比表是定性表述，不做选型依据。</li>
+  </ul>
+  <p class="note warn"><strong>示意模型边界：</strong>本软件的全部数值均为<strong>示意关系，非实测特性曲线</strong>；<strong>本软件不提供任何具体阀门的实测流量特性、开启压差数值与水锤压力计算</strong>。教学结论（单向流动、开启压差概念、抖动危害、水锤定性机理）可迁移到现场理解，数值不可直接用于选型、操作或安全决策；现场操作以设计文件、阀门样本、操作规程为准。</p>
+</section>
+
+<!-- ============ 8 自检 ============ -->
+<section>
+  <h2>8．模型自检（页面打开自动运行）</h2>
+  <p class="legend">自检用页面显示与动画共用的同一套计算函数 <code>calc()</code> 对照锚点；容差 θ ±0.01°、h ±0.01 mm、Δp ±0.001 kPa；关闭段 Δp 对照为“—”，反向对照为“—（已截止）”。</p>
+  <div class="selfcheck-summary" id="selfcheckSummary">自检运行中…</div>
+  <div class="table-wrap">
+  <table id="selfcheckTable">
+    <thead><tr><th>#</th><th>工况</th><th>期望值</th><th>计算值</th><th>结果</th></tr></thead>
+    <tbody id="selfcheckBody"></tbody>
+  </table>
+  </div>
+  <p style="margin-top:10px"><button type="button" id="btnRecheck">重新运行自检</button></p>
+</section>
+
+<!-- ============ 9 参考文献 ============ -->
+<section>
+  <h2>9．参考文献（已核实版本）</h2>
+  <ol class="refs">
+    <li>API Std 594, <em>Check Valves: Flanged, Lug, Wafer, and Butt-welding</em>, 10th ed., American Petroleum Institute, Sept. 2026 (Errata 1, Oct. 2026)。注：现行版已是第 10 版（2026 年 9 月），不是第 9 版（2022 年）。</li>
+    <li>API Spec 6D, <em>Specification for Valves</em>, 25th ed., American Petroleum Institute, Nov. 2021（含 Addenda 1–3，截至 2025 年 3 月）。注：第 25 版起书名已改为 <em>Specification for Valves</em>，原书名 <em>Specification for Pipeline and Piping Valves</em> 是第 24 版及以前的旧书名。</li>
+    <li>ASME B16.34-2025, <em>Valves — Flanged, Threaded, and Welding End</em>, American Society of Mechanical Engineers, May 30, 2025。</li>
+    <li>Crane Co., <em>Flow of Fluids Through Valves, Fittings, and Pipe</em>, Technical Paper No. 410, U.S. Version 2018, Crane Co., 2018. ISBN 978-0692045145。</li>
+    <li>陆培文主编，《实用阀门设计手册》（第 4 版），机械工业出版社，2020 年 10 月。ISBN 978-7-111-64772-0。</li>
+  </ol>
+  <p class="legend">说明：上述三项 API / ASME 标准均为付费出版物，本软件未声称读过标准原文；其 ISBN 未查到可靠记录，此处不编造。本软件的教学模型为示意模型，不是对上述标准的引用或复述。</p>
+</section>
+
+</main>
+<footer>止回阀结构与工作原理交互教学软件 V1.0｜单文件离线版｜示意模型，非实测特性曲线</footer>
+
+<script>
+"use strict";
+/* ================= 示意模型（公式与动画共用同一套计算） ================= */
+var MODEL = {
+  swing: { name: "旋启式", qcrack: 5,  qfull: 80, thetaMax: 70, hMax: 0,  k: 5e-6, jitterMax: 12 },
+  lift:  { name: "升降式", qcrack: 8,  qfull: 80, thetaMax: 0,  hMax: 12, k: 8e-6, jitterMax: 16 }
+};
+/* 状态优先级：反向截止 > 关闭(Q=0/停止) > 关闭(Q<=Qcrack) > 抖动区 > 部分开启 > 全开
+   Δp=k*Q^2 只在 Q>Qcrack（阀瓣已开启）时适用；关闭段与反向 Δp 为 null，显示为"—"。 */
+function calc(type, Q, dir) {
+  var m = MODEL[type];
+  var theta = 0, h = 0, dpKPa = null, status = "", cls = "status-closed";
+  if (dir === "reverse") {
+    status = "反向截止"; cls = "status-reverse";
+  } else if (dir === "stop" || Q === 0) {
+    status = "关闭"; cls = "status-closed";
+  } else if (Q <= m.qcrack) {
+    status = "关闭（未开启）"; cls = "status-closed";
+  } else {
+    if (type === "swing") theta = Math.min(m.thetaMax, m.thetaMax * (Q - m.qcrack) / (m.qfull - m.qcrack));
+    else h = Math.min(m.hMax, m.hMax * (Q - m.qcrack) / (m.qfull - m.qcrack));
+    dpKPa = m.k * Q * Q * 1000; /* MPa -> kPa */
+    if (Q <= m.jitterMax) { status = "抖动区"; cls = "status-jitter"; }
+    else if (Q < m.qfull) { status = "部分开启"; cls = "status-part"; }
+    else { status = "全开"; cls = "status-full"; }
+  }
+  return { type: type, Q: Q, dir: dir, theta: theta, h: h, dpKPa: dpKPa, status: status, cls: cls,
+           crackPa: m.k * m.qcrack * m.qcrack * 1000000 }; /* k*Qcrack^2 MPa -> Pa */
+}
+function fmtDp(dpKPa, dir) {
+  if (dpKPa === null) return dir === "reverse" ? "—（已截止）" : "—";
+  if (dpKPa < 1) return Math.round(dpKPa * 1000) + " Pa（" + dpKPa.toFixed(3) + " kPa）";
+  return dpKPa.toFixed(3) + " kPa";
+}
+
+/* ================= 状态 ================= */
+var state = { type: "swing", dir: "forward", Q: 60, playing: true, speed: 1 };
+var particles = [];
+function initParticles() {
+  particles = [];
+  for (var i = 0; i < 10; i++) particles.push({ x: 20 + i * 62, y: 0 });
+}
+initParticles();
+
+/* ================= 部件说明 ================= */
+var PART_INFO = {
+  "swing-body": ["阀体", "阀门的外壳与流道，承受管路压力，连接上下游管道；内部装阀座、铰链与阀瓣。"],
+  "swing-bonnet": ["阀盖", "阀体顶部的盖子，拆开后可检修内部的铰链、摇杆与阀瓣；安装时阀盖朝上。"],
+  "swing-hinge": ["铰链", "阀瓣摆动的支点；摇杆绕它转动。铰链磨损、卡涩会让阀瓣开不到位或关不严。"],
+  "swing-rocker": ["摇杆", "连接铰链与阀瓣的摆臂，把阀瓣吊在流道里；正向流推阀瓣时摇杆跟着摆动。"],
+  "swing-disc": ["阀瓣", "活动的密封件：正向流把它推开（摆角随流量增大），反向流与重力把它推回阀座、贴合密封，阻止倒流。"],
+  "swing-seat": ["阀座", "阀体内的固定密封面；阀瓣回座时与它贴合，关断倒流。密封面损伤会内漏。"],
+  "lift-body": ["阀体", "阀门的外壳与流道，承受管路压力，连接上下游管道；内部装阀座、导向套与阀瓣。"],
+  "lift-bonnet": ["阀盖", "阀体顶部的盖子，拆开后可检修内部的阀瓣、导向套与弹簧。"],
+  "lift-seat": ["阀座", "阀体内的固定密封面；阀瓣落座时与它贴合，关断倒流。密封面损伤会内漏。"],
+  "lift-guide": ["导向套 / 阀瓣导杆", "保证阀瓣沿阀座轴线垂直升降、不偏斜、不卡住；间隙里进了杂质是升降式阀常见的卡涩原因。"],
+  "lift-spring": ["弹簧（如有）", "部分升降式结构装有弹簧，帮助阀瓣落座、加快关闭；弹簧疲劳会让关闭变慢、密封变差。无弹簧的结构只靠重力与反向流关闭。"],
+  "lift-disc": ["阀瓣", "活动的密封件：正向流把它顶起（升程随流量增大），反向流与重力（或弹簧）让它落回阀座，阻止倒流。"]
+};
+var PART_BTNS = {
+  swing: [["swing-body","阀体"],["swing-bonnet","阀盖"],["swing-hinge","铰链"],["swing-rocker","摇杆"],["swing-disc","阀瓣"],["swing-seat","阀座"]],
+  lift: [["lift-body","阀体"],["lift-bonnet","阀盖"],["lift-disc","阀瓣"],["lift-seat","阀座"],["lift-guide","导向套/导杆"],["lift-spring","弹簧（如有）"]]
+};
+function showPart(key) {
+  var info = PART_INFO[key];
+  if (!info) return;
+  document.getElementById("partInfo").innerHTML = "<strong>" + info[0] + "：</strong>" + info[1];
+  var els = document.querySelectorAll(".part");
+  for (var i = 0; i < els.length; i++) els[i].classList.toggle("sel", els[i].getAttribute("data-part") === key);
+}
+function renderPartBtns() {
+  var box = document.getElementById("partBtns");
+  box.innerHTML = "";
+  PART_BTNS[state.type].forEach(function (p) {
+    var b = document.createElement("button");
+    b.type = "button"; b.textContent = p[1];
+    b.addEventListener("click", function () { showPart(p[0]); });
+    box.appendChild(b);
+  });
+}
+document.addEventListener("click", function (e) {
+  var t = e.target.closest ? e.target.closest(".part") : null;
+  if (t) showPart(t.getAttribute("data-part"));
+});
+document.addEventListener("keydown", function (e) {
+  if ((e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("part")) {
+    e.preventDefault(); showPart(e.target.getAttribute("data-part"));
+  }
+});
+
+/* ================= 渲染 ================= */
+var NS = "http://www.w3.org/2000/svg";
+function ensureParticles(svgId, groupId) {
+  var g = document.getElementById(groupId);
+  if (g.childNodes.length >= 10) return;
+  while (g.firstChild) g.removeChild(g.firstChild);
+  for (var i = 0; i < 10; i++) {
+    var c = document.createElementNS(NS, "circle");
+    c.setAttribute("r", "6"); c.setAttribute("fill", "#1b7ac0"); c.setAttribute("opacity", "0.85");
+    g.appendChild(c);
+  }
+}
+function render() {
+  var r = calc(state.type, state.Q, state.dir);
+  document.getElementById("qText").textContent = state.Q.toFixed(1);
+  document.getElementById("vQ").textContent = state.Q.toFixed(1);
+  var openK = document.getElementById("vOpenK"), openV = document.getElementById("vOpen");
+  if (state.type === "swing") { openK.textContent = "阀瓣开启角 θ"; openV.textContent = r.theta.toFixed(2) + "°"; }
+  else { openK.textContent = "阀瓣升程 h"; openV.textContent = r.h.toFixed(2) + " mm"; }
+  document.getElementById("vDp").textContent = fmtDp(r.dpKPa, state.dir);
+  var st = document.getElementById("vStatus");
+  st.textContent = r.status; st.className = "status-pill " + r.cls;
+  var jn = document.getElementById("jitterNote");
+  if (r.status === "抖动区") {
+    jn.style.display = "block";
+    document.getElementById("jitterText").textContent = "当前流量 " + state.Q.toFixed(1) + " m³/h 落在抖动区（" + MODEL[state.type].name + " Q ∈ (" + MODEL[state.type].qcrack + ", " + MODEL[state.type].jitterMax + "] m³/h），阀瓣推力与重力接近平衡，会在阀座附近反复开合、抖动，长期运行易磨损密封面，应避免长期停留在此区间。";
+  } else jn.style.display = "none";
+  /* 阀瓣位置 */
+  if (state.type === "swing") {
+    document.getElementById("swingDisc").setAttribute("transform", "rotate(" + r.theta.toFixed(2) + " 320 128)");
+    /* 引线标注：文字固定，引线端点跟随阀瓣。摇杆取距铰链 20 px 的点，阀瓣取阀瓣中心（距铰链 69 px）。 */
+    var th = r.theta * Math.PI / 180, sinT = Math.sin(th), cosT = Math.cos(th);
+    var rl = document.getElementById("swingLeaderRocker");
+    rl.setAttribute("x2", (320 - 20 * sinT).toFixed(1));
+    rl.setAttribute("y2", (128 + 20 * cosT).toFixed(1));
+    var dl = document.getElementById("swingLeaderDisc");
+    dl.setAttribute("x2", (320 - 69 * sinT).toFixed(1));
+    dl.setAttribute("y2", (128 + 69 * cosT).toFixed(1));
+    document.getElementById("wrapSwing").style.display = "block";
+    document.getElementById("wrapLift").style.display = "none";
+  } else {
+    var liftPx = r.h * 4; /* 12 mm -> 48 px，仅为图示比例 */
+    document.getElementById("liftDisc").setAttribute("transform", "translate(0 " + (-liftPx).toFixed(1) + ")");
+    /* 弹簧随阀瓣压缩：顶端固定在阀盖下沿 y=112，底端贴住导杆顶端（164 - liftPx），6 行折线等距压缩。 */
+    var sprTop = 112, sprBot = 164 - liftPx, sprPts = [];
+    for (var i = 0; i < 6; i++) {
+      var yy = (sprTop + (sprBot - sprTop) * i / 5).toFixed(1);
+      sprPts.push("300," + yy, "340," + yy);
+    }
+    document.getElementById("liftSpring").setAttribute("points", sprPts.join(" "));
+    document.getElementById("wrapLift").style.display = "block";
+    document.getElementById("wrapSwing").style.display = "none";
+  }
+  ensureParticles("wrapSwing", "swingParticles");
+  ensureParticles("wrapLift", "liftParticles");
+  drawParticles(r);
+}
+function drawParticles(r) {
+  var groups = { swing: document.getElementById("swingParticles"), lift: document.getElementById("liftParticles") };
+  var g = groups[state.type];
+  if (!g) return;
+  var y = state.type === "swing" ? 190 : 195;
+  var discX = 320;
+  for (var i = 0; i < particles.length; i++) {
+    var c = g.childNodes[i];
+    if (!c) continue;
+    var p = particles[i];
+    var visible = true;
+    if (state.dir === "forward" && r.theta + r.h <= 0) { /* 关闭：粒子到阀瓣前停住、回绕 */ if (p.x > discX - 22) { p.x = 24; } }
+    if (state.dir === "reverse" && r.theta + r.h <= 0) { if (p.x < discX + 22) { p.x = 616; } }
+    if (state.dir === "stop") visible = true;
+    c.setAttribute("cx", p.x.toFixed(1));
+    c.setAttribute("cy", y);
+    c.setAttribute("fill", state.dir === "reverse" ? "#b91c1c" : "#1b7ac0");
+    c.setAttribute("opacity", state.dir === "stop" ? "0.35" : "0.85");
+    void visible;
+  }
+}
+var lastT = 0;
+function animate(t) {
+  if (!lastT) lastT = t;
+  var dt = Math.min(0.05, (t - lastT) / 1000); lastT = t;
+  if (state.playing) {
+    var r = calc(state.type, state.Q, state.dir);
+    var open = state.type === "swing" ? r.theta > 0 : r.h > 0;
+    var speedPx = (state.Q / 100) * 260 * state.speed; /* 流速示意：随 Q 增大 */
+    for (var i = 0; i < particles.length; i++) {
+      var p = particles[i];
+      if (state.dir === "forward" && open) { p.x += speedPx * dt; if (p.x > 620) p.x = 20; }
+      else if (state.dir === "forward" && !open) { p.x += speedPx * dt * 0.4; if (p.x > 298) p.x = 24; }
+      else if (state.dir === "reverse") { p.x -= speedPx * dt * 0.8; if (p.x < 20) p.x = 616; if (p.x < 342 && p.x > 300) p.x = 616; }
+    }
+    drawParticles(r);
+  }
+  requestAnimationFrame(animate);
+}
+function stepOnce() {
+  var r = calc(state.type, state.Q, state.dir);
+  var open = state.type === "swing" ? r.theta > 0 : r.h > 0;
+  for (var i = 0; i < particles.length; i++) {
+    var p = particles[i];
+    if (state.dir === "forward" && open) { p.x += 8; if (p.x > 620) p.x = 20; }
+    else if (state.dir === "forward" && !open) { p.x += 3; if (p.x > 298) p.x = 24; }
+    else if (state.dir === "reverse") { p.x -= 6; if (p.x < 20 || (p.x < 342 && p.x > 300)) p.x = 616; }
+  }
+  drawParticles(r);
+}
+
+/* ================= 控件绑定 ================= */
+function setType(t) {
+  state.type = t;
+  document.getElementById("btnSwing").classList.toggle("on", t === "swing");
+  document.getElementById("btnLift").classList.toggle("on", t === "lift");
+  renderPartBtns(); render();
+}
+function setDir(d) {
+  state.dir = d;
+  document.getElementById("btnFwd").classList.toggle("on", d === "forward");
+  document.getElementById("btnStop").classList.toggle("on", d === "stop");
+  document.getElementById("btnRev").classList.toggle("on", d === "reverse");
+  render();
+}
+document.getElementById("btnSwing").addEventListener("click", function () { setType("swing"); });
+document.getElementById("btnLift").addEventListener("click", function () { setType("lift"); });
+document.getElementById("btnFwd").addEventListener("click", function () { setDir("forward"); });
+document.getElementById("btnStop").addEventListener("click", function () { setDir("stop"); });
+document.getElementById("btnRev").addEventListener("click", function () { setDir("reverse"); });
+document.getElementById("qSlider").addEventListener("input", function (e) {
+  state.Q = parseFloat(e.target.value); render();
+});
+document.getElementById("btnPlay").addEventListener("click", function () {
+  state.playing = !state.playing;
+  document.getElementById("btnPlay").textContent = state.playing ? "暂停" : "播放";
+});
+document.getElementById("btnStep").addEventListener("click", function () { stepOnce(); });
+document.getElementById("speedSel").addEventListener("change", function (e) { state.speed = parseFloat(e.target.value); });
+document.getElementById("btnReset").addEventListener("click", function () {
+  state = { type: "swing", dir: "forward", Q: 60, playing: true, speed: 1 };
+  document.getElementById("qSlider").value = "60";
+  document.getElementById("speedSel").value = "1";
+  document.getElementById("btnPlay").textContent = "暂停";
+  setType("swing"); setDir("forward"); render();
+});
+
+/* ================= 自检（与动画共用 calc） ================= */
+var CHECKS = [
+  { type: "swing", Q: 5,   dir: "forward", theta: 0,    h: null, dp: null,      status: "关闭（未开启）" },
+  { type: "swing", Q: 10,  dir: "forward", theta: 4.67, h: null, dp: 0.500,     status: "抖动区" },
+  { type: "swing", Q: 42.5,dir: "forward", theta: 35.00,h: null, dp: 9.031,     status: "部分开启" },
+  { type: "swing", Q: 60,  dir: "forward", theta: 51.33,h: null, dp: 18.000,    status: "部分开启" },
+  { type: "swing", Q: 80,  dir: "forward", theta: 70.00,h: null, dp: 32.000,    status: "全开" },
+  { type: "swing", Q: 100, dir: "forward", theta: 70.00,h: null, dp: 50.000,    status: "全开" },
+  { type: "lift",  Q: 8,   dir: "forward", theta: null, h: 0,    dp: null,      status: "关闭（未开启）" },
+  { type: "lift",  Q: 12,  dir: "forward", theta: null, h: 0.67, dp: 1.152,     status: "抖动区" },
+  { type: "lift",  Q: 44,  dir: "forward", theta: null, h: 6.00, dp: 15.488,    status: "部分开启" },
+  { type: "lift",  Q: 60,  dir: "forward", theta: null, h: 8.67, dp: 28.800,    status: "部分开启" },
+  { type: "lift",  Q: 80,  dir: "forward", theta: null, h: 12.00,dp: 51.200,    status: "全开" },
+  { type: "swing", Q: 60,  dir: "reverse", theta: 0,    h: null, dp: null,      status: "反向截止" },
+  { type: "lift",  Q: 60,  dir: "reverse", theta: null, h: 0,    dp: null,      status: "反向截止" },
+  { type: "swing", Q: 0,   dir: "forward", theta: 0,    h: null, dp: null,      status: "关闭" },
+  { type: "lift",  Q: 100, dir: "forward", theta: null, h: 12.00,dp: 80.000,    status: "全开" }
+];
+function runSelfCheck() {
+  var body = document.getElementById("selfcheckBody");
+  body.innerHTML = "";
+  var pass = 0;
+  CHECKS.forEach(function (c, idx) {
+    var r = calc(c.type, c.Q, c.dir);
+    var okTheta = c.theta === null || Math.abs(r.theta - c.theta) <= 0.01;
+    var okH = c.h === null || Math.abs(r.h - c.h) <= 0.01;
+    var okDp = (c.dp === null && r.dpKPa === null) || (c.dp !== null && r.dpKPa !== null && Math.abs(r.dpKPa - c.dp) <= 0.001);
+    var okStatus = r.status === c.status;
+    var ok = okTheta && okH && okDp && okStatus;
+    if (ok) pass++;
+    var expParts = [];
+    if (c.theta !== null) expParts.push("θ=" + c.theta.toFixed(2) + "°");
+    if (c.h !== null) expParts.push("h=" + c.h.toFixed(2) + " mm");
+    expParts.push("Δp=" + (c.dp === null ? (c.dir === "reverse" ? "—（已截止）" : "—") : c.dp.toFixed(3) + " kPa"));
+    expParts.push(c.status);
+    var gotParts = [];
+    if (c.theta !== null) gotParts.push("θ=" + r.theta.toFixed(2) + "°");
+    if (c.h !== null) gotParts.push("h=" + r.h.toFixed(2) + " mm");
+    gotParts.push("Δp=" + fmtDp(r.dpKPa, c.dir));
+    gotParts.push(r.status);
+    var tr = document.createElement("tr");
+    var label = (c.type === "swing" ? "旋启式" : "升降式") + " Q=" + c.Q + " m³/h" + (c.dir === "reverse" ? " 反向" : c.dir === "stop" ? " 停止" : " 正向");
+    tr.innerHTML = "<td>" + (idx + 1) + "</td><td>" + label + "</td><td>" + expParts.join("，") + "</td><td>" + gotParts.join("，") + "</td><td class=\"" + (ok ? "pass" : "fail") + "\">" + (ok ? "通过" : "未通过") + "</td>";
+    body.appendChild(tr);
+  });
+  document.getElementById("selfcheckSummary").textContent = "自检结果：" + pass + " / " + CHECKS.length + " 通过" + (pass === CHECKS.length ? "（全部通过）" : "（存在未通过项，请勿使用本版本教学）");
+  document.getElementById("selfcheckSummary").className = "selfcheck-summary " + (pass === CHECKS.length ? "pass" : "fail");
+  return pass === CHECKS.length;
+}
+document.getElementById("btnRecheck").addEventListener("click", runSelfCheck);
+
+/* ================= 启动 ================= */
+renderPartBtns();
+render();
+runSelfCheck();
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
