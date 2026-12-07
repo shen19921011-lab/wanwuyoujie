@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
+<title>浮头式管壳换热器交互式教学软件 V1.2 显示层定向修订</title>
+<link rel="stylesheet" href="src/css/app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="title-wrap">
+    <h1>浮头式管壳换热器交互式教学软件 <span class="ver">V1.2 显示层定向修订</span></h1>
+    <p class="sub">面向炼油化工操作人员 · 设备结构 · 动态原理 · 交互演示</p>
+  </div>
+  <div class="disclaimer" id="disclaimer"></div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button class="tab active" data-view="v3d" id="tab-v3d">三维结构</button>
+  <button class="tab" data-view="v2d" id="tab-v2d">二维工程剖面</button>
+  <button class="tab" data-view="vbasics" id="tab-vbasics">逆流 / 并流原理</button>
+</nav>
+
+<main class="layout">
+  <section class="stage">
+    <div class="viewwrap">
+      <div id="v3d" class="view active">
+        <div id="canvas3d" class="canvas3d"></div>
+        <div id="labels3d" class="labels3d"></div>
+        <div id="v3d-fallback" class="fallback" hidden></div>
+      </div>
+      <div id="v2d" class="view">
+        <canvas id="canvas2d"></canvas>
+      </div>
+      <div id="vbasics" class="view">
+        <canvas id="canvasBasics"></canvas>
+        <div class="basics-inputs">
+          <label>热流入口 ℃ <input type="number" id="bThi" value="120" step="1"></label>
+          <label>热流出口 ℃ <input type="number" id="bTho" value="90" step="1"></label>
+          <label>冷流入口 ℃ <input type="number" id="bTci" value="25" step="1"></label>
+          <label>冷流出口 ℃ <input type="number" id="bTco" value="60" step="1"></label>
+          <button id="bReset" class="btn">恢复默认</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="ctl-group">
+        <button id="btnPlay" class="btn primary">暂停</button>
+        <button id="btnReset" class="btn">重置</button>
+        <label class="inline">速度
+          <input type="range" id="speed" min="0.25" max="3" step="0.25" value="1">
+          <span id="speedVal">1.0×</span>
+        </label>
+      </div>
+      <div class="ctl-group" id="ctl3d">
+        <label class="chk"><input type="checkbox" id="chkSection"> 剖视</label>
+        <label class="chk"><input type="checkbox" id="chkTransparent" checked> 外壳透明</label>
+        <label class="inline">拆解
+          <input type="range" id="explode" min="0" max="1" step="0.02" value="0">
+          <span id="explodeVal">0%</span>
+        </label>
+        <button class="btn small" data-cam="iso">等轴测</button>
+        <button class="btn small" data-cam="front">正视</button>
+        <button class="btn small" data-cam="top">俯视</button>
+        <button class="btn small" data-cam="float">浮头端</button>
+      </div>
+      <div class="ctl-group">
+        <label class="chk"><input type="checkbox" id="chkLabels" checked> 部件名称</label>
+        <label class="chk"><input type="checkbox" id="chkTube" checked> 管程显示</label>
+        <label class="chk"><input type="checkbox" id="chkShell" checked> 壳程显示</label>
+      </div>
+    </div>
+
+    <div class="scenario-bar" id="scenarioBar"></div>
+
+    <div class="legend">
+      <span class="lg"><i class="dot" style="background:#d63031"></i>管程流体（热流，进口红→出口橙）</span>
+      <span class="lg"><i class="dot" style="background:#2980b9"></i>壳程流体（冷流，进口蓝→出口青）</span>
+      <span class="lg"><i class="dot" style="background:#8a5a2b"></i>污垢层（示意放大）</span>
+      <span class="lg"><i class="dot" style="background:#c0392b"></i>泄漏点与串流（示意）</span>
+      <span class="lg" id="offlineStatus">资源检查中…</span>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <section class="card" id="cardScenario">
+      <h2 id="scTitle">场景讲解</h2>
+      <p id="scSummary" class="summary"></p>
+      <div id="scParams" class="params"></div>
+      <div id="scResult" class="result"></div>
+      <h3>原理</h3>
+      <ul id="scPrinciple"></ul>
+      <h3>要点</h3>
+      <ul id="scPoints"></ul>
+      <p id="scDisclaimer" class="note"></p>
+    </section>
+
+    <section class="card" id="cardPart">
+      <h2>部件说明</h2>
+      <p class="hint">在视图中点击部件，或点击下方部件名称。</p>
+      <div id="partChips" class="chips"></div>
+      <div id="partDetail" class="partdetail"></div>
+    </section>
+
+    <section class="card" id="cardBasics">
+      <h2>逆流与并流</h2>
+      <div id="basicsText"></div>
+    </section>
+
+    <section class="card" id="cardMistakes">
+      <h2>常见易错知识点</h2>
+      <div id="mistakes"></div>
+    </section>
+  </aside>
+</main>
+
+<footer class="foot">
+  <p>本软件为教学示意，全部模型、动画与数值仅用于原理演示，不是 CFD 计算结果，不是设备设计计算，也不构成设备检修或操作指导。</p>
+  <p>V1.2 显示层定向修订（基于 V1.1，仅改取景、标注与内漏标记可视性；几何、计算与离线机制不变） · 离线运行 · 不依赖外部 CDN 或在线 API · 第三方库：three.js r160（MIT 许可，见 src/vendor/three.LICENSE.txt）</p>
+</footer>
+
+<script src="src/vendor/three.min.js"></script>
+<script src="src/js/params.js"></script>
+<script src="src/js/flow.js"></script>
+<script src="src/js/content.js"></script>
+<script src="src/js/view2d.js"></script>
+<script src="src/js/view3d.js"></script>
+<script src="src/js/viewbasics.js"></script>
+<script src="src/js/app.js"></script>
+</body>
+</html>
