@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4590 1464" width="4590" height="1464" font-family="sans-serif">
+<title>浮头式管壳换热器纵向剖面</title>
+<desc>教学示意，非真实设备图纸；尺寸单位 mm</desc>
+<rect x="0" y="0" width="4590" height="1464" fill="#ffffff"/>
+<rect x="880" y="420" width="160" height="12" fill="#8d99a6" stroke="none" stroke-width="1"/>
+<rect x="1220" y="420" width="2910" height="12" fill="#8d99a6" stroke="none" stroke-width="1"/>
+<rect x="880" y="1032" width="2860" height="12" fill="#8d99a6" stroke="none" stroke-width="1"/>
+<rect x="3920" y="1032" width="210" height="12" fill="#8d99a6" stroke="none" stroke-width="1"/>
+<path d="M 4130 420 A 170 312 0 0 1 4130 1044" fill="none" stroke="#5d6875" stroke-width="12"/>
+<rect x="460" y="420" width="120" height="12" fill="#8d99a6" stroke="none" stroke-width="1"/>
+<rect x="760" y="420" width="120" height="12" fill="#8d99a6" stroke="none" stroke-width="1"/>
+<rect x="460" y="1032" width="120" height="12" fill="#8d99a6" stroke="none" stroke-width="1"/>
+<rect x="760" y="1032" width="120" height="12" fill="#8d99a6" stroke="none" stroke-width="1"/>
+<path d="M 460 420 A 150 312 0 0 0 460 1044" fill="none" stroke="#5d6875" stroke-width="12"/>
+<rect x="880" y="420" width="60" height="624" fill="#5d6875" stroke="none" stroke-width="1"/>
+<rect x="3880" y="452" width="60" height="560" fill="#5d6875" stroke="none" stroke-width="1"/>
+<rect x="3868" y="440" width="20" height="17" fill="#7d6b5d" stroke="none" stroke-width="1"/>
+<rect x="3868" y="1007" width="20" height="17" fill="#7d6b5d" stroke="none" stroke-width="1"/>
+<rect x="3940" y="454" width="3" height="32" fill="#9d5035" stroke="none" stroke-width="1"/>
+<rect x="3940" y="978" width="3" height="32" fill="#9d5035" stroke="none" stroke-width="1"/>
+<rect x="3943" y="440" width="12" height="48" fill="#8d99a6" stroke="none" stroke-width="1"/>
+<rect x="3943" y="976" width="12" height="48" fill="#8d99a6" stroke="none" stroke-width="1"/>
+<path d="M 3943 472 A 190 260 0 0 1 3943 992" fill="none" stroke="#5d6875" stroke-width="16"/>
+<rect x="322" y="726" width="558" height="12" fill="#4a5562" stroke="none" stroke-width="1"/>
+<rect x="1375" y="552" width="10" height="480" fill="#6b7b8c" stroke="none" stroke-width="1"/>
+<rect x="1875" y="432" width="10" height="480" fill="#6b7b8c" stroke="none" stroke-width="1"/>
+<rect x="2375" y="552" width="10" height="480" fill="#6b7b8c" stroke="none" stroke-width="1"/>
+<rect x="2875" y="432" width="10" height="480" fill="#6b7b8c" stroke="none" stroke-width="1"/>
+<rect x="3375" y="552" width="10" height="480" fill="#6b7b8c" stroke="none" stroke-width="1"/>
+<rect x="880" y="674.5" width="3060" height="25" fill="#b9c4cf" stroke="none" stroke-width="1"/>
+<rect x="880" y="677" width="3060" height="20" fill="#eef3f7" stroke="none" stroke-width="1"/>
+<rect x="880" y="764.5" width="3060" height="25" fill="#b9c4cf" stroke="none" stroke-width="1"/>
+<rect x="880" y="767" width="3060" height="20" fill="#eef3f7" stroke="none" stroke-width="1"/>
+<rect x="880" y="613.5" width="3060" height="25" fill="#b9c4cf" stroke="none" stroke-width="1"/>
+<rect x="880" y="616" width="3060" height="20" fill="#eef3f7" stroke="none" stroke-width="1"/>
+<rect x="880" y="825.5" width="3060" height="25" fill="#b9c4cf" stroke="none" stroke-width="1"/>
+<rect x="880" y="828" width="3060" height="20" fill="#eef3f7" stroke="none" stroke-width="1"/>
+<rect x="880" y="552.5" width="3060" height="25" fill="#b9c4cf" stroke="none" stroke-width="1"/>
+<rect x="880" y="555" width="3060" height="20" fill="#eef3f7" stroke="none" stroke-width="1"/>
+<rect x="880" y="886.5" width="3060" height="25" fill="#b9c4cf" stroke="none" stroke-width="1"/>
+<rect x="880" y="889" width="3060" height="20" fill="#eef3f7" stroke="none" stroke-width="1"/>
+<rect x="880" y="491.5" width="3060" height="25" fill="#b9c4cf" stroke="none" stroke-width="1"/>
+<rect x="880" y="494" width="3060" height="20" fill="#eef3f7" stroke="none" stroke-width="1"/>
+<rect x="880" y="947.5" width="3060" height="25" fill="#b9c4cf" stroke="none" stroke-width="1"/>
+<rect x="880" y="950" width="3060" height="20" fill="#eef3f7" stroke="none" stroke-width="1"/>
+<rect x="568" y="260" width="12" height="160" fill="#8d99a6" stroke="none" stroke-width="1"/>
+<rect x="760" y="260" width="12" height="160" fill="#8d99a6" stroke="none" stroke-width="1"/>
+<rect x="568" y="1044" width="12" height="160" fill="#8d99a6" stroke="none" stroke-width="1"/>
+<rect x="760" y="1044" width="12" height="160" fill="#8d99a6" stroke="none" stroke-width="1"/>
+<rect x="1028" y="260" width="12" height="160" fill="#8d99a6" stroke="none" stroke-width="1"/>
+<rect x="1220" y="260" width="12" height="160" fill="#8d99a6" stroke="none" stroke-width="1"/>
+<rect x="3728" y="1044" width="12" height="160" fill="#8d99a6" stroke="none" stroke-width="1"/>
+<rect x="3920" y="1044" width="12" height="160" fill="#8d99a6" stroke="none" stroke-width="1"/>
+<polygon points="1440,1044 1620,1044 1660,1174 1400,1174" fill="#9aa5b1"/>
+<polygon points="3390,1044 3570,1044 3610,1174 3350,1174" fill="#9aa5b1"/>
+<line x1="670" y1="380" x2="670" y2="410" stroke="#d63031" stroke-width="6"/>
+<line x1="670" y1="1054" x2="670" y2="1084" stroke="#d63031" stroke-width="6"/>
+<line x1="1130" y1="380" x2="1130" y2="410" stroke="#2980b9" stroke-width="6"/>
+<line x1="3830" y1="1054" x2="3830" y2="1084" stroke="#2980b9" stroke-width="6"/>
+<text x="670" y="300" font-size="30" fill="#22303c" text-anchor="middle">管箱</text>
+<text x="610" y="230" font-size="30" fill="#22303c" text-anchor="middle">管程入口</text>
+<text x="610" y="1234" font-size="30" fill="#22303c" text-anchor="middle">管程出口</text>
+<text x="910" y="170" font-size="30" fill="#22303c" text-anchor="middle">固定管板</text>
+<text x="620" y="732" font-size="30" fill="#22303c" text-anchor="middle">分程隔板</text>
+<text x="1280" y="230" font-size="30" fill="#22303c" text-anchor="middle">壳程入口</text>
+<text x="2580" y="270" font-size="30" fill="#22303c" text-anchor="middle">壳体</text>
+<text x="2380" y="170" font-size="30" fill="#22303c" text-anchor="middle">折流板</text>
+<text x="2180" y="1244" font-size="30" fill="#22303c" text-anchor="middle">换热管（管束）</text>
+<text x="3910" y="170" font-size="30" fill="#22303c" text-anchor="middle">浮头管板</text>
+<text x="3910" y="290" font-size="30" fill="#22303c" text-anchor="middle">钩圈</text>
+<text x="4060" y="1194" font-size="30" fill="#22303c" text-anchor="middle">浮头盖</text>
+<text x="4290" y="732" font-size="30" fill="#22303c" text-anchor="middle">壳体后端封头</text>
+<text x="3980" y="1234" font-size="30" fill="#22303c" text-anchor="middle">壳程出口</text>
+<text x="1530" y="1264" font-size="30" fill="#22303c" text-anchor="middle">支座</text>
+<text x="2295" y="-70" font-size="40" fill="#1f3347" text-anchor="middle">浮头式管壳换热器纵向剖面（示意）</text>
+
+</svg>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620" width="1200" height="620" font-family="sans-serif">
+<title>逆流与并流示意</title>
+<desc>教学示意，非真实设备图纸；尺寸单位 mm</desc>
+<rect x="0" y="0" width="1200" height="620" fill="#ffffff"/>
+<text x="600" y="50" font-size="26" text-anchor="middle" fill="#1f3347">逆流：两流体从相对两端进入、方向相反</text>
+<rect x="120" y="80" width="960" height="90" fill="#e8eef4" stroke="#8d99a6" stroke-width="3"/>
+<line x1="120" y1="110" x2="1080" y2="110" stroke="#5d6875" stroke-width="3"/>
+<line x1="120" y1="140" x2="1080" y2="140" stroke="#5d6875" stroke-width="3"/>
+<text x="130" y="72" font-size="20" fill="#c0392b">热流（管内）→</text>
+<text x="1070" y="200" font-size="20" fill="#1f6feb" text-anchor="end">← 冷流（环隙，从右端进）</text>
+<text x="600" y="330" font-size="26" text-anchor="middle" fill="#1f3347">并流：两流体从同一端进入、方向相同</text>
+<rect x="120" y="360" width="960" height="90" fill="#e8eef4" stroke="#8d99a6" stroke-width="3"/>
+<line x1="120" y1="390" x2="1080" y2="390" stroke="#5d6875" stroke-width="3"/>
+<line x1="120" y1="420" x2="1080" y2="420" stroke="#5d6875" stroke-width="3"/>
+<text x="130" y="352" font-size="20" fill="#c0392b">热流（管内）→</text>
+<text x="130" y="480" font-size="20" fill="#1f6feb">冷流（环隙，从左端进）→</text>
+<text x="600" y="590" font-size="20" text-anchor="middle" fill="#55606b">教学示意：实际多管程、多折流壳程并非理想纯逆流，需用校正系数 F 修正对数平均温差</text>
+
+</svg>

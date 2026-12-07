@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 840" width="840" height="840" font-family="sans-serif">
+<title>弓形折流板正视图</title>
+<desc>教学示意，非真实设备图纸；尺寸单位 mm</desc>
+<rect x="0" y="0" width="840" height="840" fill="#ffffff"/>
+<path d="M 660 240 A 300 300 0 1 1 180 240 Z" fill="#c9d2db" stroke="#5d6875" stroke-width="4"/>
+<circle cx="378.4" cy="636.1536" r="13" fill="#ffffff" stroke="#5d6875" stroke-width="2"/>
+<circle cx="461.6" cy="636.1536" r="13" fill="#ffffff" stroke="#5d6875" stroke-width="2"/>
+<circle cx="253.6" cy="564.1024" r="13" fill="#ffffff" stroke="#5d6875" stroke-width="2"/>
+<circle cx="336.8" cy="564.1024" r="13" fill="#ffffff" stroke="#5d6875" stroke-width="2"/>
+<circle cx="420" cy="564.1024" r="13" fill="#ffffff" stroke="#5d6875" stroke-width="2"/>
+<circle cx="503.2" cy="564.1024" r="13" fill="#ffffff" stroke="#5d6875" stroke-width="2"/>
+<circle cx="586.4" cy="564.1024" r="13" fill="#ffffff" stroke="#5d6875" stroke-width="2"/>
+<circle cx="212" cy="492.0512" r="13" fill="#ffffff" stroke="#5d6875" stroke-width="2"/>
+<circle cx="295.2" cy="492.0512" r="13" fill="#ffffff" stroke="#5d6875" stroke-width="2"/>
+<circle cx="378.4" cy="492.0512" r="13" fill="#ffffff" stroke="#5d6875" stroke-width="2"/>
+<circle cx="461.6" cy="492.0512" r="13" fill="#ffffff" stroke="#5d6875" stroke-width="2"/>
+<circle cx="544.8" cy="492.0512" r="13" fill="#ffffff" stroke="#5d6875" stroke-width="2"/>
+<circle cx="628" cy="492.0512" r="13" fill="#ffffff" stroke="#5d6875" stroke-width="2"/>
+<circle cx="212" cy="347.9488" r="13" fill="#ffffff" stroke="#5d6875" stroke-width="2"/>
+<circle cx="295.2" cy="347.9488" r="13" fill="#ffffff" stroke="#5d6875" stroke-width="2"/>
+<circle cx="378.4" cy="347.9488" r="13" fill="#ffffff" stroke="#5d6875" stroke-width="2"/>
+<circle cx="461.6" cy="347.9488" r="13" fill="#ffffff" stroke="#5d6875" stroke-width="2"/>
+<circle cx="544.8" cy="347.9488" r="13" fill="#ffffff" stroke="#5d6875" stroke-width="2"/>
+<circle cx="628" cy="347.9488" r="13" fill="#ffffff" stroke="#5d6875" stroke-width="2"/>
+<circle cx="253.6" cy="275.8976" r="13" fill="#ffffff" stroke="#5d6875" stroke-width="2"/>
+<circle cx="336.8" cy="275.8976" r="13" fill="#ffffff" stroke="#5d6875" stroke-width="2"/>
+<circle cx="420" cy="275.8976" r="13" fill="#ffffff" stroke="#5d6875" stroke-width="2"/>
+<circle cx="503.2" cy="275.8976" r="13" fill="#ffffff" stroke="#5d6875" stroke-width="2"/>
+<circle cx="586.4" cy="275.8976" r="13" fill="#ffffff" stroke="#5d6875" stroke-width="2"/>
+<line x1="180" y1="240" x2="660" y2="240" stroke="#d35400" stroke-width="3" stroke-dasharray="10,6"/>
+<text x="420" y="90" font-size="26" fill="#d35400" text-anchor="middle">缺口（弓形）高度 = 20% 壳体内径</text>
+<text x="420" y="760" font-size="30" fill="#1f3347" text-anchor="middle">弓形折流板正视图（示意，缺口朝上）</text>
+
+</svg>

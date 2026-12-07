@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1350 940" width="1350" height="940" font-family="sans-serif">
+<title>浮头端结构放大</title>
+<desc>教学示意，非真实设备图纸；尺寸单位 mm</desc>
+<rect x="0" y="0" width="1350" height="940" fill="#ffffff"/>
+<rect x="50" y="158" width="950" height="12" fill="#8d99a6" stroke="none" stroke-width="1"/>
+<rect x="50" y="770" width="950" height="12" fill="#8d99a6" stroke="none" stroke-width="1"/>
+<rect x="750" y="190" width="60" height="560" fill="#5d6875" stroke="none" stroke-width="1"/>
+<rect x="738" y="178" width="20" height="17" fill="#7d6b5d" stroke="none" stroke-width="1"/>
+<rect x="738" y="745" width="20" height="17" fill="#7d6b5d" stroke="none" stroke-width="1"/>
+<rect x="810" y="192" width="3" height="32" fill="#9d5035" stroke="none" stroke-width="1"/>
+<rect x="810" y="716" width="3" height="32" fill="#9d5035" stroke="none" stroke-width="1"/>
+<rect x="813" y="178" width="12" height="48" fill="#8d99a6" stroke="none" stroke-width="1"/>
+<rect x="813" y="714" width="12" height="48" fill="#8d99a6" stroke="none" stroke-width="1"/>
+<path d="M 813 210 A 190 260 0 0 1 813 730" fill="none" stroke="#5d6875" stroke-width="16"/>
+<rect x="50" y="412.5" width="760" height="25" fill="#b9c4cf" stroke="none" stroke-width="1"/>
+<rect x="50" y="415" width="760" height="20" fill="#eef3f7" stroke="none" stroke-width="1"/>
+<rect x="50" y="502.5" width="760" height="25" fill="#b9c4cf" stroke="none" stroke-width="1"/>
+<rect x="50" y="505" width="760" height="20" fill="#eef3f7" stroke="none" stroke-width="1"/>
+<rect x="50" y="351.5" width="760" height="25" fill="#b9c4cf" stroke="none" stroke-width="1"/>
+<rect x="50" y="354" width="760" height="20" fill="#eef3f7" stroke="none" stroke-width="1"/>
+<rect x="50" y="563.5" width="760" height="25" fill="#b9c4cf" stroke="none" stroke-width="1"/>
+<rect x="50" y="566" width="760" height="20" fill="#eef3f7" stroke="none" stroke-width="1"/>
+<rect x="50" y="290.5" width="760" height="25" fill="#b9c4cf" stroke="none" stroke-width="1"/>
+<rect x="50" y="293" width="760" height="20" fill="#eef3f7" stroke="none" stroke-width="1"/>
+<rect x="50" y="624.5" width="760" height="25" fill="#b9c4cf" stroke="none" stroke-width="1"/>
+<rect x="50" y="627" width="760" height="20" fill="#eef3f7" stroke="none" stroke-width="1"/>
+<rect x="50" y="229.5" width="760" height="25" fill="#b9c4cf" stroke="none" stroke-width="1"/>
+<rect x="50" y="232" width="760" height="20" fill="#eef3f7" stroke="none" stroke-width="1"/>
+<rect x="50" y="685.5" width="760" height="25" fill="#b9c4cf" stroke="none" stroke-width="1"/>
+<rect x="50" y="688" width="760" height="20" fill="#eef3f7" stroke="none" stroke-width="1"/>
+<line x1="870" y1="470" x2="1070" y2="470" stroke="#d35400" stroke-width="6"/>
+<polygon points="1070,470 1030,440 1030,500" fill="#d35400"/>
+<text x="960" y="410" font-size="28" fill="#d35400" text-anchor="middle">浮头可轴向自由移动</text>
+<text x="780" y="110" font-size="28" fill="#22303c" text-anchor="middle">钩圈</text>
+<text x="780" y="830" font-size="28" fill="#22303c" text-anchor="middle">浮头管板</text>
+<text x="970" y="830" font-size="28" fill="#22303c" text-anchor="middle">浮头盖</text>
+<text x="900" y="430" font-size="26" fill="#22303c" text-anchor="middle">连通回流腔</text>
+<text x="350" y="110" font-size="28" fill="#22303c" text-anchor="middle">壳体</text>
+<text x="675" y="40" font-size="34" fill="#1f3347" text-anchor="middle">浮头端结构放大（示意）</text>
+
+</svg>
