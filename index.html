@@ -1,32 +1,151 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>万物有解</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>万物有解 — 炼化设备交互教学与实用 AI</title>
+<meta name="description" content="万物有解：炼油石化设备交互教学软件合集，可直接在线打开学习；另分享实用 AI 工具与用法。">
 <style>
-body { font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; max-width: 720px; margin: 0 auto; padding: 48px 20px; line-height: 1.8; color: #222; background: #fafafa; }
-h1 { font-size: 2.4em; margin-bottom: 0.2em; }
-.lead { font-size: 1.15em; color: #444; }
-.card { background: #fff; border: 1px solid #e5e5e5; border-radius: 12px; padding: 20px 24px; margin: 24px 0; }
-a { color: #0969da; }
-.note { color: #666; }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;color:#1c2b3a;background:#f4f7f9;line-height:1.6}
+  a{color:#0b6b52}
+  header{position:sticky;top:0;z-index:10;background:#0f2a44;color:#fff}
+  .nav{max-width:1080px;margin:0 auto;padding:0 16px;height:56px;display:flex;align-items:center;gap:20px}
+  .nav .brand{font-weight:700;font-size:18px;color:#fff;text-decoration:none;white-space:nowrap}
+  .nav nav{display:flex;gap:16px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+  .nav nav a{color:#cfe0ee;text-decoration:none;font-size:15px;white-space:nowrap}
+  .nav nav a:hover{color:#fff}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+  .hero{padding:48px 0 32px}
+  .hero h1{font-size:32px;line-height:1.3;margin:0 0 12px}
+  .hero p{font-size:17px;color:#44586a;margin:0 0 20px;max-width:720px}
+  .btn{display:inline-block;padding:11px 22px;border-radius:8px;background:#0b6b52;color:#fff;text-decoration:none;font-weight:600;font-size:16px}
+  .btn:hover{background:#095c46}
+  .btn-ghost{display:inline-block;padding:11px 22px;border-radius:8px;border:1px solid #b9c9d6;color:#1c2b3a;text-decoration:none;font-weight:600;font-size:16px;background:#fff;margin-left:10px}
+  section{padding:28px 0}
+  h2{font-size:24px;line-height:1.4;margin:0 0 8px}
+  .sub{color:#55687a;margin:0 0 20px;max-width:760px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+  .card{background:#fff;border:1px solid #dfe7ee;border-radius:12px;padding:20px;display:flex;flex-direction:column}
+  .tag{display:inline-block;align-self:flex-start;font-size:12px;font-weight:600;color:#0b6b52;background:#e3f2ec;border-radius:999px;padding:3px 10px;margin-bottom:10px}
+  .card h3{font-size:19px;line-height:1.4;margin:0 0 8px}
+  .card p{margin:0 0 16px;color:#44586a;font-size:15px;flex:1}
+  .card .open{display:inline-block;text-align:center;padding:10px 16px;border-radius:8px;background:#0f2a44;color:#fff;text-decoration:none;font-weight:600}
+  .card .open:hover{background:#1b3d5c}
+  .panel{background:#fff;border:1px solid #dfe7ee;border-radius:12px;padding:20px 22px}
+  .panel ul{margin:8px 0 0;padding-left:20px}
+  .panel li{margin:6px 0}
+  .links{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}
+  footer{border-top:1px solid #dfe7ee;background:#fff;color:#55687a;font-size:14px;padding:24px 0 32px;margin-top:16px}
+  @media (max-width:480px){
+    .hero{padding:32px 0 24px}
+    .hero h1{font-size:26px}
+    .hero p{font-size:16px}
+    h2{font-size:21px}
+    section{padding:20px 0}
+    .btn,.btn-ghost{display:block;text-align:center;margin:8px 0 0}
+    .btn-ghost{margin-left:0}
+    .nav{gap:12px}
+    .nav nav{gap:12px}
+  }
 </style>
 </head>
 <body>
-<main>
-<h1>万物有解</h1>
-<p class="lead">你好，我是 Roy。这里是我的个人网站，分享 AI 工具、加氢精制学习笔记与互动教学内容。</p>
-<div class="card">
-<h2>在这里可以找到</h2>
-<ul>
-<li><strong>AI 工具：</strong>好用的 AI 工具分享与使用心得。</li>
-<li><strong>加氢精制学习：</strong>加氢精制相关的学习笔记与知识整理。</li>
-<li><strong>互动教学：</strong>轻松易懂的互动教学内容。</li>
-</ul>
-</div>
-<p class="note">更多教学内容即将上线，敬请期待。</p>
-<p><a href="https://x.com/roy20261020">X：@roy20261020</a> &middot; <a href="https://github.com/shen19921011-lab">GitHub：shen19921011-lab</a></p>
+<header>
+  <div class="nav">
+    <a class="brand" href="./">万物有解</a>
+    <nav>
+      <a href="#teaching">教学软件</a>
+      <a href="#ai">实用 AI</a>
+      <a href="#about">关于本站</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <h1>万物有解</h1>
+    <p>炼油石化设备交互教学软件合集：点开就能学、能动手调参数、能看动态演示。另分享日常工作中真正用得上的 AI 工具与用法。</p>
+    <a class="btn" href="#teaching">开始学习</a>
+    <a class="btn-ghost" href="https://github.com/shen19921011-lab" target="_blank" rel="noopener">GitHub</a>
+  </div>
+
+  <section id="teaching">
+    <h2>交互教学软件</h2>
+    <p class="sub">以下软件均为单机离线可用的交互教学模型，点开即用，手机和电脑都能打开。内容为通用教学原理演示，不作为现场操作或安全决策依据。</p>
+    <div class="grid">
+      <article class="card">
+        <span class="tag">压缩机 · V1.1</span>
+        <h3>往复式压缩机</h3>
+        <p>四个工作过程二维演示，同步 P–V 图，可调压比、余隙比与转速，算容积效率与排气量。</p>
+        <a class="open" href="./compressor/">打开学习 →</a>
+      </article>
+      <article class="card">
+        <span class="tag">反应器 · V1.0</span>
+        <h3>加氢反应器</h3>
+        <p>双床层固定床反应器剖面：分布器、分级装填、急冷再分配、床层压降与 7 个异常工况。</p>
+        <a class="open" href="./reactor/">打开学习 →</a>
+      </article>
+      <article class="card">
+        <span class="tag">泵与管网 · V1.0</span>
+        <h3>离心泵性能与管网系统</h3>
+        <p>泵性能曲线与管网特性联动求解运行点，节流、变频、串联、并联与最小流量再循环。</p>
+        <a class="open" href="./pump/">打开学习 →</a>
+      </article>
+      <article class="card">
+        <span class="tag">密封 · 三维 V1.0</span>
+        <h3>机械密封与干气密封</h3>
+        <p>真实三维模型：可旋转、剖切、拆解，机械密封与干气密封两种结构对照学习。</p>
+        <a class="open" href="./seal/">打开学习 →</a>
+      </article>
+      <article class="card">
+        <span class="tag">阀门 · V1.0</span>
+        <h3>止回阀</h3>
+        <p>止回阀结构与工作原理交互教学，阀瓣动作、流向与防倒流一目了然。</p>
+        <a class="open" href="./valve/">打开学习 →</a>
+      </article>
+      <article class="card">
+        <span class="tag">换热器 · V1.2</span>
+        <h3>浮头式换热器</h3>
+        <p>纵剖面与三维模型对照：管程壳程流动、折流板、浮头结构与传热过程。</p>
+        <a class="open" href="./heatexchanger/">打开学习 →</a>
+      </article>
+      <article class="card">
+        <span class="tag">换热器 · 三维 V1.0</span>
+        <h3>空冷器与 U 形管换热器</h3>
+        <p>两个三维模型：空冷器与 U 形管换热器（TEMA AEU），结构拆解与传热对照。</p>
+        <a class="open" href="./aircooler/">打开学习 →</a>
+      </article>
+    </div>
+  </section>
+
+  <section id="ai">
+    <h2>实用 AI</h2>
+    <p class="sub">分享日常工作中真正用得上的 AI 工具与用法：学习、查资料、整理文档、做图做视频，低成本、能落地。</p>
+    <div class="panel">
+      <ul>
+        <li>免费额度与开源工具：先验证、再推荐，只写亲测可用的。</li>
+        <li>AI 协作与自动化：多工具分工、邮件与云盘协同、重复工作自动化。</li>
+        <li>自媒体实测：AI 工具测试过程、截图与结果，讲清楚优点和坑。</li>
+      </ul>
+      <div class="links">
+        <a href="https://x.com/roy20261020" target="_blank" rel="noopener">X（推特）→</a>
+        <a href="https://github.com/shen19921011-lab" target="_blank" rel="noopener">GitHub →</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="about">
+    <h2>关于本站</h2>
+    <div class="panel">
+      <p style="margin:0">本站由个人搭建与维护，内容为公开的通用教学演示与 AI 使用分享，不含企业内部资料。教学软件中的模型参数为教学设定，学习时请以正式教材、标准与现场规程为准。</p>
+    </div>
+  </section>
 </main>
+
+<footer>
+  <div class="wrap">万物有解 · 交互教学与实用 AI · 本站内容持续更新中</div>
+</footer>
 </body>
 </html>
