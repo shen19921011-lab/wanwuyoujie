@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>O-3D 单泵教师入口 · teacher-cmd/1（SITE-01 V0.2 最终收尾版 · 私有联调）</title>
-<meta name="description" content="SITE-01 V0.2 最终收尾版私有联调：独立 O-3D 单泵教师入口，真实 teacher-cmd/1 协议，与 /pump/ 管网入口分离。">
+<title>O-3D 单泵教师入口 · teacher-cmd/1（SITE-01 V0.4 分范围发布版）</title>
+<meta name="description" content="SITE-01 V0.4 分范围发布版：独立 O-3D 单泵教师入口，真实 teacher-cmd/1 协议，与 /pump/ 管网入口分离。">
 <style>
   *{box-sizing:border-box}
   body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;color:#1c2b3a;background:#f4f7f9;line-height:1.6}
@@ -37,9 +37,15 @@
 <body>
 <header><div class="nav"><a class="brand" href="../">万物有解</a><a class="back" href="../">← 返回首页</a></div></header>
 <main class="wrap">
-  <p class="notice">私有联调 SITE-01 V0.2 最终收尾版 · 不公开、不部署。独立 O-3D 单泵教师入口，与 /pump/ 管网入口分离，不混用。原 V0.2 的 o3d.* 模拟已移除。</p>
+  <p class="notice">SITE-01 V0.4 分范围发布版。独立 O-3D 单泵教师入口，与 /pump/ 管网入口分离，不混用。</p>
   <h1>O-3D 单泵教师入口 <span class="tag">真实 teacher-cmd/1</span></h1>
   <p>下面是真实 O-3D V1.0 单泵查看器（<code>./viewer.html</code>，与教师包内 <code>index.html</code> 逐字一致），协议 <code>teacher-cmd/1</code>、目标 <code>o3d-pump-v1</code>。父页只通过严格信封（JSON 字符串，五个键）与它对话；动作白名单：<code>rotate / highlight / explode / reset / readState</code>。<strong>无转速控制</strong>：<code>speed</code> 不在白名单内（协议明确不可用）；转子 <code>rotate</code> 仅为定性播放/暂停，不是转速控制。协议文本见 <a href="./PROTOCOL.md">PROTOCOL.md</a>、<a href="./capabilities.json">capabilities.json</a>；直接打开 <a href="./viewer.html">viewer.html</a> 可用内置实验台（file:// 同页路径）。</p>
+
+
+  <section class="panel" style="margin-top:14px">
+    <h2 style="margin-top:0">教师文字面板（预留）</h2>
+    <p style="margin:0">预留入口位，未集成：后续教师文字面板可接在这里。本页仍为技术联调样板（teacher-cmd/1），不是自然语言或语音 AI；不作教学承诺。</p>
+  </section>
 
   <iframe id="viewer" src="./viewer.html" title="O-3D 单泵查看器（同源 iframe）"></iframe>
 
