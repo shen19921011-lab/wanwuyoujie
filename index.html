@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>万物有解 — 炼化设备交互教学与实用 AI</title>
-<meta name="description" content="万物有解：炼油石化设备交互教学软件合集，可直接在线打开学习；另分享实用 AI 工具与用法。">
+<title>万物有解 — 炼化设备交互教学与实用 AI（私有预览 SITE-01 V0.2 最终收尾版）</title>
+<meta name="description" content="万物有解私有预览 SITE-01 V0.2 最终收尾版：炼油石化设备交互教学软件合集，七入口已按 MAP-01 候选对齐，教师入口为真实 teacher-cmd/1。">
 <style>
   *{box-sizing:border-box}
   html{-webkit-text-size-adjust:100%}
@@ -17,7 +17,8 @@
   .nav nav a{color:#cfe0ee;text-decoration:none;font-size:15px;white-space:nowrap}
   .nav nav a:hover{color:#fff}
   .wrap{max-width:1080px;margin:0 auto;padding:0 16px}
-  .hero{padding:48px 0 32px}
+  .notice{background:#fff3cd;border:1px solid #e6c87a;color:#5c4a12;border-radius:8px;padding:10px 14px;margin:16px 0 0;font-size:14px}
+  .hero{padding:32px 0 24px}
   .hero h1{font-size:32px;line-height:1.3;margin:0 0 12px}
   .hero p{font-size:17px;color:#44586a;margin:0 0 20px;max-width:720px}
   .btn{display:inline-block;padding:11px 22px;border-radius:8px;background:#0b6b52;color:#fff;text-decoration:none;font-weight:600;font-size:16px}
@@ -25,7 +26,14 @@
   .btn-ghost{display:inline-block;padding:11px 22px;border-radius:8px;border:1px solid #b9c9d6;color:#1c2b3a;text-decoration:none;font-weight:600;font-size:16px;background:#fff;margin-left:10px}
   section{padding:28px 0}
   h2{font-size:24px;line-height:1.4;margin:0 0 8px}
+  h3{font-size:19px;line-height:1.4;margin:0 0 8px}
   .sub{color:#55687a;margin:0 0 20px;max-width:760px}
+  .searchbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 16px}
+  .searchbar input[type="search"]{flex:1;min-width:220px;padding:11px 14px;font-size:16px;border:1px solid #b9c9d6;border-radius:8px;background:#fff;color:#1c2b3a}
+  .filters{display:flex;flex-wrap:wrap;gap:8px}
+  .filters button{padding:8px 14px;font-size:15px;border:1px solid #b9c9d6;border-radius:999px;background:#fff;color:#1c2b3a;cursor:pointer}
+  .filters button[aria-pressed="true"]{background:#0f2a44;color:#fff;border-color:#0f2a44}
+  .count{color:#55687a;font-size:14px;margin:0 0 16px}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
   .card{background:#fff;border:1px solid #dfe7ee;border-radius:12px;padding:20px;display:flex;flex-direction:column}
   .tag{display:inline-block;align-self:flex-start;font-size:12px;font-weight:600;color:#0b6b52;background:#e3f2ec;border-radius:999px;padding:3px 10px;margin-bottom:10px}
@@ -36,10 +44,13 @@
   .panel{background:#fff;border:1px solid #dfe7ee;border-radius:12px;padding:20px 22px}
   .panel ul{margin:8px 0 0;padding-left:20px}
   .panel li{margin:6px 0}
+  .placeholder{color:#55687a}
+  .placeholder .tag{color:#5c4a12;background:#fff3cd}
   .links{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}
+  .empty{display:none;background:#fff;border:1px solid #dfe7ee;border-radius:12px;padding:20px 22px;color:#55687a}
   footer{border-top:1px solid #dfe7ee;background:#fff;color:#55687a;font-size:14px;padding:24px 0 32px;margin-top:16px}
   @media (max-width:480px){
-    .hero{padding:32px 0 24px}
+    .hero{padding:24px 0 20px}
     .hero h1{font-size:26px}
     .hero p{font-size:16px}
     h2{font-size:21px}
@@ -57,66 +68,145 @@
     <a class="brand" href="./">万物有解</a>
     <nav>
       <a href="#teaching">教学软件</a>
-      <a href="#ai">实用 AI</a>
-      <a href="#about">关于本站</a>
+      <a href="#rotating">动设备</a>
+      <a href="#static">静设备</a>
+      <a href="#valve-instr">阀门仪表</a>
+      <a href="#process-anim">工艺动画</a>
+      <a href="#lab">实验室</a>
+      <a href="#paths">学习路径</a>
+      <a href="#refs">参考资料</a>
+      <a href="#teacher">教师入口</a>
     </nav>
   </div>
 </header>
 
 <main class="wrap">
+  <p class="notice">私有预览 SITE-01 V0.2 最终收尾版 · 不公开、不部署，仅供联调。七个教学入口已按 MAP-01 候选对齐（压缩机 1.1、反应器 1.2、泵管网 1.1、密封 1.1、止回阀 1.2、浮头 1.2、空冷及 U 形管 1.1）；教师入口改为真实 teacher-cmd/1，原 o3d.* 模拟已移除；工艺动画仍未上线，GASZ 保持阻断。原 V0.2 包原样保留。</p>
+
   <div class="hero">
     <h1>万物有解</h1>
     <p>炼油石化设备交互教学软件合集：点开就能学、能动手调参数、能看动态演示。另分享日常工作中真正用得上的 AI 工具与用法。</p>
     <a class="btn" href="#teaching">开始学习</a>
-    <a class="btn-ghost" href="https://github.com/shen19921011-lab" target="_blank" rel="noopener">GitHub</a>
   </div>
 
   <section id="teaching">
     <h2>交互教学软件</h2>
     <p class="sub">以下软件均为单机离线可用的交互教学模型，点开即用，手机和电脑都能打开。内容为通用教学原理演示，不作为现场操作或安全决策依据。</p>
+    <div class="searchbar" role="search">
+      <input type="search" id="q" placeholder="搜索：如 压缩机、泵、密封、压降、换热器…" aria-label="搜索教学软件">
+      <div class="filters" role="group" aria-label="按设备分类筛选">
+        <button type="button" data-filter="all" aria-pressed="true">全部</button>
+        <button type="button" data-filter="rotating" aria-pressed="false">动设备</button>
+        <button type="button" data-filter="static" aria-pressed="false">静设备</button>
+        <button type="button" data-filter="valve" aria-pressed="false">阀门仪表</button>
+      </div>
+    </div>
+    <p class="count" id="count" aria-live="polite">共 7 个教学软件</p>
+    <div class="empty" id="empty">没有匹配的教学软件，请换个关键词或选择“全部”。</div>
+
+    <h3 id="rotating">动设备</h3>
     <div class="grid">
-      <article class="card">
-        <span class="tag">压缩机 · V1.1</span>
+      <article class="card" data-category="rotating" data-keywords="往复式压缩机 压缩机 压比 余隙 容积效率 排气量 P-V">
+        <span class="tag">动设备 · 压缩机 · V1.1</span>
         <h3>往复式压缩机</h3>
         <p>四个工作过程二维演示，同步 P–V 图，可调压比、余隙比与转速，算容积效率与排气量。</p>
         <a class="open" href="./compressor/">打开学习 →</a>
       </article>
-      <article class="card">
-        <span class="tag">反应器 · V1.0</span>
-        <h3>加氢反应器</h3>
-        <p>双床层固定床反应器剖面：分布器、分级装填、急冷再分配、床层压降与 7 个异常工况。</p>
-        <a class="open" href="./reactor/">打开学习 →</a>
-      </article>
-      <article class="card">
-        <span class="tag">泵与管网 · V1.0</span>
+      <article class="card" data-category="rotating" data-keywords="离心泵 泵 管网 性能曲线 运行点 节流 变频 串联 并联 最小流量">
+        <span class="tag">动设备 · 泵与管网 · V1.1</span>
         <h3>离心泵性能与管网系统</h3>
         <p>泵性能曲线与管网特性联动求解运行点，节流、变频、串联、并联与最小流量再循环。</p>
         <a class="open" href="./pump/">打开学习 →</a>
       </article>
-      <article class="card">
-        <span class="tag">密封 · 三维 V1.0</span>
+      <article class="card" data-category="rotating" data-keywords="机械密封 干气密封 密封 三维 泵 压缩机">
+        <span class="tag">动设备 · 密封 · 三维 V1.1</span>
         <h3>机械密封与干气密封</h3>
         <p>真实三维模型：可旋转、剖切、拆解，机械密封与干气密封两种结构对照学习。</p>
         <a class="open" href="./seal/">打开学习 →</a>
       </article>
-      <article class="card">
-        <span class="tag">阀门 · V1.0</span>
-        <h3>止回阀</h3>
-        <p>止回阀结构与工作原理交互教学，阀瓣动作、流向与防倒流一目了然。</p>
-        <a class="open" href="./valve/">打开学习 →</a>
+    </div>
+
+    <h3 id="static" style="margin-top:28px">静设备</h3>
+    <div class="grid">
+      <article class="card" data-category="static" data-keywords="加氢反应器 反应器 固定床 床层 压降 分布器 急冷 异常工况">
+        <span class="tag">静设备 · 反应器 · V1.2</span>
+        <h3>加氢反应器</h3>
+        <p>双床层固定床反应器剖面：分布器、分级装填、急冷再分配、床层压降与 7 个异常工况。</p>
+        <a class="open" href="./reactor/">打开学习 →</a>
       </article>
-      <article class="card">
-        <span class="tag">换热器 · V1.2</span>
+      <article class="card" data-category="static" data-keywords="浮头式换热器 换热器 管壳 管程 壳程 折流板 浮头 传热">
+        <span class="tag">静设备 · 换热器 · V1.2</span>
         <h3>浮头式换热器</h3>
         <p>纵剖面与三维模型对照：管程壳程流动、折流板、浮头结构与传热过程。</p>
         <a class="open" href="./heatexchanger/">打开学习 →</a>
       </article>
-      <article class="card">
-        <span class="tag">换热器 · 三维 V1.0</span>
+      <article class="card" data-category="static" data-keywords="空冷器 U形管换热器 换热器 三维 TEMA">
+        <span class="tag">静设备 · 换热器 · 三维 V1.1</span>
         <h3>空冷器与 U 形管换热器</h3>
         <p>两个三维模型：空冷器与 U 形管换热器（TEMA AEU），结构拆解与传热对照。</p>
         <a class="open" href="./aircooler/">打开学习 →</a>
       </article>
+    </div>
+
+    <h3 id="valve-instr" style="margin-top:28px">阀门仪表</h3>
+    <div class="grid">
+      <article class="card" data-category="valve" data-keywords="止回阀 阀门 阀瓣 倒流 止回">
+        <span class="tag">阀门仪表 · 阀门 · V1.2</span>
+        <h3>止回阀</h3>
+        <p>止回阀结构与工作原理交互教学，阀瓣动作、流向与防倒流一目了然。</p>
+        <a class="open" href="./valve/">打开学习 →</a>
+      </article>
+    </div>
+  </section>
+
+  <section id="process-anim">
+    <h2>工艺动画</h2>
+    <div class="panel placeholder">
+      <span class="tag">占位 · 未上线</span>
+      <p style="margin:8px 0 0">预留栏目，暂无内容，本预览不接入、不上线任何工艺动画。MAP-01 七入口候选已对齐进上方七个入口（见对齐表）；另三件已验工艺动画样本（仅列名，未接入）：液位 ANI-LEVEL-01 V1.1.2、压力 ANI-PRES-01 V1.1、阀门 ANI-VALVE-01 V1.1（均为 07 有条件冻结基线）；GASZ-01 保持阻断，不接入。是否接入、接入哪几件，待独立验收后另行决定；不加全部 30 项。</p>
+    </div>
+  </section>
+
+  <section id="lab">
+    <h2>实验室</h2>
+    <div class="panel placeholder">
+      <span class="tag">占位 · 未上线</span>
+      <p style="margin:8px 0 0">预留栏目，暂无内容。用途与准入待联调确认后另行决定。</p>
+    </div>
+  </section>
+
+  <section id="paths">
+    <h2>学习路径</h2>
+    <div class="panel">
+      <span class="tag">已上线 · 离心泵路线</span>
+      <p style="margin:8px 0 12px">离心泵学习路径（仅用站内已验入口，其余路线待联调确认后另行制作）：</p>
+      <ol style="margin:0;padding-left:20px">
+        <li>结构与工作原理——<a href="./pump/">离心泵性能与管网系统 V1.1</a></li>
+        <li>性能曲线与管网特性——<a href="./pump/">离心泵性能与管网系统 V1.1</a></li>
+        <li>运行点求解：节流 / 变频 / 串联 / 并联——<a href="./pump/">离心泵性能与管网系统 V1.1</a></li>
+        <li>最小流量再循环——<a href="./pump/">离心泵性能与管网系统 V1.1</a></li>
+        <li>汽蚀与 NPSH——<span class="tag">待接入</span>（泵管网模块未实现 NPSH，不能作为汽蚀演示）</li>
+        <li>密封：机械密封与干气密封三维对照——<a href="./seal/">机械密封与干气密封 V1.1</a></li>
+        <li>计算与异常工况——<a href="./pump/">离心泵性能与管网系统 V1.1</a></li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="refs">
+    <h2>参考资料</h2>
+    <div class="panel placeholder">
+      <span class="tag">占位 · 未上线</span>
+      <p style="margin:8px 0 0">预留栏目，暂无内容。定位为来源索引（只链接原始出处，不转载受版权保护或付费内容），正式内容待联调确认后另行制作。</p>
+    </div>
+  </section>
+
+  <section id="teacher">
+    <h2>教师入口</h2>
+    <div class="panel">
+      <span class="tag">联调中 · 真实 teacher-cmd/1</span>
+      <p style="margin:8px 0 12px">独立 O-3D 单泵教师入口（与 /pump/ 管网入口分离，不混用）：真实 O-3D V1.0 基线 + teacher-cmd/1 协议，同源 iframe 联调。无 speed 控制（协议明确不可用）；转子 rotate 仅为定性播放/暂停，不是转速控制。原 V0.2 的 o3d.* 模拟已移除。</p>
+      <p style="margin:0 0 12px"><a class="open" href="./teacher-o3d/" style="display:inline-block;text-align:center;padding:10px 16px;border-radius:8px;background:#0f2a44;color:#fff;text-decoration:none;font-weight:600">打开 O-3D 单泵教师入口 →</a></p>
+      <p style="margin:0;color:#55687a;font-size:14px">协议：TEACHER-01 V0.1 teacher-cmd/1（PROTOCOL.md、capabilities.json 见教师入口页）。未提供登录、密钥或任何接口，无外部请求，不接真实 API。</p>
     </div>
   </section>
 
@@ -129,23 +219,55 @@
         <li>AI 协作与自动化：多工具分工、邮件与云盘协同、重复工作自动化。</li>
         <li>自媒体实测：AI 工具测试过程、截图与结果，讲清楚优点和坑。</li>
       </ul>
-      <div class="links">
-        <a href="https://x.com/roy20261020" target="_blank" rel="noopener">X（推特）→</a>
-        <a href="https://github.com/shen19921011-lab" target="_blank" rel="noopener">GitHub →</a>
-      </div>
+      <p style="margin:12px 0 0;color:#55687a;font-size:14px">个人社交链接已按隐私核查移除，暂不公开联系方式；微信二维码暂不放。</p>
     </div>
   </section>
 
   <section id="about">
     <h2>关于本站</h2>
     <div class="panel">
-      <p style="margin:0">本站由个人搭建与维护，内容为公开的通用教学演示与 AI 使用分享，不含企业内部资料。教学软件中的模型参数为教学设定，学习时请以正式教材、标准与现场规程为准。</p>
+      <p style="margin:0">本站由个人搭建与维护，内容为公开的通用教学演示与 AI 使用分享，不含企业内部资料。教学软件中的模型参数为教学设定，学习时请以正式教材、标准与现场规程为准。本页为 SITE-01 V0.2 最终收尾版私有预览，不公开。原 V0.2 包与纠正版包原样保留，本包只沿原单做末次收尾。</p>
     </div>
   </section>
 </main>
 
 <footer>
-  <div class="wrap">万物有解 · 交互教学与实用 AI · 本站内容持续更新中</div>
+  <div class="wrap">万物有解 · 交互教学与实用 AI · 私有预览 SITE-01 V0.2 最终收尾版 · 本站内容持续更新中</div>
 </footer>
+<script>
+(function(){
+  var input=document.getElementById('q');
+  var count=document.getElementById('count');
+  var empty=document.getElementById('empty');
+  var cards=Array.prototype.slice.call(document.querySelectorAll('.card[data-category]'));
+  var buttons=Array.prototype.slice.call(document.querySelectorAll('.filters button'));
+  var active='all';
+  function apply(){
+    var q=(input.value||'').trim().toLowerCase();
+    var shown=0;
+    cards.forEach(function(card){
+      var okCat=(active==='all'||card.getAttribute('data-category')===active);
+      var hay=(card.textContent+' '+(card.getAttribute('data-keywords')||'')).toLowerCase();
+      var okQ=(q===''||hay.indexOf(q)!==-1);
+      var show=okCat&&okQ;
+      card.style.display=show?'':'none';
+      if(show)shown++;
+    });
+    count.textContent=q||active!=='all'
+      ? ('找到 '+shown+' 个教学软件（共 7 个）')
+      : '共 7 个教学软件';
+    empty.style.display=shown===0?'block':'none';
+  }
+  buttons.forEach(function(btn){
+    btn.addEventListener('click',function(){
+      active=btn.getAttribute('data-filter');
+      buttons.forEach(function(b){b.setAttribute('aria-pressed',b===btn?'true':'false');});
+      apply();
+    });
+  });
+  input.addEventListener('input',apply);
+  apply();
+})();
+</script>
 </body>
 </html>
