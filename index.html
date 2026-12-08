@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>万物有解 — 炼化设备交互教学与实用 AI（私有预览 SITE-01 V0.2 最终收尾版）</title>
-<meta name="description" content="万物有解私有预览 SITE-01 V0.2 最终收尾版：炼油石化设备交互教学软件合集，七入口已按 MAP-01 候选对齐，教师入口为真实 teacher-cmd/1。">
+<title>万物有解 — 炼化设备交互教学与实用 AI（SITE-01 V0.4 分范围发布版）</title>
+<meta name="description" content="万物有解 SITE-01 V0.4 分范围发布版：炼油石化设备交互教学软件合集，七入口已按 MAP-01 候选对齐，教师入口为真实 teacher-cmd/1，新增离心泵学习路径三页；汽蚀/NPSH 暂未接入。">
 <style>
   *{box-sizing:border-box}
   html{-webkit-text-size-adjust:100%}
@@ -81,7 +81,7 @@
 </header>
 
 <main class="wrap">
-  <p class="notice">私有预览 SITE-01 V0.2 最终收尾版 · 不公开、不部署，仅供联调。七个教学入口已按 MAP-01 候选对齐（压缩机 1.1、反应器 1.2、泵管网 1.1、密封 1.1、止回阀 1.2、浮头 1.2、空冷及 U 形管 1.1）；教师入口改为真实 teacher-cmd/1，原 o3d.* 模拟已移除；工艺动画仍未上线，GASZ 保持阻断。原 V0.2 包原样保留。</p>
+  <p class="notice">SITE-01 V0.4 分范围发布版：汽蚀/NPSH 与同源诊断暂未接入。<br>首批离心泵学习路径。基于已发布 V0.2，新增离心泵学习路径三页：流体基础 V1.1.1、多级泵 V1.0、PID V1.0 选修；教师入口为真实 teacher-cmd/1；GASZ 保持阻断。</p>
 
   <div class="hero">
     <h1>万物有解</h1>
@@ -163,7 +163,7 @@
     <h2>工艺动画</h2>
     <div class="panel placeholder">
       <span class="tag">占位 · 未上线</span>
-      <p style="margin:8px 0 0">预留栏目，暂无内容，本预览不接入、不上线任何工艺动画。MAP-01 七入口候选已对齐进上方七个入口（见对齐表）；另三件已验工艺动画样本（仅列名，未接入）：液位 ANI-LEVEL-01 V1.1.2、压力 ANI-PRES-01 V1.1、阀门 ANI-VALVE-01 V1.1（均为 07 有条件冻结基线）；GASZ-01 保持阻断，不接入。是否接入、接入哪几件，待独立验收后另行决定；不加全部 30 项。</p>
+      <p style="margin:8px 0 0">预留栏目，暂无内容，本站暂不接入任何工艺动画。MAP-01 七入口候选已对齐进上方七个入口（见对齐表）；另三件已验工艺动画样本（仅列名，未接入）：液位 ANI-LEVEL-01 V1.1.2、压力 ANI-PRES-01 V1.1、阀门 ANI-VALVE-01 V1.1（均为 07 有条件冻结基线）；GASZ-01 保持阻断，不接入。是否接入、接入哪几件，待独立验收后另行决定；不加全部 30 项。</p>
     </div>
   </section>
 
@@ -179,15 +179,14 @@
     <h2>学习路径</h2>
     <div class="panel">
       <span class="tag">已上线 · 离心泵路线</span>
-      <p style="margin:8px 0 12px">离心泵学习路径（仅用站内已验入口，其余路线待联调确认后另行制作）：</p>
+      <p style="margin:8px 0 12px">离心泵学习路径（首批）——<a href="./learn/pumps/">路径总览 →</a></p>
       <ol style="margin:0;padding-left:20px">
-        <li>结构与工作原理——<a href="./pump/">离心泵性能与管网系统 V1.1</a></li>
-        <li>性能曲线与管网特性——<a href="./pump/">离心泵性能与管网系统 V1.1</a></li>
-        <li>运行点求解：节流 / 变频 / 串联 / 并联——<a href="./pump/">离心泵性能与管网系统 V1.1</a></li>
-        <li>最小流量再循环——<a href="./pump/">离心泵性能与管网系统 V1.1</a></li>
-        <li>汽蚀与 NPSH——<span class="tag">待接入</span>（泵管网模块未实现 NPSH，不能作为汽蚀演示）</li>
+        <li>流体基础：连续性与能量线——<a href="./learn/pumps/flow/">流体基础 V1.1.1</a>（稳态、不可压、单相、无泵/无涡轮）</li>
+        <li>结构与工作原理、性能曲线与管网特性、运行点求解、最小流量再循环、计算与异常工况——<a href="./pump/">离心泵性能与管网系统 V1.1</a></li>
+        <li>多级泵：扬程逐级叠加——<a href="./learn/pumps/multistage/">多级泵 V1.0</a>（级间导流，见页内术语注）</li>
+        <li>汽蚀与 NPSH——<span class="tag">暂未接入</span>（泵管网模块未实现 NPSH，不能作为汽蚀演示；汽蚀/NPSH 补页暂未接入本候选）</li>
         <li>密封：机械密封与干气密封三维对照——<a href="./seal/">机械密封与干气密封 V1.1</a></li>
-        <li>计算与异常工况——<a href="./pump/">离心泵性能与管网系统 V1.1</a></li>
+        <li>PID 控制（选修）——<a href="./learn/pumps/pid/">PID 控制交互实验室 V1.0</a>（虚构对象，不连泵网或三维）</li>
       </ol>
     </div>
   </section>
@@ -203,10 +202,10 @@
   <section id="teacher">
     <h2>教师入口</h2>
     <div class="panel">
-      <span class="tag">联调中 · 真实 teacher-cmd/1</span>
+      <span class="tag">真实 teacher-cmd/1</span>
       <p style="margin:8px 0 12px">独立 O-3D 单泵教师入口（与 /pump/ 管网入口分离，不混用）：真实 O-3D V1.0 基线 + teacher-cmd/1 协议，同源 iframe 联调。无 speed 控制（协议明确不可用）；转子 rotate 仅为定性播放/暂停，不是转速控制。原 V0.2 的 o3d.* 模拟已移除。</p>
-      <p style="margin:0 0 12px"><a class="open" href="./teacher-o3d/" style="display:inline-block;text-align:center;padding:10px 16px;border-radius:8px;background:#0f2a44;color:#fff;text-decoration:none;font-weight:600">打开 O-3D 单泵教师入口 →</a></p>
-      <p style="margin:0;color:#55687a;font-size:14px">协议：TEACHER-01 V0.1 teacher-cmd/1（PROTOCOL.md、capabilities.json 见教师入口页）。未提供登录、密钥或任何接口，无外部请求，不接真实 API。</p>
+      <p style="margin:0 0 12px"><a class="open" href="./teacher-o3d/" style="display:inline-block;text-align:center;padding:10px 16px;border-radius:8px;background:#0f2a44;color:#fff;text-decoration:none;font-weight:600">打开 O-3D 单泵技术联调入口 →</a></p>
+      <p><a href="./learn/pumps/teacher/">V0.4 学习者文字入口 →</a></p><p style="margin:0;color:#55687a;font-size:14px">协议：TEACHER-01 V0.1 teacher-cmd/1（PROTOCOL.md、capabilities.json 见教师入口页）。未提供登录、密钥或任何接口，无外部请求，不接真实 API。</p>
     </div>
   </section>
 
@@ -226,13 +225,13 @@
   <section id="about">
     <h2>关于本站</h2>
     <div class="panel">
-      <p style="margin:0">本站由个人搭建与维护，内容为公开的通用教学演示与 AI 使用分享，不含企业内部资料。教学软件中的模型参数为教学设定，学习时请以正式教材、标准与现场规程为准。本页为 SITE-01 V0.2 最终收尾版私有预览，不公开。原 V0.2 包与纠正版包原样保留，本包只沿原单做末次收尾。</p>
+      <p style="margin:0">本站由个人搭建与维护，内容为公开的通用教学演示与 AI 使用分享，不含企业内部资料。教学软件中的模型参数为教学设定，学习时请以正式教材、标准与现场规程为准。本页为 SITE-01 V0.4 分范围发布版。基于已发布 V0.2；新增首批离心泵学习路径，汽蚀/NPSH 与同源诊断暂未接入。</p>
     </div>
   </section>
 </main>
 
 <footer>
-  <div class="wrap">万物有解 · 交互教学与实用 AI · 私有预览 SITE-01 V0.2 最终收尾版 · 本站内容持续更新中</div>
+  <div class="wrap">万物有解 · 交互教学与实用 AI · SITE-01 V0.4 分范围发布版 · 本站内容持续更新中</div>
 </footer>
 <script>
 (function(){
