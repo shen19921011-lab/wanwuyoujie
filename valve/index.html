@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>止回阀结构与工作原理交互教学软件 V1.0</title>
+<title>止回阀结构与工作原理交互教学软件 V1.2</title>
 <style>
 /* ===== 基础样式 ===== */
 *{box-sizing:border-box}
@@ -98,7 +98,7 @@ footer{color:#5a6d7d;font-size:13px;text-align:center;padding:8px}
 </head>
 <body>
 <header>
-  <h1>止回阀结构与工作原理交互教学软件 V1.0</h1>
+  <h1>止回阀结构与工作原理交互教学软件 V1.2</h1>
   <p>适用对象：炼油化工一线操作人员（柴油加氢等装置）｜二维 SVG 剖面动画｜单个文件、可离线运行、零外部依赖、零外部请求</p>
   <div>
     <span class="badge">示意模型，非实测特性曲线</span>
@@ -110,6 +110,7 @@ footer{color:#5a6d7d;font-size:13px;text-align:center;padding:8px}
 <!-- ============ 控件 ============ -->
 <section aria-label="操作区">
   <h2>操作区</h2>
+  <p class="note warn"><strong>安全边界：</strong>普通自动止回阀限制倒流，但不是可靠的检修隔离，也不能作为唯一隔离屏障；关闭不保证零泄漏。本页只作理想化教学，不求解实际瞬态。</p>
   <div class="controls">
     <div class="ctl-group" role="group" aria-label="阀型选择">
       <span class="lab">阀型</span>
@@ -123,13 +124,13 @@ footer{color:#5a6d7d;font-size:13px;text-align:center;padding:8px}
       <button type="button" id="btnRev">← 反向</button>
     </div>
     <div class="ctl-group" role="group" aria-label="流量调节">
-      <span class="lab">流量 Q</span>
-      <input type="range" id="qSlider" min="0" max="100" step="0.5" value="60" aria-label="流量，单位立方米每小时">
+      <span class="lab">场景参考流量 Q</span>
+      <input type="range" id="qSlider" min="0" max="100" step="0.5" value="60" aria-label="场景参考流量，单位立方米每小时">
       <span class="qval"><span id="qText">60.0</span> m³/h</span>
     </div>
     <div class="ctl-group" role="group" aria-label="动画控制">
       <button type="button" id="btnPlay" class="primary">暂停</button>
-      <button type="button" id="btnStep">单步 ▶</button>
+      <button type="button" id="btnStep">示意单步 ▶</button>
       <button type="button" id="btnReset">重置</button>
       <label class="lab" for="speedSel">速度</label>
       <select id="speedSel">
@@ -140,7 +141,10 @@ footer{color:#5a6d7d;font-size:13px;text-align:center;padding:8px}
       </select>
     </div>
   </div>
-  <p class="legend">操作提示：先选阀型与流向，再拖动流量滑杆；点击剖面图中的部件（阀瓣、阀座、阀体、阀盖等）或下方部件按钮，可查看该部件的说明。暂停后点“单步”可逐帧观察阀瓣关闭瞬间。</p>
+  <p class="legend">蓝色符号仅表示直管侧的示意来流；红色符号仅表示施加在下游侧的反压想定，不代表实际倒流量。符号不进入阀内，不反映阀内流线或实测速度。</p>
+  <p class="legend">操作提示：先选阀型与场景，再调参考流量；点击剖面图中的部件（阀瓣、阀座、阀体、阀盖等）或下方部件按钮，可查看该部件的说明。阀位随场景即时切换；“示意单步”只移动直管内符号，不播放阀瓣关闭过程，不作瞬态求解。</p>
+
+  <p class="legend">剖面仅用于识别部件及相对动作：静态蓝色压力箭头只标示阀前 p₁、阀后 p₂ 的位置，不代表真实压差的大小、方向或变化。二维流道不按真实几何或比例绘制，也不是流场、流线或速度分布。</p>
 
   <!-- 旋启式 SVG -->
   <div class="svg-wrap" id="wrapSwing">
@@ -152,7 +156,7 @@ footer{color:#5a6d7d;font-size:13px;text-align:center;padding:8px}
       <rect x="0" y="150" width="640" height="80" fill="#dbeafe"/>
       <rect x="0" y="150" width="640" height="6" fill="#93c5fd"/>
       <rect x="0" y="224" width="640" height="6" fill="#93c5fd"/>
-      <text x="30" y="140" class="part-label">← 来流方向（正向：左 → 右）</text>
+      <text x="30" y="140" class="part-label">来流（正向：左 → 右）</text>
       <text x="470" y="140" class="part-label">去下游 →</text>
       <!-- 阀体 -->
       <g class="part" data-part="swing-body" tabindex="0">
@@ -168,7 +172,8 @@ footer{color:#5a6d7d;font-size:13px;text-align:center;padding:8px}
       </g>
       <!-- 阀座 -->
       <g class="part" data-part="swing-seat" tabindex="0">
-        <rect x="318" y="150" width="10" height="80" fill="#f59e0b" stroke="#92400e" stroke-width="2"/>
+        <rect x="318" y="150" width="10" height="21" fill="#f59e0b" stroke="#92400e" stroke-width="2"/>
+         <rect x="318" y="221" width="10" height="9" fill="#f59e0b" stroke="#92400e" stroke-width="2"/>
         <text x="336" y="262" class="part-label">阀座</text>
       </g>
       <!-- 铰链 -->
@@ -214,7 +219,7 @@ footer{color:#5a6d7d;font-size:13px;text-align:center;padding:8px}
       <rect x="0" y="160" width="640" height="70" fill="#dbeafe"/>
       <rect x="0" y="160" width="640" height="6" fill="#93c5fd"/>
       <rect x="0" y="224" width="640" height="6" fill="#93c5fd"/>
-      <text x="30" y="150" class="part-label">← 来流方向（正向：左 → 右）</text>
+      <text x="30" y="150" class="part-label">来流（正向：左 → 右）</text>
       <text x="470" y="150" class="part-label">去下游 →</text>
       <g class="part" data-part="lift-body" tabindex="0">
         <path d="M220,160 L220,110 L420,110 L420,160 L420,230 L220,230 L220,160 Z" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>
@@ -262,26 +267,26 @@ footer{color:#5a6d7d;font-size:13px;text-align:center;padding:8px}
   <div id="partInfo">点击剖面图中的部件或上方部件按钮，查看该部件的作用。默认提示：阀瓣是止回阀的活动密封件，它的开、关决定了介质能不能通过。</div>
 
   <div class="values" aria-label="实时数值">
-    <div class="value-box"><div class="k">流量 Q</div><div class="v"><span id="vQ">60.0</span> <small>m³/h</small></div></div>
+    <div class="value-box"><div class="k">模型通过量 Q</div><div class="v"><span id="vQ">60.0</span> <small>m³/h</small></div></div>
     <div class="value-box"><div class="k" id="vOpenK">阀瓣开启角 θ</div><div class="v" id="vOpen">51.33°</div></div>
     <div class="value-box"><div class="k">阀门压降 Δp（示意值）</div><div class="v" id="vDp">18.000 kPa</div></div>
     <div class="value-box"><div class="k">状态</div><div class="v"><span class="status-pill status-part" id="vStatus">部分开启</span></div></div>
   </div>
   <p class="note" id="jitterNote" style="display:none;margin-top:12px">⚠ <strong>抖动区提示：</strong><span id="jitterText"></span></p>
-  <p class="note" style="margin-top:12px">开启压差（示意值）：旋启式 <strong>125 Pa（0.125 kPa）</strong>，升降式 <strong>512 Pa（0.512 kPa）</strong>。这是阀瓣开始开启所需的最小压差的示意值，按 Δp = k·Q<sub>crack</sub>² 计算；<strong>关闭时实时 Δp 显示为“—”</strong>（见模型说明第 1 条），不要把开启压差示意值当成关闭时的实测压降。</p>
+  <p class="note" style="margin-top:12px">开启压差（示意值）：旋启式 <strong>125 Pa（0.125 kPa）</strong>，升降式 <strong>512 Pa（0.512 kPa）</strong>。这是阀瓣开始开启所需的最小压差的示意值，按 Δp = k·Q<sub>crack</sub>² 计算；<strong>关闭时实时 Δp 显示为“—”（反向另标“理想关闭示意”）</strong>（见第 6 节），不要把开启压差示意值当成关闭时的实测压降。</p>
 </section>
 
 <!-- ============ 1 作用 ============ -->
 <section>
   <h2>1．止回阀是干什么的</h2>
-  <p>止回阀只允许介质<strong>单向流动</strong>、阻止倒流。它不是调节阀，也不是切断阀——正常工作时不需要人去操作它，靠介质自身的流动和压差自动开、关。</p>
+  <p>止回阀用于允许介质<strong>正向流动</strong>并限制倒流。它不是调节阀，也不是切断阀——正常工作时不需要人去操作它，靠介质自身的流动和压差自动开、关。</p>
   <ul>
-    <li><strong>保护泵与设备：</strong>泵停运后，出口管路里的介质会倒流、冲击叶轮甚至使泵反转，止回阀把它挡住。</li>
-    <li><strong>防止管路排空：</strong>停泵后阻止介质倒回上游，避免管路、设备排空，下次开泵不用重新灌泵、排气。</li>
-    <li><strong>防止水锤：</strong>倒流被及时截止，就减少了流体突然转向、撞击带来的压力波动（水锤的定性讲解见第 4 节；本软件不计算水锤压力数值）。</li>
-    <li><strong>隔离系统：</strong>多台泵并联、多路汇合时，防止一路的介质倒灌进另一路。</li>
+    <li><strong>保护泵与设备：</strong>泵停运后若发生倒流，可能冲击叶轮或使泵反转；止回阀有助于限制倒流，但不能保证没有倒流或反转。</li>
+    <li><strong>有助于减缓管路排空：</strong>能否保持充液取决于系统布置、泄漏和进气等条件；装有止回阀不代表下次开泵可省略灌泵或排气。</li>
+    <li><strong>可能限制倒流：</strong>有助于控制某些瞬态，但回座本身也可能产生压力波动。见第 4 节；本软件不求解水锤或阀门瞬态。</li>
+    <li><strong>限制支路倒流：</strong>不等于检修隔离。关闭不保证零泄漏，普通自动止回阀不能代替可靠的检修隔离，也不得作为唯一隔离屏障。</li>
   </ul>
-  <p>一句话记住：<strong>顺流开、逆流关；开靠流体推，关靠重力（或弹簧）加逆流推。</strong></p>
+  <p>一句话记住：<strong>正向压差足够时打开，正向推力减弱时可回座；重力、弹簧与反向压差的作用视结构和工况而定。</strong></p>
 </section>
 
 <!-- ============ 2 结构 ============ -->
@@ -298,10 +303,10 @@ footer{color:#5a6d7d;font-size:13px;text-align:center;padding:8px}
   <ul>
     <li><strong>阀瓣沿阀座轴线垂直升降。</strong>正向流动把阀瓣顶起来，介质从阀瓣与阀座之间的环形间隙流过；流量越大，升程越大。</li>
     <li><strong>关闭：</strong>流量减小、停止或反向时，阀瓣在自重（有些结构还有弹簧力）和反向流动的推动下落回阀座。</li>
-    <li><strong>主要部件：</strong>阀体、阀盖、阀瓣、阀座、导向套 / 阀瓣导杆、弹簧（如有）。导向套保证阀瓣升降不偏斜、不卡住。</li>
+    <li><strong>主要部件：</strong>阀体、阀盖、阀瓣、阀座、导向套 / 阀瓣导杆、弹簧（如有）。导向套用于限制阀瓣偏斜，不能保证不卡涩。</li>
     <li><strong>特点：</strong>密封相对可靠，但流道要拐弯，流阻相对大；对安装方向与介质清洁度更敏感（见对比表）。</li>
   </ul>
-  <p class="note">动手试一试：把流量从 0 慢慢拖到 100 m³/h，观察阀瓣是“摆起来”还是“顶起来”；再切到“反向”，看阀瓣是不是立刻回到关闭位置、倒流被截止。</p>
+  <p class="note">动手试一试：把流量从 0 慢慢拖到 100 m³/h，观察阀瓣是“摆起来”还是“顶起来”；再切到“反向”，看模型怎样切换到理想关闭画面；这不是实际回座时间或无泄漏的证明。</p>
 </section>
 
 <!-- ============ 3 开启压差 ============ -->
@@ -311,7 +316,7 @@ footer{color:#5a6d7d;font-size:13px;text-align:center;padding:8px}
   <ul>
     <li>本软件示意值：旋启式 125 Pa（0.125 kPa），升降式 512 Pa（0.512 kPa）。<strong>示意关系，非实测特性曲线。</strong></li>
     <li>达到全开需要的流量 / 压差：本示意模型中两种阀型都在 Q = 80 m³/h 时达到全开（旋启式 θ = 70.00°，升降式 h = 12.00 mm）。</li>
-    <li><strong>低流量抖动：</strong>流量刚超过开启点时（旋启式 Q ∈ (5, 12] m³/h，升降式 Q ∈ (8, 16] m³/h），阀瓣推力与重力接近平衡，阀瓣会在阀座附近反复开合、抖动，发出响声，长期这样运行会加速阀瓣与阀座密封面的磨损。实际运行中应避免让止回阀长期工作在抖动区——要么流量再大一点让它稳定开启，要么流量小到让它稳定关闭。</li>
+    <li><strong>低流量抖动：</strong>低开度下可能出现阀瓣不稳或拍击，反复拍击可能加剧磨损。模型中的抖动区间为虚构标签，不计算真实振荡，不是运行阈值或调流依据。</li>
     <li><strong>全开后 Δp 仍上升是合理的：</strong>全开后（Q &gt; 80 m³/h）θ / h 已封顶不再增大，但 Δp 仍按 Q² 上升——因为全开的阀门仍有固定的流道阻力，流量越大，克服这段固定阻力需要的压降就越大。不要误以为 Δp 也应该跟着封顶。</li>
   </ul>
 </section>
@@ -321,9 +326,9 @@ footer{color:#5a6d7d;font-size:13px;text-align:center;padding:8px}
   <h2>4．水锤（定性讲解，不做数值预测）</h2>
   <p>水锤是流体动量突然变化引起的压力波动。定性理解就够了：</p>
   <ul>
-    <li>介质在管里流动时带着动量；阀瓣快速关闭，相当于流动的介质突然撞上一堵墙，动量来不及平稳释放，就变成一股压力波，沿管道来回传播，表现为压力忽高忽低、管道振动、发出响声。</li>
-    <li>关闭越快、流速越高、管路越长，压力波动的趋势越明显；阀瓣在抖动区反复拍击阀座，也会激起类似的波动并损伤密封面。</li>
-    <li>工程上常通过缓闭、选型、控制流速、设置缓冲等办法减轻水锤，具体措施要按装置设计与规程来，不在本软件讨论范围。</li>
+    <li>流速突然改变可激起沿管线传播的压力波。止回阀回座引起的拍击常与回座前已建立的倒流速度有关；回座早到足以限制倒流时，未必产生更大冲击。</li>
+    <li>影响因素包括系统减速、倒流速度、阀瓣行程/惯性、弹簧或重力、阀位响应和管路波传播条件，不按单一关闭速度、管长或旋启/升降型名排序。</li>
+    <li>两种阀型的瞬态不能只靠本图判断；需依据特定结构与系统的动态数据。这里不计算压力波、回座时刻或倒流峰值。</li>
   </ul>
   <p class="note warn"><strong>边界声明：</strong>本软件只做水锤的定性讲解，<strong>不做未经验证的水锤压力数值预测</strong>，不提供任何具体阀门的水锤压力计算结果。</p>
 </section>
@@ -338,9 +343,9 @@ footer{color:#5a6d7d;font-size:13px;text-align:center;padding:8px}
       <tr><td><strong>动作方式</strong></td><td>阀瓣绕铰链摆动开启</td><td>阀瓣沿阀座轴线垂直升降</td></tr>
       <tr><td><strong>适用场合</strong></td><td>大口径、流量较大且相对稳定的管路；泵出口常用</td><td>小口径、要求密封较严、对倒流敏感的场合；常用于水平管路</td></tr>
       <tr><td><strong>流阻（定性）</strong></td><td>相对小，流道较顺直</td><td>相对大，流道需拐弯绕过阀瓣</td></tr>
-      <tr><td><strong>安装要求</strong></td><td>宜水平安装；阀盖朝上，保证阀瓣靠自重能回座</td><td>对安装方向与清洁度更敏感；必须按阀体箭头方向安装，介质中的杂质易卡在导向间隙或密封面</td></tr>
+      <tr><td><strong>安装要求</strong></td><td>本图为常见水平布置；允许方向与回座条件取决于具体结构</td><td>对安装方向与清洁度更敏感；必须按阀体箭头方向安装，介质中的杂质易卡在导向间隙或密封面</td></tr>
       <tr><td><strong>优点</strong></td><td>流阻小、结构简单、维修方便</td><td>密封较可靠、关闭行程短、动作较灵敏</td></tr>
-      <tr><td><strong>缺点 / 注意点</strong></td><td>低流量易抖动拍击；阀瓣回座冲击相对大；不适合脉动流</td><td>流阻大、易被杂质卡住；弹簧（如有）长期使用会疲劳</td></tr>
+      <tr><td><strong>缺点 / 注意点</strong></td><td>低开度或脉动条件下可能不稳；回座冲击取决于阀瓣响应及系统瞬态，不按阀型排序</td><td>导向间隙可能受杂质影响；弹簧（如有）可能疲劳；回座冲击同样需结合具体阀门及系统判断</td></tr>
     </tbody>
   </table>
   </div>
@@ -351,19 +356,19 @@ footer{color:#5a6d7d;font-size:13px;text-align:center;padding:8px}
 <section>
   <h2>6．示意模型说明（公式与动画共用同一套计算）</h2>
   <div class="formula">
-    <p><strong>可调参数：</strong>流量 Q（滑杆 0–100 m³/h，默认 60 m³/h）；流向（正向 / 停止 / 反向）；阀型（旋启式 / 升降式）。</p>
+    <p><strong>可调参数：</strong>场景参考流量 Q（滑杆 0–100 m³/h，默认 60 m³/h）；流向（正向 / 停止 / 反向）；阀型（旋启式 / 升降式）。</p>
     <p><strong>旋启式：</strong>Q<sub>crack</sub> = 5 m³/h，Q<sub>full</sub> = 80 m³/h，θ<sub>max</sub> = 70°。Q ≤ 5 时 θ = 0°；5 &lt; Q &lt; 80 时 θ = 70°·(Q − 5)/75；Q ≥ 80 时 θ = 70°。</p>
     <p><strong>升降式：</strong>Q<sub>crack</sub> = 8 m³/h，Q<sub>full</sub> = 80 m³/h，h<sub>max</sub> = 12 mm。Q ≤ 8 时 h = 0 mm；8 &lt; Q &lt; 80 时 h = 12·(Q − 8)/72 mm；Q ≥ 80 时 h = 12 mm。</p>
     <p><strong>阀门压降（示意值）：</strong>Δp = k·Q²；旋启式 k = 5×10⁻⁶ MPa/(m³/h)²，升降式 k = 8×10⁻⁶ MPa/(m³/h)²；结果以 kPa 显示（1 MPa = 1000 kPa）。开启压差示意值 = k·Q<sub>crack</sub>²（旋启式 0.125 kPa = 125 Pa，升降式 0.512 kPa = 512 Pa）。</p>
-    <p><strong>抖动区：</strong>旋启式 Q ∈ (5, 12] m³/h，升降式 Q ∈ (8, 16] m³/h。</p>
+    <p><strong>抖动区（仅虚构标签）：</strong>旋启式 Q ∈ (5, 12] m³/h，升降式 Q ∈ (8, 16] m³/h，不作现场调流依据。</p>
     <p><strong>状态优先级（按此顺序判定，先满足的为准）：</strong>反向截止 ＞ 关闭（Q = 0 或停止）＞ 关闭（Q ≤ Q<sub>crack</sub>）＞ 抖动区 ＞ 部分开启 ＞ 全开。抖动区落在部分开启区间之内，按此优先级判定——例如 Q = 10 m³/h（旋启式）判“抖动区”，不判“部分开启”；Q = Q<sub>full</sub> 判“全开”。</p>
   </div>
   <h3>关于关闭段 Δp 的定义（重要修正）</h3>
-  <p><strong>Δp = k·Q² 只在 Q &gt; Q<sub>crack</sub>（阀瓣已开启）时适用。</strong>关闭段（含 Q ≤ Q<sub>crack</sub> 与停止状态）实时 Δp 显示为“—”，反向状态显示为“—（已截止）”，不编造数值。原因是：</p>
+  <p><strong>Δp = k·Q² 只在 Q &gt; Q<sub>crack</sub>（阀瓣已开启）时适用。</strong>关闭段（含 Q ≤ Q<sub>crack</sub> 与停止状态）实时 Δp 显示为“—”，反向状态显示为“—（理想关闭示意）”，不编造数值。原因是：</p>
   <ul>
-    <li>本模型中的 Q 理解为<strong>阀前来流 / 需求流量</strong>（上游想送过来的流量），关闭时实际过阀流量为 0；阀瓣开度为 0、没有过阀流量时，用 k·Q² 算出一个非零 Δp 与“关闭阀门无过阀流量”矛盾，所以关闭段不显示数值。</li>
+    <li>滑杆 Q 是<strong>场景参考流量</strong>，不是测得的流量。正向且开启时，模型通过量等于参考值；正向未开启、停止或反向场景均显示理想通过量 0。关闭时不适用本示意流阻公式，实际静压差和泄漏量均不求解。</li>
     <li>开启压差示意值（125 Pa / 512 Pa）是阀瓣“刚要打开”那个临界点的压差概念值，单独列出，不等于关闭时的实时压降。</li>
-    <li>反向截止时同样不显示压降数值：阀门已关死、倒流为 0，阀前后的静压差取决于上下游系统，与本示意模型无关。</li>
+    <li>反向截止时同样不显示压降数值：模型按理想关闭显示通过量为零，不预测实际倒流、内漏或压差；阀前后的实际静压差取决于上下游系统。</li>
   </ul>
   <h3>显示精度</h3>
   <p>θ、h 保留 <strong>2 位小数</strong>（如 θ = 4.67°、h = 0.67 mm）；Δp 保留 <strong>3 位小数</strong>（kPa），Δp &lt; 1 kPa 时同时以 Pa 显示（如 500 Pa（0.500 kPa））。自检容差：θ ±0.01°、h ±0.01 mm、Δp ±0.001 kPa。</p>
@@ -384,7 +389,7 @@ footer{color:#5a6d7d;font-size:13px;text-align:center;padding:8px}
 <!-- ============ 8 自检 ============ -->
 <section>
   <h2>8．模型自检（页面打开自动运行）</h2>
-  <p class="legend">自检用页面显示与动画共用的同一套计算函数 <code>calc()</code> 对照锚点；容差 θ ±0.01°、h ±0.01 mm、Δp ±0.001 kPa；关闭段 Δp 对照为“—”，反向对照为“—（已截止）”。</p>
+  <p class="legend">自检用页面显示与动画共用的同一套计算函数 <code>calc()</code> 对照锚点；容差 θ ±0.01°、h ±0.01 mm、Δp ±0.001 kPa；关闭段 Δp 对照为“—”，反向对照为“—（理想关闭示意）”。</p>
   <div class="selfcheck-summary" id="selfcheckSummary">自检运行中…</div>
   <div class="table-wrap">
   <table id="selfcheckTable">
@@ -403,13 +408,13 @@ footer{color:#5a6d7d;font-size:13px;text-align:center;padding:8px}
     <li>API Spec 6D, <em>Specification for Valves</em>, 25th ed., American Petroleum Institute, Nov. 2021（含 Addenda 1–3，截至 2025 年 3 月）。注：第 25 版起书名已改为 <em>Specification for Valves</em>，原书名 <em>Specification for Pipeline and Piping Valves</em> 是第 24 版及以前的旧书名。</li>
     <li>ASME B16.34-2025, <em>Valves — Flanged, Threaded, and Welding End</em>, American Society of Mechanical Engineers, May 30, 2025。</li>
     <li>Crane Co., <em>Flow of Fluids Through Valves, Fittings, and Pipe</em>, Technical Paper No. 410, U.S. Version 2018, Crane Co., 2018. ISBN 978-0692045145。</li>
-    <li>陆培文主编，《实用阀门设计手册》（第 4 版），机械工业出版社，2020 年 10 月。ISBN 978-7-111-64772-0。</li>
+    <li>陆培文主编，《实用阀门设计手册》（第 3 版），机械工业出版社，2012 年 10 月。ISBN 9787111389996（与随包参考资料一致）。</li>
   </ol>
   <p class="legend">说明：上述三项 API / ASME 标准均为付费出版物，本软件未声称读过标准原文；其 ISBN 未查到可靠记录，此处不编造。本软件的教学模型为示意模型，不是对上述标准的引用或复述。</p>
 </section>
 
 </main>
-<footer>止回阀结构与工作原理交互教学软件 V1.0｜单文件离线版｜示意模型，非实测特性曲线</footer>
+<footer>止回阀结构与工作原理交互教学软件 V1.2｜单文件离线版｜示意模型，非实测特性曲线</footer>
 
 <script>
 "use strict";
@@ -418,7 +423,7 @@ var MODEL = {
   swing: { name: "旋启式", qcrack: 5,  qfull: 80, thetaMax: 70, hMax: 0,  k: 5e-6, jitterMax: 12 },
   lift:  { name: "升降式", qcrack: 8,  qfull: 80, thetaMax: 0,  hMax: 12, k: 8e-6, jitterMax: 16 }
 };
-/* 状态优先级：反向截止 > 关闭(Q=0/停止) > 关闭(Q<=Qcrack) > 抖动区 > 部分开启 > 全开
+/* 状态优先级（理想场景切换）：反向截止 > 关闭(Q=0/停止) > 关闭(Q<=Qcrack) > 抖动区 > 部分开启 > 全开
    Δp=k*Q^2 只在 Q>Qcrack（阀瓣已开启）时适用；关闭段与反向 Δp 为 null，显示为"—"。 */
 function calc(type, Q, dir) {
   var m = MODEL[type];
@@ -441,7 +446,7 @@ function calc(type, Q, dir) {
            crackPa: m.k * m.qcrack * m.qcrack * 1000000 }; /* k*Qcrack^2 MPa -> Pa */
 }
 function fmtDp(dpKPa, dir) {
-  if (dpKPa === null) return dir === "reverse" ? "—（已截止）" : "—";
+  if (dpKPa === null) return dir === "reverse" ? "—（理想关闭示意）" : "—";
   if (dpKPa < 1) return Math.round(dpKPa * 1000) + " Pa（" + dpKPa.toFixed(3) + " kPa）";
   return dpKPa.toFixed(3) + " kPa";
 }
@@ -451,7 +456,7 @@ var state = { type: "swing", dir: "forward", Q: 60, playing: true, speed: 1 };
 var particles = [];
 function initParticles() {
   particles = [];
-  for (var i = 0; i < 10; i++) particles.push({ x: 20 + i * 62, y: 0 });
+  for (var i = 0; i < 10; i++) particles.push({ x: (i < 5 ? 24 : 446) + (i % 5) * 41, side: i < 5 ? "left" : "right" });
 }
 initParticles();
 
@@ -516,7 +521,7 @@ function ensureParticles(svgId, groupId) {
 function render() {
   var r = calc(state.type, state.Q, state.dir);
   document.getElementById("qText").textContent = state.Q.toFixed(1);
-  document.getElementById("vQ").textContent = state.Q.toFixed(1);
+  document.getElementById("vQ").textContent = (state.dir === "forward" && r.theta + r.h > 0 ? state.Q : 0).toFixed(1);
   var openK = document.getElementById("vOpenK"), openV = document.getElementById("vOpen");
   if (state.type === "swing") { openK.textContent = "阀瓣开启角 θ"; openV.textContent = r.theta.toFixed(2) + "°"; }
   else { openK.textContent = "阀瓣升程 h"; openV.textContent = r.h.toFixed(2) + " mm"; }
@@ -526,18 +531,18 @@ function render() {
   var jn = document.getElementById("jitterNote");
   if (r.status === "抖动区") {
     jn.style.display = "block";
-    document.getElementById("jitterText").textContent = "当前流量 " + state.Q.toFixed(1) + " m³/h 落在抖动区（" + MODEL[state.type].name + " Q ∈ (" + MODEL[state.type].qcrack + ", " + MODEL[state.type].jitterMax + "] m³/h），阀瓣推力与重力接近平衡，会在阀座附近反复开合、抖动，长期运行易磨损密封面，应避免长期停留在此区间。";
+    document.getElementById("jitterText").textContent = "当前流量 " + state.Q.toFixed(1) + " m³/h 落在抖动区（" + MODEL[state.type].name + " Q ∈ (" + MODEL[state.type].qcrack + ", " + MODEL[state.type].jitterMax + "] m³/h），低开度下可能出现阀瓣不稳或拍击，这里的范围仅为虚构示意，不计算真实振荡或给出运行阈值。";
   } else jn.style.display = "none";
   /* 阀瓣位置 */
   if (state.type === "swing") {
-    document.getElementById("swingDisc").setAttribute("transform", "rotate(" + r.theta.toFixed(2) + " 320 128)");
+    document.getElementById("swingDisc").setAttribute("transform", "rotate(" + (-r.theta).toFixed(2) + " 320 128)");
     /* 引线标注：文字固定，引线端点跟随阀瓣。摇杆取距铰链 20 px 的点，阀瓣取阀瓣中心（距铰链 69 px）。 */
     var th = r.theta * Math.PI / 180, sinT = Math.sin(th), cosT = Math.cos(th);
     var rl = document.getElementById("swingLeaderRocker");
-    rl.setAttribute("x2", (320 - 20 * sinT).toFixed(1));
+    rl.setAttribute("x2", (320 + 20 * sinT).toFixed(1));
     rl.setAttribute("y2", (128 + 20 * cosT).toFixed(1));
     var dl = document.getElementById("swingLeaderDisc");
-    dl.setAttribute("x2", (320 - 69 * sinT).toFixed(1));
+    dl.setAttribute("x2", (320 + 69 * sinT).toFixed(1));
     dl.setAttribute("y2", (128 + 69 * cosT).toFixed(1));
     document.getElementById("wrapSwing").style.display = "block";
     document.getElementById("wrapLift").style.display = "none";
@@ -559,53 +564,46 @@ function render() {
   drawParticles(r);
 }
 function drawParticles(r) {
-  var groups = { swing: document.getElementById("swingParticles"), lift: document.getElementById("liftParticles") };
-  var g = groups[state.type];
-  if (!g) return;
+  var g = document.getElementById(state.type === "swing" ? "swingParticles" : "liftParticles");
   var y = state.type === "swing" ? 190 : 195;
-  var discX = 320;
   for (var i = 0; i < particles.length; i++) {
-    var c = g.childNodes[i];
+    var c = g.childNodes[i], p = particles[i];
     if (!c) continue;
-    var p = particles[i];
-    var visible = true;
-    if (state.dir === "forward" && r.theta + r.h <= 0) { /* 关闭：粒子到阀瓣前停住、回绕 */ if (p.x > discX - 22) { p.x = 24; } }
-    if (state.dir === "reverse" && r.theta + r.h <= 0) { if (p.x < discX + 22) { p.x = 616; } }
-    if (state.dir === "stop") visible = true;
+    var show = state.dir === "stop" ||
+      (state.dir === "forward" && (p.side === "left" || r.theta + r.h > 0)) ||
+      (state.dir === "reverse" && p.side === "right");
     c.setAttribute("cx", p.x.toFixed(1));
     c.setAttribute("cy", y);
     c.setAttribute("fill", state.dir === "reverse" ? "#b91c1c" : "#1b7ac0");
-    c.setAttribute("opacity", state.dir === "stop" ? "0.35" : "0.85");
-    void visible;
+    c.setAttribute("opacity", show ? (state.dir === "stop" ? "0.25" : "0.85") : "0");
   }
 }
-var lastT = 0;
+function advanceParticles(r, distance) {
+  if (state.dir === "stop") return;
+  for (var i = 0; i < particles.length; i++) {
+    var p = particles[i], left = p.side === "left";
+    if (state.dir === "reverse" && left) continue;
+    if (state.dir === "forward" && !left && r.theta + r.h <= 0) continue;
+    // Deliberately no internal streamline: both bounds stay outside both SVG bodies.
+    var lo = left ? 20 : 446, hi = left ? 198 : 620;
+    var step = state.dir === "reverse" ? -distance : distance;
+    p.x = lo + ((p.x - lo + step) % (hi - lo) + (hi - lo)) % (hi - lo);
+  }
+}
+var lastT = null;
 function animate(t) {
-  if (!lastT) lastT = t;
-  var dt = Math.min(0.05, (t - lastT) / 1000); lastT = t;
+  var dt = lastT === null ? 0 : Math.max(0, Math.min(0.05, (t - lastT) / 1000));
+  lastT = t;
   if (state.playing) {
     var r = calc(state.type, state.Q, state.dir);
-    var open = state.type === "swing" ? r.theta > 0 : r.h > 0;
-    var speedPx = (state.Q / 100) * 260 * state.speed; /* 流速示意：随 Q 增大 */
-    for (var i = 0; i < particles.length; i++) {
-      var p = particles[i];
-      if (state.dir === "forward" && open) { p.x += speedPx * dt; if (p.x > 620) p.x = 20; }
-      else if (state.dir === "forward" && !open) { p.x += speedPx * dt * 0.4; if (p.x > 298) p.x = 24; }
-      else if (state.dir === "reverse") { p.x -= speedPx * dt * 0.8; if (p.x < 20) p.x = 616; if (p.x < 342 && p.x > 300) p.x = 616; }
-    }
+    advanceParticles(r, (state.Q / 100) * 260 * state.speed * dt);
     drawParticles(r);
   }
   requestAnimationFrame(animate);
 }
 function stepOnce() {
   var r = calc(state.type, state.Q, state.dir);
-  var open = state.type === "swing" ? r.theta > 0 : r.h > 0;
-  for (var i = 0; i < particles.length; i++) {
-    var p = particles[i];
-    if (state.dir === "forward" && open) { p.x += 8; if (p.x > 620) p.x = 20; }
-    else if (state.dir === "forward" && !open) { p.x += 3; if (p.x > 298) p.x = 24; }
-    else if (state.dir === "reverse") { p.x -= 6; if (p.x < 20 || (p.x < 342 && p.x > 300)) p.x = 616; }
-  }
+  advanceParticles(r, 8 * (state.Q / 100) * state.speed);
   drawParticles(r);
 }
 
@@ -642,6 +640,10 @@ document.getElementById("btnReset").addEventListener("click", function () {
   document.getElementById("qSlider").value = "60";
   document.getElementById("speedSel").value = "1";
   document.getElementById("btnPlay").textContent = "暂停";
+  initParticles();
+  lastT = null;
+  document.getElementById("partInfo").textContent = "点击部件查看说明。";
+  document.querySelectorAll(".part").forEach(function (el) { el.classList.toggle("sel", false); });
   setType("swing"); setDir("forward"); render();
 });
 
@@ -678,7 +680,7 @@ function runSelfCheck() {
     var expParts = [];
     if (c.theta !== null) expParts.push("θ=" + c.theta.toFixed(2) + "°");
     if (c.h !== null) expParts.push("h=" + c.h.toFixed(2) + " mm");
-    expParts.push("Δp=" + (c.dp === null ? (c.dir === "reverse" ? "—（已截止）" : "—") : c.dp.toFixed(3) + " kPa"));
+    expParts.push("Δp=" + (c.dp === null ? (c.dir === "reverse" ? "—（理想关闭示意）" : "—") : c.dp.toFixed(3) + " kPa"));
     expParts.push(c.status);
     var gotParts = [];
     if (c.theta !== null) gotParts.push("θ=" + r.theta.toFixed(2) + "°");
