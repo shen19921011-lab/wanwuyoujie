@@ -1,0 +1,180 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-src 'self'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"><title>单泵学习者指令 · SITE-01 V0.4 分范围发布版</title><style>*{box-sizing:border-box}body{margin:0;background:#f2f5f4;color:#203d38;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif}header{padding:18px max(16px,calc((100vw - 1340px)/2));background:#23483f;color:#fff}header span{font-size:12px;letter-spacing:.1em}h1{font-size:clamp(22px,3vw,30px);margin:4px 0}header p{margin:0;color:#dce9e4}main{max-width:1380px;margin:auto;padding:16px;display:grid;grid-template-columns:minmax(280px, .8fr) minmax(0,1.2fr);gap:16px;align-items:start}.panel{min-width:0;background:white;border:1px solid #cedad5;border-radius:12px;padding:16px}h2{font-size:18px;margin:0 0 8px}p{margin:9px 0;overflow-wrap:anywhere}button,input{font:inherit;color:inherit}button{border:1px solid #a6bcb1;border-radius:7px;background:#eef4f0;min-height:42px;padding:8px 11px;cursor:pointer}button:disabled{opacity:.5;cursor:default}button:focus-visible,input:focus-visible{outline:3px solid #b48539;outline-offset:2px}#send{background:#23483f;color:white}input{width:100%;border:1px solid #a6bcb1;border-radius:6px;padding:10px;margin:4px 0 8px}.buttons{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}#status{background:#e7f0eb;border-left:4px solid #588a72;padding:10px;font-weight:650}#unknown:not(:empty){background:#fff1df;border-left:4px solid #a97736;padding:10px}#detail{white-space:pre-wrap;overflow-wrap:anywhere;max-height:280px;overflow:auto;font-size:12px}iframe{width:100%;height:clamp(600px,80vh,920px);border:1px solid #bdcec5;border-radius:8px}details{margin:10px 0}summary{cursor:pointer}a{color:#185b55}@media(max-width:850px){main{grid-template-columns:1fr;padding:10px}.panel{padding:12px}iframe{height:800px}}@media(max-width:420px){.buttons button{flex:1 1 120px;min-width:0}header{padding:14px 12px}}
+
+header nav{font-size:14px;margin-bottom:10px}header nav a{color:#fff;text-decoration:underline}.sourcecard{border:1px solid #cedad5;padding:10px;margin:10px 0;border-radius:8px}.sourcecard h3{font-size:15px;margin:0}#stamp{font-size:12px;overflow-wrap:anywhere}
+</style></head><body><header><nav><a href="../">返回学习路径</a> · <a href="../../../">返回首页</a></nav><span>万物有解</span><h1>离心泵结构研习 · 文字指令</h1><p>O-3D 单泵 · teacher-cmd/1 · 固定中文规则，非自然语言 AI、非语音、非实际设备控制。不会自动运行一串变更测试。</p></header><main><section class="panel"><h2>1. 先读状态，再发指令</h2><p>当前入口只读取 O-3D 单泵状态，不读取泵管网或 NPSH 实验数值。初次有效回执后才开放动作；每次成功回执仅在 15 秒内作为教师写入前置条件（非实时状态保证）。</p><p>示例只填入输入框，不执行。整数角、整数拆解百分比；不支持调速、剖切指令、管网或多动作。</p><div id="examples" class="buttons"><button data-text="高亮 叶轮">高亮叶轮</button><button data-text="高亮 泵轴">高亮泵轴</button><button data-text="取消高亮">取消高亮</button><button data-text="视角 方位 30度 极角 80度">设定视角</button><button data-text="拆解 40%">拆解40%</button><button data-text="播放转子">播放转子</button><button data-text="暂停转子">暂停转子</button><button data-text="复位">复位</button><button data-text="读取状态">读取状态</button></div><label for="intent">单条中文指令</label><input id="intent" maxlength="120" autocomplete="off" value="高亮 叶轮"><div class="buttons"><button id="send" disabled>提交</button><button id="read" disabled>读取状态（诊断）</button><button id="cancel" disabled>取消等待</button><button id="rebuild">重建会话</button></div><details><summary>支持的确切句式、范围与部件</summary><p>高亮 叶轮；取消高亮；视角 方位 30度 极角 80度（绝对方位−180至180，自+Y极角3至177，整数度）；拆解 40%（整数0–100）；播放转子；暂停转子；复位；读取状态。</p><p>部件：蜗壳、蜗壳与进出口、叶轮、闭式叶轮、泵轴、密封腔、轴套、动环与弹簧、静环、密封压盖、滚动轴承组、轴承箱与托架、弹性联轴器、底座与支脚。保留原模式、可见性限制；拆解模式不播放转子，先复位再另发一条播放指令。</p></details><h2>2. 查看回执</h2><p id="session">尚未初始化</p><p id="status" role="status" aria-live="polite">等待查看器加载</p><p id="unknown" role="status" aria-live="polite"></p><section class="sourcecard"><h3>来源卡 · 三维状态</h3><p>固定组件 TEACHER-01 V0.3 / O-3D V1.0；teacher-cmd/1，目标 o3d-pump-v1。<a href="./PROTOCOL.md">协议</a> · <a href="./capabilities.json">能力清单</a>。引擎回执内的字段；时间为父页收到匹配回执的本机 UTC 时点，不是发动机采样时刻。</p><p id="stamp">时间：未知；当前状态不可用</p><p id="snapshot">尚无当前会话的引擎快照。</p><p>方位/极角：度；拆解：%；转子：定性播放/暂停，非 rpm。手动操作及动画可使快照立即变化，15 秒上限不保证与画面实时同步。</p></section><section class="sourcecard"><h3>来源卡 · 计算实验（独立）</h3><p><a href="../../../pump/">P2-PNET-01 V1.1 管网实验</a>（无 NPSH）；汽蚀/NPSH 内容暂未接入。这里没有原实验的当前数据通道，实时值、工况及计算时点均不可用，不推断、不填数；请到原实验读取。三维选中件或转子播放不能证明汽蚀。</p></section><details><summary>最近事件及历史原始回执（可能过期，不作为当前值）</summary><pre id="detail"></pre></details><p>1.5 秒未确认即结果未知并锁写，不重发。诊断不解锁；重建会话替换查看器并初始化模型，不证明旧指令未执行。手动操作和动画可能在快照后改变模型。取消只取消等待。</p><p id="fileHint" hidden>file:// 不信任跨窗来源。请按 README 在本机环回 HTTP 服务打开本页，或返回学习路径阅读原实验。</p></section><section class="panel model"><h2>3. 单泵模型</h2><p>原冻结三维查看器，保留手动交互与原 JSON 实验台（不要用它绕过教师锁写）。教师锁写只约束本父页，不能锁住原手动控件或其他可信同源操作者。</p><div id="mount"></div></section></main><script>const LEARNER_CAPS={"protocol":"teacher-cmd/1","target":"o3d-pump-v1","baseline":{"id":"O-3D","version":"1.0","sha256":"73c2d49ce25c651a34a72463cd2dab68499598356b2d651bb8b2c24cf4e906c2"},"capabilities":[{"action":"rotate","kind":"view","azimuthDeg":{"min":-180,"max":180,"step":1,"unit":"deg"},"polarDeg":{"min":3,"max":177,"step":1,"unit":"deg"}},{"action":"rotate","kind":"rotor","running":"boolean","modes":["whole","principle"]},{"action":"highlight","partId":["case","impeller","shaft","chamber","sleeve","rotating","seat","gland","bearings","housing","coupling","base",null],"modes":["whole","explode","principle"],"requiresVisibleGroup":true,"study":false},{"action":"explode","amountPct":{"min":0,"max":100,"step":1,"unit":"percent"}},{"action":"reset","params":{}},{"action":"readState","params":{}}],"unavailable":["cut","zoom","pan","speed","loadDevice","network","physicalControl"],"transport":{"local":"same-page JSON input","parent":"exact same non-opaque HTTP(S) origin and parent window only","fileCrossWindow":false,"maxUtf8Bytes":2048,"maxIdsPerPage":1024,"integerLexicalOnly":true,"localIdPrefix":"demo-"},"runtimeAvailability":"requires initialized O-3D viewer and non-lost context; no WebGL pixel assertion"};
+/* V0.2 text front end; the frozen V0.1 protocol, adapter and engine remain unchanged. */
+const TextTeacher=(()=>{
+'use strict';
+const parts=Object.freeze({'蜗壳':'case','蜗壳与进出口':'case','叶轮':'impeller','闭式叶轮':'impeller','泵轴':'shaft','密封腔':'chamber','轴套':'sleeve','动环与弹簧':'rotating','静环':'seat','密封压盖':'gland','滚动轴承组':'bearings','轴承箱与托架':'housing','弹性联轴器':'coupling','底座与支脚':'base'});
+const keys=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===k.length&&k.every(x=>Object.hasOwn(o,x));
+const int=(v,r)=>Number.isSafeInteger(v)&&v>=r.min&&v<=r.max&&(v-r.min)%r.step===0;
+const finite=v=>typeof v==='number'&&Number.isFinite(v), near=(a,b)=>finite(a)&&Math.abs(a-b)<1e-9;
+const codes=new Set(['INVALID_JSON','INVALID_ENVELOPE','VERSION','TARGET','DUPLICATE_ID','SESSION_FULL','UNKNOWN_ACTION','INVALID_PARAMS','UNAVAILABLE','INVALID_STATE','EXECUTION_FAILED','ROLLBACK_FAILED']);
+function parse(input,caps){
+ const fail=message=>({ok:false,message});
+ if(typeof input!=='string'||input.length>120||/[\u0000-\u001f\u007f]/.test(input))return fail('仅接受120字以内的单条明确命令。');
+ const s=input.trim();let m,a,p;
+ if(s==='读取状态'){a='readState';p={};}
+ else if(s==='复位'){a='reset';p={};}
+ else if(s==='播放转子'||s==='暂停转子'){a='rotate';p={kind:'rotor',running:s==='播放转子'};}
+ else if(s==='取消高亮'){a='highlight';p={partId:null};}
+ else if((m=/^高亮 (.+)$/.exec(s))&&Object.hasOwn(parts,m[1])){a='highlight';p={partId:parts[m[1]]};}
+ else if((m=/^拆解 (0|[1-9][0-9]{0,2})%$/.exec(s))){a='explode';p={amountPct:Number(m[1])};}
+ else if((m=/^视角 方位 (-?(?:0|[1-9][0-9]{0,2}))度 极角 (0|[1-9][0-9]{0,2})度$/.exec(s))){a='rotate';p={kind:'view',azimuthDeg:Number(m[1])||0,polarDeg:Number(m[2])};}
+ else return fail('未识别为唯一受支持的命令；不猜测、不拆分多动作。请使用示例格式。');
+ const c=caps.capabilities.find(q=>q.action===a&&(a!=='rotate'||q.kind===p.kind));
+ if(!c|| (a==='rotate'&&p.kind==='view'&&(!int(p.azimuthDeg,c.azimuthDeg)||!int(p.polarDeg,c.polarDeg))) || (a==='explode'&&!int(p.amountPct,c.amountPct)) || (a==='highlight'&&!c.partId.includes(p.partId)))return fail('参数超出正式 V0.1 能力范围或整数步长。');
+ return {ok:true,action:a,params:p};
+}
+function stateShape(s,caps){
+ const ids=caps.capabilities.find(q=>q.action==='highlight').partId.filter(x=>x!==null);
+ const vec=v=>Array.isArray(v)&&v.length===3&&v.every(finite);
+ return s&&s.available===true&&['whole','cut','explode','principle'].includes(s.mode)&&[null,...ids].includes(s.selected)&&finite(s.explosionPct)&&s.explosionPct>=-1e-9&&s.explosionPct<=100+1e-9&&s.camera&&finite(s.camera.azimuthDeg)&&finite(s.camera.polarDeg)&&finite(s.camera.zoom)&&vec(s.camera.target)&&typeof s.running==='boolean'&&finite(s.animationTimeS)&&finite(s.angleRad)&&Array.isArray(s.hidden)&&Array.isArray(s.ghost)&&typeof s.cut==='boolean'&&typeof s.study==='boolean'&&Array.isArray(s.partStates)&&s.partStates.length===ids.length&&new Set(s.partStates.map(q=>q?.id)).size===ids.length&&s.partStates.every(q=>q&&ids.includes(q.id)&&typeof q.visible==='boolean'&&vec(q.position)&&Number.isSafeInteger(q.meshCount)&&q.meshCount>0&&Number.isSafeInteger(q.highlightedMeshes)&&q.highlightedMeshes>=0&&q.highlightedMeshes<=q.meshCount)&&s.partStates.reduce((n,q)=>n+q.meshCount,0)===103;
+}
+function verify(cmd,s){const p=cmd.params;switch(cmd.action){
+ case 'readState':return true;
+ case 'rotate':return p.kind==='rotor'?s.running===p.running:near(s.camera.azimuthDeg,p.azimuthDeg)&&near(s.camera.polarDeg,p.polarDeg);
+ case 'highlight':return s.selected===p.partId&&s.partStates.every(q=>q.highlightedMeshes===(q.id===p.partId?q.meshCount:0));
+ case 'explode':return s.mode==='explode'&&near(s.explosionPct,p.amountPct);
+ case 'reset':return s.mode==='whole'&&s.selected===null&&near(s.explosionPct,0)&&!s.running&&near(s.animationTimeS,0)&&near(s.angleRad,0)&&!s.cut&&!s.study&&!s.solo&&s.hidden.length===0&&s.ghost.length===0&&near(s.camera.zoom,1)&&s.partStates.every(q=>q.visible&&q.position.every(x=>near(x,0))&&q.highlightedMeshes===0);
+ default:return false;
+}}
+// Transport callback is a private local closure, not a public message listener. V0.1 itself handles source checking for its existing parent API.
+function create({caps,sessionId,send,now,schedule,clear,emit,timeoutMs=1500}){
+ if(!/^[a-f0-9]{24}$/.test(sessionId))throw Error('invalid session token');
+ let seq=0,pending=null,closed=false,locked=false;const used=new Set();
+ const notify=(status,detail={})=>emit({status,locked,sessionId,...detail});
+ const retire=()=>{const r=pending;if(r){clear(r.timer);pending=null;}return r;};
+ function unknown(reason){const r=retire();if(!r)return;locked=true;notify('unknown',{id:r.id,reason,command:r.command});}
+ function receive(r,raw){
+   if(closed||pending!==r)return false;
+   if(now()>=r.deadline){unknown('超时：即使收到晚到回执也不追认完成。');return false;}
+   if(typeof raw!=='string'||raw.length>32000)return false;
+   let a;try{a=JSON.parse(raw);}catch{return false;}
+   if(!a||a.protocol!==caps.protocol||a.target!==caps.target||a.id!==r.id||typeof a.ok!=='boolean'||!keys(a,a.ok?['protocol','target','id','ok','code','state']:['protocol','target','id','ok','code','state','message']))return false;
+   if(a.ok){if(a.code!=='OK'||!stateShape(a.state,caps)||!verify(r.command,a.state)){unknown('回执状态不完整或与请求不符。');return false;}}
+   else if(!codes.has(a.code)||typeof a.message!=='string'||!(a.state===null||stateShape(a.state,caps)))return false;
+   retire();
+   if(!a.ok){if(['ROLLBACK_FAILED','UNAVAILABLE','SESSION_FULL','DUPLICATE_ID'].includes(a.code))locked=true;notify('rejected',{id:r.id,receipt:a,command:r.command});return true;}
+   notify(r.command.action==='readState'?'state':'confirmed',{id:r.id,receipt:a,command:r.command});return true;
+ }
+ function submit(input){
+   if(closed)return false;
+   if(pending){notify('busy',{id:pending.id,reason:'仍有请求等待回执；没有再次发送。'});return false;}
+   const command=parse(input,caps);
+   if(!command.ok){notify('invalid',{reason:command.message});return false;}
+   if(locked&&command.action!=='readState'){notify('blocked',{reason:'前次结果未知或接口不可用。只可读状态；继续动作须明确重建会话。'});return false;}
+   // V0.1 internal demo-1 uses one ID; leave margin, never recycle IDs.
+   if(seq>=1000){locked=true;notify('blocked',{reason:'本地请求预算已用完，请重建会话。'});return false;}
+   const id='text-'+sessionId+'-'+(++seq);if(used.has(id))throw Error('ID reuse');used.add(id);
+   const raw=JSON.stringify({protocol:caps.protocol,target:caps.target,id,action:command.action,params:command.params});
+   const r={id,command,deadline:now()+timeoutMs,timer:null};pending=r;
+   r.timer=schedule(()=>{if(pending===r)unknown('等待回执超时；不重发。');},timeoutMs);
+   notify('sent',{id,command,raw});
+   try{send(raw,reply=>receive(r,reply));}catch{if(pending===r)unknown('发送/桥接异常，无法确定是否执行；不重发。');}
+   return true;
+ }
+ function cancel(){if(!closed&&pending)unknown('已取消等待，不代表撤回已发送的模型动作。');}
+ function close(){closed=true;retire();locked=true;}
+ return Object.freeze({submit,cancel,close,inspect:()=>({pending:pending?.id||null,locked,closed,seq})});
+}
+return Object.freeze({parse,create,stateShape,verify,parts});
+})();
+if(typeof module==='object'&&module.exports)module.exports=TextTeacher;
+
+/* Learner transport adapter: SITE exact origin/source/current-frame checks, V0.2 parser + session unchanged. No raw route. */
+const LearnerParent=(()=>{
+'use strict';
+function create({caps,origin,peer,getPeer,sessionId,now,schedule,clear,emit}){
+ if(!/^https?:\/\//.test(origin)||!peer||getPeer()!==peer)throw Error('需要可信同源 HTTP(S) 查看器；file:// 不支持跨窗控制。');
+ let closed=false,slot=null,ready=false;
+ const terminal=new Set(['confirmed','state','rejected','unknown']);
+ const client=TextTeacher.create({caps,sessionId,now,schedule,clear,
+   send(raw,deliver){
+     if(closed||getPeer()!==peer)throw Error('viewer changed');
+     const request=JSON.parse(raw);slot={id:request.id,deliver};
+     peer.postMessage(raw,origin);
+   },emit(e){
+     if(terminal.has(e.status))slot=null;
+     if(e.status==='state')ready=true;
+     if(e.status==='rejected'&&['UNAVAILABLE','ROLLBACK_FAILED','SESSION_FULL','DUPLICATE_ID'].includes(e.receipt.code))ready=false;
+     emit(e);
+   }});
+ function receive(e){
+   // Adapt exact source, current WindowProxy, and origin gates from approved SITE parent.
+   if(closed||!slot||getPeer()!==peer||e.source!==peer||e.origin!==origin||typeof e.data!=='string'||e.data.length>32000)return false;
+   let r;try{r=JSON.parse(e.data)}catch{return false}
+   if(!r||r.protocol!==caps.protocol||r.target!==caps.target||r.id!==slot.id)return false;
+   return slot.deliver(e.data); // frozen client checks exact reply keys, status, action postconditions and deadline
+ }
+ function submit(input){
+   if(closed)return false;
+   const cmd=TextTeacher.parse(input,caps);
+   // No write until a genuine successful diagnostic from this frame. Frozen client still guards lock after timeout.
+   if(cmd.ok&&cmd.action!=='readState'&&!ready){emit({status:'blocked',locked:client.inspect().locked,reason:'尚未取得本会话可用状态，请先读取状态；若接口已锁定须重建。'});return false;}
+   return client.submit(input);
+ }
+ function close(){closed=true;slot=null;client.close();}
+ return Object.freeze({receive,submit,close,cancel:()=>client.cancel(),inspect:()=>({...client.inspect(),ready})});
+}
+return Object.freeze({create});
+})();
+if(typeof module==='object'&&module.exports)module.exports=LearnerParent;
+
+(()=>{'use strict';
+const $=id=>document.getElementById(id),origin=location.origin,caps=LEARNER_CAPS;
+const modeNames={whole:'整机',cut:'剖面',explode:'拆解',principle:'原理'};
+const partName=id=>id===null?'无':Object.keys(TextTeacher.parts).find(k=>TextTeacher.parts[k]===id)||id;
+const labels={sent:'已发 · 等待真实引擎回执',confirmed:'已确认动作完成（回执时引擎状态）',state:'已读状态（仅诊断）',rejected:'引擎拒绝／执行失败',unknown:'结果未知 · 写入锁定',invalid:'本地拒绝 · 未发送',busy:'已有待处理请求 · 未重发',blocked:'本地阻止 · 未发送'};
+let active=null,frame=null,generation=0,closed=false,unknownText='',uncertainMutation=false;
+// UI-only freshness gate. Monotonic elapsed time; local receipt UTC for provenance.
+const MAX_AGE_MS=15000;let receivedAt=null,expiry=null,loadDeadline=null;
+const online=()=>navigator.onLine!==false;
+const fresh=()=>online()&&receivedAt!==null&&performance.now()-receivedAt<MAX_AGE_MS;
+function markUnavailable(reason){if(expiry!==null){clearTimeout(expiry);expiry=null;}receivedAt=null;$('stamp').textContent=reason||'时间：未知；当前状态不可用';$('snapshot').textContent='当前引擎状态不可用；请读取状态或明确重建会话。';}
+function markFresh(e){receivedAt=performance.now();if(expiry!==null)clearTimeout(expiry);$('stamp').textContent='本机收到匹配回执 UTC：'+new Date().toISOString()+' · 会话 '+e.sessionId+' · 请求 '+e.id+' · 仅回执时快照';expiry=setTimeout(()=>{markUnavailable('快照已过期（15 秒）；原始回执仅历史证据。');controls();},MAX_AGE_MS);}
+
+const controls=()=>{const state=active?.inspect();$('send').disabled=!state||state.closed||!!state.pending||!state.ready||state.locked||!fresh();$('read').disabled=!state||state.closed||!!state.pending||!online();$('cancel').disabled=!state||state.closed||!state.pending;};
+const showUnknown=()=>{$('unknown').textContent=unknownText;};
+const clearSnapshot=()=>markUnavailable();
+function emit(e){
+ $('status').textContent=(labels[e.status]||e.status)+(e.locked?' · 写入已锁定':'')+(e.reason?' · '+e.reason:'')+(e.receipt?.message?' · '+e.receipt.code+'：'+e.receipt.message:'');
+ $('detail').textContent=JSON.stringify(e,null,2);
+ if(e.status==='unknown'){const mutation=e.command?.action!=='readState';if(mutation||!uncertainMutation){unknownText='未确认请求 '+(e.id||'')+' 的实际结果未知。仅可诊断，须明确重建会话才恢复写入。';uncertainMutation=mutation;}clearSnapshot();showUnknown();}
+ if(e.status==='sent')clearSnapshot();
+ const s=e.receipt?.state;
+ if(e.status==='rejected')markUnavailable('收到错误回执；不把错误回执当作当前有效状态。');
+ if((e.status==='state'||e.status==='confirmed')&&s?.available===true&&online()){markFresh(e);$('snapshot').textContent='回执时快照：模式 '+(modeNames[s.mode]||s.mode)+'；选中 '+partName(s.selected)+'；拆解 '+s.explosionPct.toFixed(2)+'%；转子 '+(s.running?'播放':'暂停')+'；方位 '+s.camera.azimuthDeg.toFixed(2)+'°，极角 '+s.camera.polarDeg.toFixed(2)+'°。';}
+ if(e.receipt?.code==='ROLLBACK_FAILED'){clearSnapshot();unknownText='执行回滚失败，模型结果不确定。必须重建会话。';uncertainMutation=true;showUnknown();}
+ controls();
+}
+function shutdown(){if(loadDeadline!==null){clearTimeout(loadDeadline);loadDeadline=null;}if(active){active.cancel();active.close();active=null;}clearSnapshot();controls();}
+function rebuild(){
+ if(closed)return;
+ if(!online()){markUnavailable('浏览器报告离线；当前无可用教师状态。');$('status').textContent='离线降级：不发送指令；恢复连接后请明确重建。';controls();return;}
+ if(frame&&!window.confirm('明确重建会话：替换原查看器并初始化，不重发任何旧指令。旧超时结果仍未知。继续？'))return;
+ shutdown();generation++;const g=generation;
+ if(unknownText){unknownText='旧会话记录：'+unknownText.replace(/^旧会话记录：/,'').replace(/仅可诊断，须明确重建会话才恢复写入。|必须重建会话。| 本次重建只初始化新会话，不确认旧动作结果。/g,'')+' 本次重建只初始化新会话，不确认旧动作结果。';showUnknown();}
+ clearSnapshot();$('detail').textContent='';$('status').textContent='等待新查看器加载';$('session').textContent='新会话加载中';
+ const next=document.createElement('iframe');next.title='真实 O-3D 单泵查看器';next.src='./viewer.html';frame=next;let loaded=false;
+ next.addEventListener('load',()=>{
+   if(closed||generation!==g||frame!==next||!online())return;
+   if(loaded){shutdown();clearSnapshot();$('status').textContent='查看器发生非本次重建的导航；旧会话关闭，请明确重建。';return;}
+   loaded=true;if(loadDeadline!==null){clearTimeout(loadDeadline);loadDeadline=null;}
+   try{const bytes=new Uint8Array(12);crypto.getRandomValues(bytes);const sid=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');const peer=next.contentWindow;
+     active=LearnerParent.create({caps,origin,peer,getPeer:()=>frame===next?next.contentWindow:null,sessionId:sid,now:()=>performance.now(),schedule:setTimeout,clear:clearTimeout,emit});
+     $('session').textContent='当前会话 '+sid+' · 首次读取状态';active.submit('读取状态');controls();
+   }catch(err){$('status').textContent='初始化阻塞：'+String(err.message);controls();}
+ });
+ loadDeadline=setTimeout(()=>{if(generation===g&&!loaded){generation++;shutdown();markUnavailable('查看器加载未确认；当前状态不可用。');$('status').textContent='查看器加载未确认，请明确重建。';}},3000);$('mount').replaceChildren(next);
+}
+window.addEventListener('message',e=>active?.receive(e));
+for(const b of document.querySelectorAll('[data-text]'))b.onclick=()=>{$('intent').value=b.dataset.text;};
+$('send').onclick=()=>{if(!online()||!fresh()){if(active?.inspect().pending)return;markUnavailable('缺失或过期快照；请先读取状态。');$('status').textContent='本地阻止 · 未发送；状态不可用。';controls();return;}active?.submit($('intent').value);};$('read').onclick=()=>{if(online())active?.submit('读取状态');};$('cancel').onclick=()=>active?.cancel();$('rebuild').onclick=rebuild;
+window.addEventListener('offline',()=>{generation++;shutdown();markUnavailable('浏览器报告离线；旧会话已关闭。');$('status').textContent='离线降级：不再发送；若有未确认动作仍未知。恢复后须明确重建。';controls();});
+window.addEventListener('online',()=>{$('status').textContent='连接恢复提示；不自动发送或重建，请明确重建会话。';controls();});
+window.addEventListener('pagehide',()=>{closed=true;shutdown();});
+window.addEventListener('pageshow',e=>{if(e.persisted){$('status').textContent='旧页面会话已关闭，请重新加载整个父页。';$('rebuild').disabled=true;}});
+if(!/^https?:\/\//.test(origin)){$('fileHint').hidden=false;$('status').textContent='跨窗联调不可用（来源不符合协议）';$('rebuild').disabled=true;controls();}else rebuild();
+})();
+</script></body></html>
