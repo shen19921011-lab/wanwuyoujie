@@ -72,8 +72,9 @@ footer{padding:0 16px 20px;color:#6b7280;font-size:12px;line-height:1.7}
 }
 </style></head>
 <body>
-<header><h1>压缩机干气密封 · 三维交互教学模型<span class="badge">示意模型 · 非工程尺寸</span></h1><p>干气密封：动环、螺旋槽、静环、弹簧组、辅助密封、一级密封气、一次放空（接火炬）、隔离气</p></header>
-<div class="warn">⚠ <b>示意模型，非工程尺寸，不代表任何厂家具体产品。</b>尺寸、膜厚、间隙均为教学示意比例；气膜 / 液膜厚度与分离间隙已夸张显示。模型不提供泄漏量、寿命、允许压力等工程性能预测。</div>
+<div id="webgl-fallback" role="alert" style="margin:12px;padding:12px 16px;background:#fff3cd;border:1px solid #e6c87a;color:#5c4a12;border-radius:8px;font-size:15px;line-height:1.6">⚠ 当前浏览器不支持 WebGL，三维模型无法显示。本页的文字说明、按钮与部件清单仍可查看；请换用支持 WebGL 的现代浏览器（Chrome / Edge / Firefox 最新版），或开启硬件加速后重试。本提示为 SITE-01 V0.2 纠正版沿用；三维模型本身未改动。</div>
+<header><h1>压缩机干气密封 · 三维交互教学模型<span class="badge">示意模型 · 非工程尺寸</span></h1><p>干气密封：动环、螺旋槽、静环、弹簧组、辅助密封、一级密封气、一次放空（去向按设计）、隔离气</p></header>
+<div class="warn">⚠ <b>示意模型，非工程尺寸，不代表任何厂家具体产品。</b>尺寸、膜厚、间隙均为教学示意比例；气膜 / 液膜厚度与分离间隙已夸张显示。模型不提供泄漏量、寿命、允许压力等工程性能预测。仅为通用教学，不用于选型、运行、检修、诊断或制造。剖视只是裁切观察，无封闭剖面、实际流道孔壁或配合尺寸。</div>
 <main>
 <section class="view">
   <canvas id="gl"></canvas><div id="labels"><svg id="leaders"></svg></div>
@@ -90,7 +91,11 @@ footer{padding:0 16px 20px;color:#6b7280;font-size:12px;line-height:1.7}
     <button id="btnFilm" class="on">💠 气膜示意</button>
     <button id="btnReset">🎯 视角复位</button>
   </div>
-  <div class="legend"><b>图例：</b><span class="dot" style="background:#67e8f9"></span>气膜（夸张加厚）<span class="dot" style="background:#f59e0b"></span>螺旋槽（示意，拆解后可见）<span class="dot" style="background:#22c55e"></span>一次放空（接火炬）<span class="dot" style="background:#a78bfa"></span>隔离气（选配）　<b>操作：</b>左键拖动旋转 · 滚轮 / 双指缩放 · 右键拖动平移 · 点击部件查看说明</div>
+  <p class="legend"><label for="filmState"><b>气膜概念状态</b></label>
+    <select id="filmState"><option value="running">运行示意</option><option value="low">降速概念</option><option value="stopped">停机概念</option></select>
+    <span id="filmStateNote" aria-live="polite">运行概念：示意气膜支承，厚度不按比例。</span>
+    暂停只冻结画面。拆解时隐藏气膜及气路标记；教学图不模拟端面闭合。</p>
+  <div class="legend"><b>气路图例（教学叠加、与结构几何无关）：</b><span class="dot" style="background:#67e8f9"></span>供气至端面外缘<span class="dot" style="background:#22c55e"></span>端面泄漏至一次放空侧<span class="dot" style="background:#a78bfa"></span>独立隔离气示意。三色点只指概念段，不是流线、分流比例或速度。拖动旋转 · 双指/滚轮缩放 · 点击部件查看说明。</div>
 </section>
 <aside class="side">
   <div class="tabs">
@@ -107,58 +112,45 @@ footer{padding:0 16px 20px;color:#6b7280;font-size:12px;line-height:1.7}
     <div id="partDetail">👆 点击三维模型中的某个部件，或点击上方清单，这里会显示它的名称与功能说明。</div>
   </div>
   <div class="panel" id="panel-principle">
-<h3>干气密封是怎样封住气体的</h3>
-<p><b>结论先说：</b>干气密封靠气体本身做润滑：供气压力（静压）与螺旋槽旋转泵送（动压）共同作用，在动静环之间顶起一层很薄的气膜（微米级示意），两端面不接触、靠气膜封气。</p>
-<h4>1. 气膜是怎样建立的：静压 + 动压（核心）</h4>
-<ul><li><b>静压：</b>由供气压力产生，静止 / 加压时也存在——密封气本身的压力就顶着端面。</li>
-<li><b>动压：</b>只在旋转时产生——动环端面上的螺旋槽（金色弧线，示意）旋转时像“泵”一样剪切、泵送气体，气体被泵向槽根 / 坝部、空间越小压力越高，把气膜顶起来。</li>
-<li>静压与动压共同作用，与弹簧力、介质压力相平衡，在动静环之间顶起一层很薄的气膜，把两端面分开。</li>
-<li><b>泵送方向因设计而异：</b>有的槽型把气体从外径向内泵（OD→ID），有的从内径向外泵（ID→OD）；本模型动画按所画槽型标注为外向内（OD→ID）泵送，不要理解成所有干气密封都一律向内泵。</li>
-<li>点“密封气 / 泄漏路径”按钮：青色粒子沿一级密封气通道进入端面，沿螺旋方向向内流动（本模型槽型）；绿色粒子为少量泄漏气流向一次放空；紫色粒子为隔离气。</li></ul>
-<h4>2. 非接触运行：运行 → 降速 → 停机三态对比</h4>
-<table><tr><th>状态</th><th>气膜</th><th>端面</th></tr>
-<tr><td><b>运行（正常转速）</b></td><td>气膜已建立、张开</td><td>非接触，端面几乎无磨损</td></tr>
-<tr><td><b>降速</b></td><td>气膜变薄（动压随转速下降而减弱）</td><td>间隙减小，接近接触</td></tr>
-<tr><td><b>停机</b></td><td>无气膜</td><td>弹簧把端面推合、保持闭合</td></tr></table>
-<ul><li>正常运行时动静环端面<b>不接触</b>，中间隔着气膜（本模型夸张加厚、浅青色半透明显示）；端面几乎没有磨损，这是干气密封与液体机械密封最大的不同。</li>
-<li><b>低速盘车 / 慢转是端面接触风险区：</b>转速低、动压不足，气膜薄甚至还没建立，端面可能接触摩擦；盘车时间不宜过长（示意，不给具体转速与时间标准）。</li>
-<li><b>停机靠弹簧闭合，不是靠气膜：</b>停机、盘车或转速很低时气膜还没建立，弹簧把端面推合、保持闭合，防止气体大量泄漏。</li></ul>
-<h4>3. 三路气路（不要只看一条密封气）</h4>
-<table><tr><th>气路</th><th>作用（通用原理）</th></tr>
-<tr><td><b>一级密封气供给</b></td><td>过滤后的工艺气或氮气（示意不指定具体气源与压力）送到端面外径侧，由螺旋槽泵入端面形成气膜；多余气体分别流向工艺气侧和一次放空。</td></tr>
-<tr><td><b>一次放空（接火炬）</b></td><td>少量泄漏气经迷宫节流降压后从一次放空口排向火炬系统；放空量异常增大值得注意（示意，不给数值标准）。</td></tr>
-<tr><td><b>隔离气（选配）</b></td><td>通常为氮气，从外侧注入，在轴承与密封之间形成气障，防止轴承油进入密封端面 / 放空侧；二级密封与隔离气可作选配标注，具体配置因厂家设计而异。</td></tr></table>
-<ul><li>密封气与隔离气必须清洁、干燥：杂质、带液会划伤端面、堵塞螺旋槽，是干气密封失效的常见原因（通用原理）。</li></ul>
-<h4>4. 泄漏去向</h4>
-<ul><li>少量气体从端面内侧漏向工艺气侧、从端面外侧经迷宫、一次放空口排向火炬系统；放空量异常增大值得注意（示意，不给数值标准）。隔离气则把轴承油挡在外侧，不让油进入端面与放空侧。</li></ul>
-<p style="color:#475569">以上为通用原理示意；具体结构、气源要求与运行指标以压缩机与密封厂家资料为准。</p>
+<h3>干气密封怎样限制轴端泄漏</h3>
+<p>气体是端面薄膜的介质。正常运行时，槽形随动环运动产生动压作用，端面压力分布也受边界静压影响；开启力与闭合力共同决定实际间隙。运行中端面可由气膜分开，不等于零泄漏。此处不做受力或泄漏求解。</p>
+<h4>1. 槽形是二维符号，不是三维加工轮廓</h4>
+<svg viewBox="0 0 170 130" width="150" role="img" aria-label="端面环带与槽形平面符号，不含实际结构和泵送方向">
+ <circle cx="65" cy="65" r="55" fill="#475569"/><circle cx="65" cy="65" r="31" fill="white"/>
+ <defs><path id="grooveSymbol" d="M65 11 Q91 25 102 54" fill="none" stroke="#fbbf24" stroke-width="3"/></defs>
+ <use href="#grooveSymbol"/><use href="#grooveSymbol" transform="rotate(60 65 65)"/><use href="#grooveSymbol" transform="rotate(120 65 65)"/><use href="#grooveSymbol" transform="rotate(180 65 65)"/><use href="#grooveSymbol" transform="rotate(240 65 65)"/><use href="#grooveSymbol" transform="rotate(300 65 65)"/>
+</svg>
+<p>真实凹槽用于形成端面压力分布。三维端面不刻槽；上图线条只表示“有槽形”，不表达实际槽数、槽深、旋向或泵送方向。</p>
+<h4>2. 气膜概念状态</h4>
+<table><tr><th>画面选择</th><th>教学含义</th></tr>
+<tr><td>运行示意</td><td>显示夸张环形气膜，说明非接触运行的概念。</td></tr>
+<tr><td>降速概念</td><td>不画运行气膜，提醒动压作用可能减弱；不是膜已消失或端面已接触的判定。</td></tr>
+<tr><td>停机概念</td><td>不画运行气膜，画面转动停止；弹簧及压力载荷影响端面状态，模型不计算接触或泄漏。</td></tr></table>
+<p>速度滑杆只控制动画，暂停只冻结画面；选择状态不模拟过渡、真实转速、端面间隙或气路启停。</p>
+<h4>3. 三种概念路径</h4>
+<table><tr><th>颜色</th><th>示意路径</th></tr>
+<tr><td>青：密封气供给</td><td>供气示意终点是端面进气一侧；供气中还可有部分经工艺侧内侧迷宫走向工艺侧，此分流未画。</td></tr>
+<tr><td>绿：一次放空路径</td><td>示意从一级端面泄漏侧到一次放空口。去向依系统设计；不把工艺侧迷宫串进这条路线。</td></tr>
+<tr><td>紫：隔离气接口</td><td>独立接口概念，用于隔开轴承侧与密封侧环境。具体配置、介质与走向依系统设计，本图不画完整分配或排放。</td></tr></table>
+<p>三色标记是相互独立的教学轨迹，端点示意所指部位。为可读性可叠在模型前景，不能沿点推算压力损失、看实际孔道或推断流量。不同颜色不表示气体身份；本图不做质量平衡。</p>
 </div>
   <div class="panel" id="panel-compare">
 <h3>单级与串联式干气密封</h3>
-<table><tr><th>类型</th><th>结构</th><th>特点（通用原理）</th></tr>
-<tr><td><b>单级</b></td><td>只有一级密封端面</td><td>结构简单；适用于压力相对较低的场合（示意）</td></tr>
-<tr><td><b>串联式（双级）</b></td><td>两级密封端面串联，级间通密封气</td><td>两级分担压差；一级封住大部分压力，二级作后备并控制放空侧泄漏；常用于压力较高的压缩机</td></tr></table>
-<p style="color:#475569">串联式两级之间的具体分压、气路与控制方式因厂家设计而异，本模型只画一级端面加迷宫 / 放空侧作示意，不展开两级结构。</p>
-<h3>干气密封 vs 普通液体机械密封</h3>
-<table><tr><th>对比项</th><th>干气密封（压缩机）</th><th>液体机械密封（泵）</th></tr>
-<tr><td>密封介质</td><td>气体（工艺气 / 氮气等）</td><td>液体（被输送的工艺液体）</td></tr>
-<tr><td>润滑方式</td><td>气体润滑：螺旋槽泵气形成气膜</td><td>液体润滑：端面间液膜润滑</td></tr>
-<tr><td>端面接触状态</td><td>正常运行时非接触（气膜隔开）</td><td>端面贴合、相对滑动（液膜极薄）</td></tr>
-<tr><td>端面磨损</td><td>正常运行几乎无磨损</td><td>有滑动摩擦，端面会缓慢磨损</td></tr>
-<tr><td>辅助系统</td><td>密封气供给、过滤、放空系统；怕杂质、带液</td><td>冲洗 / 冷却系统（冲洗液）；怕干磨、过热、结焦</td></tr>
-<tr><td>停机状态</td><td>弹簧推合端面、保持闭合</td><td>弹簧保持端面贴合</td></tr>
-<tr><td>标准体系</td><td>API 692（压缩机干气密封系统）</td><td>API 682（泵用液体密封）</td></tr></table>
+<p>单级只有一对密封端面。串联系统有两级端面，一级与二级的功能、级间气路和实际分压依设计而定。不能由含“串联”二字判断压力等级或是否适用。本模型只示意单级端面；一次放空与隔离气只是独立接口概念。</p>
+<h3>与液体机械密封对照</h3>
+<table><tr><th>对比</th><th>干气密封</th><th>液体机械密封</th></tr>
+<tr><td>端面薄膜</td><td>气体，典型产品正常运行时非接触</td><td>液体，润滑或接触状态依设计与工况</td></tr>
+<tr><td>辅助系统</td><td>可能有密封气供给、放空和隔离气系统</td><td>可能有冲洗、冷却、缓冲液或隔离液系统</td></tr>
+<tr><td>标准范围</td><td>API 692 涵盖特定型式设备的干气密封系统</td><td>API 682 涵盖泵轴密封系统</td></tr></table>
 </div>
   <div class="panel" id="panel-tasks">
-<h3>观察任务（跟着做一遍）</h3>
+<h3>观察任务</h3>
 <ol>
-<li><b>认部件：</b>依次点击动环（含螺旋槽）、静环、弹簧组、辅助密封、一级密封气通道、隔离气接口（选配）、压盖、密封腔、一次放空侧（接火炬），读出每个部件的功能。</li>
-<li><b>找螺旋槽：</b>螺旋槽在装配状态下被静环与气膜挡住、默认视角看不见：先点“拆解”（或“剖视”）把动环端面露出来，再数一数金色螺旋槽的走向：它们把气体从外径往哪个方向带？（本模型槽型：外向内 OD→ID；其他槽型也可能内向外）</li>
-<li><b>看气膜：</b>打开“气膜示意”，找到动静环之间浅青色薄层；点“拆解”再“复装”，体会“端面分离、气膜支撑”是什么意思。</li>
-<li><b>跟一口气：</b>打开“密封气 / 泄漏路径”，跟随一颗青色粒子：从一级密封气通道进来 → 沿螺旋槽向内 → 形成气膜 → 少量气体去一次放空（接火炬）；再跟一颗紫色粒子，看隔离气怎样从外侧进入、把轴承油挡在外面。</li>
-<li><b>动静之分：</b>点“播放”，确认动环随轴转，弹簧组、静环、压盖不动（弹簧在静环一侧加载）；暂停后粒子会停住不动、但仍可见，正好慢慢看；再打开“剖视”，看端面间隙与弹簧位置。</li>
-<li><b>对比思考：</b>干气密封正常运行时端面接触吗？它和泵用液体机械密封在润滑方式上有什么根本不同？（答案在对比说明的对照表）</li>
-<li><b>三态对比：</b>想一想：运行、降速、停机三种状态下，气膜分别是什么样子？低速盘车为什么是“端面接触风险区”？停机时靠什么封住气体——气膜还是弹簧？（答案在原理讲解第 2 节）</li>
+<li>先认动环、静环、弹簧、辅助密封和三个独立接口。用拆解和复装看相对位置，不据此推断真实拆装步骤。</li>
+<li>在“原理讲解”看独立二维槽形符号，理解它不等于三维端面的真实加工。</li>
+<li>复装后切换气膜概念状态，比较运行示意与另外两态。暂停是画面冻结，不是操作停机。</li>
+<li>比较青色供气终点与绿色放空终点，再看紫色接口。能否从该图判断工艺分流或实际放空去向？不能，这些不在模型内。</li>
+<li>开剖视，再点击保留半空间内的端面或壳体。只看相对关系，不把裁切面当真实断面。</li>
 </ol>
 </div>
   <div class="panel" id="panel-about">
@@ -168,7 +160,7 @@ footer{padding:0 16px 20px;color:#6b7280;font-size:12px;line-height:1.7}
       <li><b>膜厚 / 间隙夸张了：</b>真实的液膜、气膜只有微米量级，真实比例下在屏幕上根本看不见；本模型把膜厚、分离间隙放大了很多倍，只为让你看见“有层膜、两端面分开”这个事实。</li>
       <li><b>结构是简化的：</b>传动销、防转销、压紧元件、倒角、公差配合等细节都省略了；只保留讲清原理必需的部件。</li>
       <li><b>不给性能数字：</b>泄漏量、寿命、允许压力 / 转速、端面比压等数值与具体介质、工况、材料、厂家设计有关，本模型不提供、也不预测。</li>
-      <li><b>标准只讲通用概念：</b>涉及干气密封系统（API 692 类概念）时只讲“密封气、隔离气、一次放空、火炬”这类通用原理，不引用标准原文，也不声称读过标准原文。</li>
+      <li><b>标准只讲通用概念：</b>涉及干气密封系统（API 692 类概念）时只讲“密封气、隔离气、一次放空”这类通用原理，不引用标准原文，也不声称读过标准原文。</li>
       <li><b>适用范围：</b>仅用于一线操作人员理解原理、认部件、做观察训练；现场操作、检修、选型一律以设备说明书、规程和厂家资料为准。</li>
     </ul>
   </div>
@@ -1296,6 +1288,12 @@ let rotor = null, filmMesh = null, leakGroup = null, gasGroup = null;
 let parts = [], labelDivs = {}, animOn = true, speed = 1, explodeAmt = 0;
 let clippingOn = false, clipPlane = null, transparentOn = false;
 let frameCount = 0, pickBound = false, selectedId = null;
+let gasFilmState = 'running';
+const gasFilmNotes = {
+  running:'运行概念：示意气膜支承，厚度不按比例。',
+  low:'降速概念：不显示运行气膜。动压贡献可能减弱，模型不判断膜厚、接触或临界转速。',
+  stopped:'停机概念：不显示运行气膜，不推断真实停机的供气、端面接触或泄漏状态。'
+};
 const V3 = (x,y,z)=>new THREE.Vector3(x,y,z);
 
 function mat(color, o){
@@ -1306,6 +1304,23 @@ function cylX(r, len, m, seg){
   const g = new THREE.CylinderGeometry(r, r, len, seg||48);
   g.rotateZ(Math.PI/2);
   return new THREE.Mesh(g, m);
+}
+// Teaching annulus: hollow bore and two closed annular end faces.
+function annulusX(ro, ri, len, m){
+  const h = len/2;
+  const profile = [[ri,-h],[ro,-h],[ro,h],[ri,h],[ri,-h]]
+    .map(([r,y]) => new THREE.Vector2(r,y));
+  const g = new THREE.LatheGeometry(profile,64);
+  g.rotateZ(Math.PI/2);
+  return new THREE.Mesh(g,m);
+}
+function hollowDuct(curve, ro, ri, m){
+  const outer = new THREE.Mesh(new THREE.TubeGeometry(curve,40,ro,16,false),m);
+  const inner = new THREE.Mesh(new THREE.TubeGeometry(curve,40,ri,16,false),m.clone());
+  inner.material.side = THREE.BackSide;
+  const duct = new THREE.Group();
+  duct.add(outer,inner);
+  return duct;
 }
 function torusX(r, tube, m){
   const g = new THREE.TorusGeometry(r, tube, 16, 48);
@@ -1327,6 +1342,14 @@ function applyExplode(){
   parts.forEach(function(p){
     p.obj.position.copy(p.base).addScaledVector(p.explode, explodeAmt);
   });
+  syncTeachingOverlays();
+}
+function syncTeachingOverlays(){
+  const restored = explodeAmt === 0;
+  const on = id => document.getElementById(id).classList.contains('on');
+  if(filmMesh) filmMesh.visible = restored && on('btnFilm') && gasFilmState === 'running';
+  if(leakGroup) leakGroup.visible = restored && on('btnLeak');
+  if(gasGroup) gasGroup.visible = restored && on('btnLeak');
 }
 function applyClipping(){
   scene.traverse(function(o){
@@ -1382,6 +1405,9 @@ function updateLabels(){
     if(!el) return;
     if(!show){ el.style.display='none'; if(ln) ln.style.display='none'; return; }
     bb.setFromObject(p.obj); bb.getCenter(ctr);
+    if(clippingOn && clipPlane.distanceToPoint(ctr)<0){
+      el.style.display='none'; if(ln) ln.style.display='none'; return;
+    }
     const v = ctr.clone().project(camera);
     if(v.z > 1 || v.x < -1.05 || v.x > 1.05 || v.y < -1.05 || v.y > 1.05){ el.style.display='none'; if(ln) ln.style.display='none'; return; }
     const ax = (v.x*0.5+0.5)*w, ay = (-v.y*0.5+0.5)*h;
@@ -1440,6 +1466,13 @@ function onPick(ev){
   raycaster.setFromCamera({x:x,y:y}, camera);
   const hits = raycaster.intersectObjects(scene.children, true);
   for(const h of hits){
+    // Three's local clipping retains the non-negative world-space half-space.
+    if(!h.point || (clippingOn && clipPlane.distanceToPoint(h.point) < -1e-7)) continue;
+    let visible = true;
+    for(let parent=h.object; parent; parent=parent.parent){
+      if(!parent.visible){ visible=false; break; }
+    }
+    if(!visible) continue;
     let o = h.object, id = o.userData.partId;
     while(!id && o.parent){ o=o.parent; id=o.userData.partId; }
     if(id){ selectPart(id); return; }
@@ -1474,12 +1507,17 @@ function wireUI(){
   });
   document.getElementById('btnLeak').addEventListener('click', function(){
     const on = !this.classList.contains('on'); setBtn('btnLeak', on);
-    if(leakGroup) leakGroup.visible = on;
-    if(gasGroup) gasGroup.visible = on;
+    syncTeachingOverlays();
   });
   document.getElementById('btnFilm').addEventListener('click', function(){
     const on = !this.classList.contains('on'); setBtn('btnFilm', on);
-    if(filmMesh) filmMesh.visible = on;
+    syncTeachingOverlays();
+  });
+  const filmSelect = document.getElementById('filmState');
+  filmSelect.addEventListener('change', function(){
+    gasFilmState = Object.hasOwn(gasFilmNotes,this.value) ? this.value : 'running';
+    document.getElementById('filmStateNote').textContent = gasFilmNotes[gasFilmState];
+    syncTeachingOverlays();
   });
   document.getElementById('btnReset').addEventListener('click', function(){
     camera.position.set(3.8, 2.3, 4.2); controls.target.set(0,0,0); controls.update();
@@ -1498,8 +1536,9 @@ function animate(){
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
   frameCount++;
-  if(animOn && rotor){ rotor.rotation.x += dt * speed * 1.6; }
-  if(window.MODEL_TICK) MODEL_TICK(dt, animOn ? speed : 0);
+  const pace = animOn && gasFilmState !== 'stopped' ? speed : 0;
+  if(rotor){ rotor.rotation.x += dt * pace * 1.6; }
+  if(window.MODEL_TICK) MODEL_TICK(dt, pace);
   controls.update();
   renderer.render(scene, camera);
   updateLabels();
@@ -1554,6 +1593,7 @@ function init(){
   buildLabels(); buildPartList(); wireUI();
   if(window.innerWidth <= 480){ setBtn('btnLabels', false); } else { setBtn('btnLabels', true); }
   setBtn('btnPlay', true); setBtn('btnFilm', true);
+  syncTeachingOverlays();
   animate();
   setTimeout(runSelfTest, 600);
 }
@@ -1576,43 +1616,32 @@ function MODEL_BUILD(){
   const ceramic = mat(0xe5e7eb, {roughness:0.3, metalness:0.1});
   const carbon = mat(0x374151, {roughness:0.6});
   const rubber = mat(0x111827, {roughness:0.9, metalness:0.05});
-  const gold = mat(0xf59e0b, {roughness:0.35, metalness:0.7});
   // 轴
   const shaft = cylX(0.30, 4.6, steel);
   registerPart('shaft','轴','压缩机转轴，带动动环旋转。','转轴由压缩机转子带动旋转；动环随轴转动，是干气密封的旋转侧。', shaft, V3(0,0,0), V3(0,0,0), null, rotor);
   // 轴套
-  const sleeve = cylX(0.37, 2.4, brass);
+  const sleeve = annulusX(0.37,0.30,2.4,brass);
   registerPart('sleeve','轴套','套在轴上，安装动环组件。','轴套套在转轴上，动环组件装在轴套上；轴套与轴之间有辅助密封。', sleeve, V3(-0.2,0,0), V3(-0.9,0,0), null, rotor);
   // 动环 + 螺旋槽
   const ringR = new THREE.Group();
-  ringR.add(cylX(0.60, 0.22, carbon));
-  for(let k=0;k<10;k++){
-    const a0 = k/10*Math.PI*2, pts=[];
-    for(let i=0;i<=24;i++){
-      const t=i/24, r=0.44+t*0.14, a=a0+t*0.9;
-      pts.push(new THREE.Vector3(0.12, r*Math.cos(a), r*Math.sin(a)));
-    }
-    const curve = new THREE.CatmullRomCurve3(pts);
-    ringR.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 32, 0.022, 6, false), gold));
-  }
-  const faceNote = cylX(0.60, 0.02, mat(0x1f2937,{roughness:0.25}));
-  faceNote.position.x = 0.10; ringR.add(faceNote);
-  registerPart('rotorRing','动环（含螺旋槽）','随轴旋转；端面上的螺旋槽把气体泵向密封端面，形成气膜。','动环端面（朝右）上刻有螺旋槽（金色弧线，示意）：旋转时螺旋槽把密封气从外径侧带向端面中心方向（本模型所画槽型为外向内 OD→ID 泵送；其他槽型也可能内向外泵送），气体被压缩后在端面间形成一层气膜，把动静环顶开，实现非接触运行。', ringR, V3(0.55,0,0), V3(-0.6,0,0), null, rotor);
+  ringR.add(annulusX(0.60,0.37,0.22,carbon));
+  // No raised spiral on the 3D face: the groove symbol lives in the 2D principle panel.
+  registerPart('rotorRing','动环','随轴旋转，与静环形成密封端面。','三维环带只表示端面位置；槽形仅在原理讲解的二维图中标示，不表达真实槽形、旋向或深度。', ringR, V3(0.55,0,0), V3(-0.6,0,0), null, rotor);
   // 气膜
-  filmMesh = cylX(0.63, 0.10, mat(0x67e8f9, {transparent:true, opacity:0.5, roughness:0.1, metalness:0}));
+  filmMesh = annulusX(0.58,0.42,0.024, mat(0x67e8f9, {transparent:true, opacity:0.5, roughness:0.1, metalness:0}));
   markTransparent(filmMesh, 0.5);
   filmMesh.position.set(0.72,0,0); scene.add(filmMesh);
   // 静环
   const ringS = new THREE.Group();
-  ringS.add(cylX(0.60, 0.22, ceramic));
-  registerPart('statorRing','静环','固定在壳体上不旋转，与动环保持微小气膜间隙。','静环固定不动；正常运行时它与动环端面并不接触，两者之间隔着一层很薄的气膜（示意中夸张加厚显示），端面几乎无磨损。', ringS, V3(0.88,0,0), V3(0.6,0,0));
+  ringS.add(annulusX(0.60,0.39,0.22,ceramic));
+  registerPart('statorRing','静环','固定，不随轴转。','典型设计正常运行时，端面可由气膜隔开。真实受力、间隙和接触状态不由本模型计算。', ringS, V3(0.88,0,0), V3(0.6,0,0));
   // 弹簧组（静环弹簧加载：干气密封常规布置，弹簧在静环背后、压盖侧，不随轴转动）
   const springs = new THREE.Group();
   for(let i=0;i<6;i++){
     const a=i/6*Math.PI*2;
     springs.add(helixX(1.02, 1.30, 0.09, 4, 0.028, mat(0x8b9bb4), 0.48*Math.cos(a), 0.48*Math.sin(a)));
   }
-  registerPart('spring','弹簧组（静环侧）','停机或低速时把静环推向动环，保持端面闭合。','多只小弹簧沿圆周布置在静环背后（示意画 6 只），属静环弹簧加载（干气密封常规布置）：停机、盘车或转速很低、气膜尚未建立时，弹簧力把静环推向动环、使端面保持闭合，防止气体大量泄漏；正常运行时气膜力与弹簧力、介质压力相平衡。', springs, V3(0,0,0), V3(1.25,0,0));
+  registerPart('spring','弹簧组（静环侧）','在本示意中对静环侧加载。','弹簧力是端面闭合载荷的一部分，实际状态还受端面压力等因素影响。', springs, V3(0,0,0), V3(1.25,0,0));
   // 辅助密封
   const or1 = torusX(0.40, 0.07, rubber);
   registerPart('oring1','辅助密封（动环侧 O 形圈）','动环与轴套之间的静密封。','封住动环与轴套之间的间隙，防止工艺气从动环背后绕过。', or1, V3(0.55,0,0), V3(-0.6,0,0), null, rotor);
@@ -1622,21 +1651,21 @@ function MODEL_BUILD(){
   const gaspath = new THREE.Group();
   const pts = [V3(1.0,1.75,0), V3(1.0,1.2,0), V3(0.95,0.85,0), V3(0.78,0.68,0)];
   const curve = new THREE.CatmullRomCurve3(pts);
-  gaspath.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 40, 0.09, 12, false), steel));
-  const noz = new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.16,0.14,24), brass);
+  gaspath.add(hollowDuct(curve,0.09,0.074,steel));
+  const noz = annulusX(0.16,0.075,0.14,brass); noz.rotateZ(Math.PI/2);
   noz.position.set(1.0,1.82,0); gaspath.add(noz);
-  registerPart('gaspath','一级密封气通道','把过滤后的一级密封气送到密封端面。','一级密封气（通常是经过滤的工艺气或氮气，示意不指定气源）经此通道进入密封端面外径侧，再由螺旋槽泵入端面形成气膜；多余气体分别流向工艺气侧和一次放空。', gaspath, V3(0,0,0), V3(0,1.4,0));
+  registerPart('gaspath','一级密封气入口','青色标记示意入口至端面进气侧。','示意管为开口套形，不含真实钻孔、内侧迷宫分流和再循环，采用独立颜色标记。', gaspath, V3(0,0,0), V3(0,1.4,0));
   // 隔离气接口（选配）
   const isogas = new THREE.Group();
   const isoPts = [V3(2.05,1.75,0), V3(2.05,1.25,0), V3(2.0,0.95,0), V3(1.95,0.78,0)];
   const isoCurve = new THREE.CatmullRomCurve3(isoPts);
-  isogas.add(new THREE.Mesh(new THREE.TubeGeometry(isoCurve, 40, 0.07, 12, false), steel));
-  const isoNoz = new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.13,0.12,24), brass);
+  isogas.add(hollowDuct(isoCurve,0.07,0.055,steel));
+  const isoNoz = annulusX(0.13,0.055,0.12,brass); isoNoz.rotateZ(Math.PI/2);
   isoNoz.position.set(2.05,1.82,0); isogas.add(isoNoz);
-  registerPart('isogas','隔离气接口（选配）','注入隔离气，阻止轴承油进入密封端面与放空侧。','隔离气（通常为氮气，示意不指定压力）从外侧注入，在轴承与密封之间形成气障，防止轴承油进入密封端面 / 一次放空侧；二级密封与隔离气属选配，具体配置因厂家设计而异。', isogas, V3(0,0,0), V3(1.6,0.6,0));
+  registerPart('isogas','隔离气接口','紫色标记表示独立的隔离气概念段。','位置、气源和真实供给或排放方式由具体系统设计决定。', isogas, V3(0,0,0), V3(1.6,0.6,0));
   // 压盖
   const gland = new THREE.Group();
-  gland.add(cylX(1.05, 0.22, darkSteel));
+  gland.add(annulusX(1.05,0.63,0.22,darkSteel));
   for(let i=0;i<6;i++){
     const a=i/6*Math.PI*2;
     const b=cylX(0.08, 0.24, steel); b.position.set(0, 0.85*Math.cos(a), 0.85*Math.sin(a)); gland.add(b);
@@ -1644,65 +1673,50 @@ function MODEL_BUILD(){
   registerPart('gland','压盖','固定静环、封闭密封腔的端盖。','压盖用螺栓固定在压缩机壳体上，静环装在压盖内；压盖同时承受工艺气压力。', gland, V3(1.42,0,0), V3(1.3,0,0));
   // 壳体（密封腔）
   const chamber = new THREE.Group();
-  const shell = cylX(1.15, 2.2, mat(0x8fa3bd,{transparent:true, opacity:0.5, side:THREE.DoubleSide}));
+  const shell = annulusX(1.15,1.08,2.2, mat(0x8fa3bd,{transparent:true, opacity:0.5, side:THREE.DoubleSide}));
   markTransparent(shell, 0.5); chamber.add(shell);
   const back = torusX(1.05, 0.08, darkSteel); back.position.x=-0.85; chamber.add(back);
-  registerPart('chamber','密封腔（壳体）','容纳密封组件的腔体，内侧为工艺气。','密封腔内侧（图中左侧）为工艺气，密封的作用就是阻止工艺气沿轴向外泄漏；腔体外侧接放空/火炬系统。', chamber, V3(0.2,0,0), V3(1.9,0,0));
-  // 一次放空侧
+  registerPart('chamber','密封腔（壳体）','容纳密封组件的教学壳体。','空心环壳用于认部件；不画真实接口、钻孔和承压边界。', chamber, V3(0.2,0,0), V3(1.9,0,0));
+  // 一次放空侧（接口和示意隔离环；不建真实内部孔道）
   const vent = new THREE.Group();
   for(let i=0;i<3;i++){
     const t = torusX(0.44, 0.03, darkSteel); t.position.x = 1.58+i*0.12; vent.add(t);
   }
-  const vp = new THREE.Mesh(new THREE.CylinderGeometry(0.10,0.10,0.5,20), steel);
+  const vp = annulusX(0.10,0.075,0.50,steel); vp.rotateZ(Math.PI/2);
   vp.position.set(1.70,1.3,0); vent.add(vp);
-  registerPart('vent','一次放空侧（迷宫 + 放空口，接火炬）','少量泄漏气经此排向火炬系统。','图中右侧的细齿为迷宫密封示意（节流降压），泄漏的少量气体经顶部一次放空口排向火炬系统；放空量异常增大是密封可能出问题的信号之一（示意，不给数值标准）。', vent, V3(0,0,0), V3(1.6,0.6,0));
-  // 密封气 / 泄漏粒子（一级密封气 + 一次放空 + 隔离气，三路）
-  gasGroup = new THREE.Group(); gasGroup.visible = true; scene.add(gasGroup);
-  window._gasCurve = curve;
-  window._isoCurve = isoCurve;
+  registerPart('vent','一次放空侧','绿色标记概念性地指向一次放空口。','端面泄漏和工艺侧迷宫旁路是不同路径。一次放空的接管和去向取决于设计；本图不模拟泄漏或放空。', vent, V3(0,0,0), V3(1.6,0.6,0));
+  // Three independent flow annotations, not a fluid model. Depth-independent by design.
+  // Retained-half clipping still applies; overlays are never members of a pickable part.
+  gasGroup = new THREE.Group(); scene.add(gasGroup);
+  const routes = {
+    feed:new THREE.CatmullRomCurve3([...pts,V3(0.72,0.60,0)]),
+    vent:new THREE.CatmullRomCurve3([V3(0.72,0.415,0),V3(0.95,0.39,0),V3(1.35,0.51,0),V3(1.70,0.97,0),V3(1.70,1.55,0)]),
+    iso:isoCurve
+  };
   window._gasParts = [];
-  for(let i=0;i<24;i++){
-    const s = new THREE.Mesh(new THREE.SphereGeometry(0.04,10,10),
-      new THREE.MeshBasicMaterial({color: i%3===0 ? 0x22c55e : 0x67e8f9}));
-    s.userData = {ph:i/24, kind:'gas'}; gasGroup.add(s); window._gasParts.push(s);
-  }
-  for(let i=0;i<6;i++){
-    const s = new THREE.Mesh(new THREE.SphereGeometry(0.045,10,10),
-      new THREE.MeshBasicMaterial({color:0xa78bfa}));
-    s.userData = {ph:i/6, kind:'iso'}; gasGroup.add(s); window._gasParts.push(s);
+  for(const [kind,color,phase,n] of [['feed',0x67e8f9,0,10],['vent',0x22c55e,.043,10],['iso',0xa78bfa,.071,8]]){
+    const path = routes[kind];
+    for(let i=0;i<n;i++){
+      const s=new THREE.Mesh(new THREE.SphereGeometry(0.037,10,10),
+        new THREE.MeshBasicMaterial({color,depthTest:false,depthWrite:false,transparent:true}));
+      s.userData={p:(i/n+phase)%1,kind,path};
+      s.renderOrder=12;
+      gasGroup.add(s); window._gasParts.push(s);
+    }
   }
   setBtn('btnLeak', true);
+  MODEL_TICK(0,0);
 }
-function MODEL_TICK(dt, spd){
+function MODEL_TICK(dt,spd){
   if(!window._gasParts) return;
-  window._gasParts.forEach(function(s){
-    // 暂停时相位冻结、粒子仍可见：可见性与运动速度解耦
-    if(spd>0){
-      if(s.userData.p===undefined) s.userData.p = s.userData.ph;
-      s.userData.p = (s.userData.p + dt*0.10*spd) % 1;
-    }else if(s.userData.p===undefined){ s.userData.p = s.userData.ph; }
-    const p = s.userData.p;
-    if(s.userData.kind==='iso'){
-      if(p < 0.45){
-        const q = p/0.45;
-        s.position.copy(window._isoCurve.getPoint(q));
-      }else{
-        const q = (p-0.45)/0.55;
-        s.position.set(1.95 - q*0.25, 0.78 + q*0.55, 0.1*Math.sin(q*6));
-      }
-    }else if(p < 0.35){
-      const q = p/0.35;
-      const pt = window._gasCurve.getPoint(q);
-      s.position.copy(pt);
-    }else if(p < 0.75){
-      const q = (p-0.35)/0.4, r = 0.58 - q*0.16, a = q*5.2 + s.userData.ph*6.28;
-      s.position.set(0.72, r*Math.cos(a), r*Math.sin(a));
-    }else{
-      const q = (p-0.75)/0.25;
-      s.position.set(0.88 + q*0.7, 0.42 + q*0.9, 0.1*Math.sin(q*6));
-    }
-    s.visible = gasGroup.visible;
-  });
+  for(const mark of window._gasParts){
+    const model=mark.userData;
+    // Shared illustrative time scale, independent cyclic phases and distinct continuous paths.
+    // Fade out/in at repeat endpoints instead of visually jumping on each cycle.
+    if(spd>0) model.p=(model.p+dt*.16*spd)%1;
+    mark.position.copy(model.path.getPointAt(model.p));
+    mark.material.opacity=Math.min(1,model.p/.035,(1-model.p)/.035);
+  }
 }
 
 </script>
@@ -1715,5 +1729,9 @@ document.querySelectorAll('.tabs button').forEach(function(b){
     document.getElementById('panel-'+b.dataset.tab).classList.add('on');
   });
 });
+</script>
+<script>
+/* SITE-01 V0.2 纠正版沿用：WebGL 不可用提示（仅检测与提示，不改三维模型/几何）。WebGL 可用时移除提示；不可用时保留提示。 */
+(function(){try{var c=document.createElement('canvas');var g=c.getContext('webgl')||c.getContext('experimental-webgl');if(g){var n=document.getElementById('webgl-fallback');if(n&&n.parentNode)n.parentNode.removeChild(n);}}catch(e){/* 保留提示 */}})();
 </script>
 </body></html>

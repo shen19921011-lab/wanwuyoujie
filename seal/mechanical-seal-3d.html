@@ -72,8 +72,9 @@ footer{padding:0 16px 20px;color:#6b7280;font-size:12px;line-height:1.7}
 }
 </style></head>
 <body>
+<div id="webgl-fallback" role="alert" style="margin:12px;padding:12px 16px;background:#fff3cd;border:1px solid #e6c87a;color:#5c4a12;border-radius:8px;font-size:15px;line-height:1.6">⚠ 当前浏览器不支持 WebGL，三维模型无法显示。本页的文字说明、按钮与部件清单仍可查看；请换用支持 WebGL 的现代浏览器（Chrome / Edge / Firefox 最新版），或开启硬件加速后重试。本提示为 SITE-01 V0.2 纠正版沿用；三维模型本身未改动。</div>
 <header><h1>泵用机械密封 · 三维交互教学模型<span class="badge">示意模型 · 非工程尺寸</span></h1><p>单端面机械密封：动环、静环、弹簧、辅助密封圈、轴套、压盖、密封腔、冲洗接口</p></header>
-<div class="warn">⚠ <b>示意模型，非工程尺寸，不代表任何厂家具体产品。</b>尺寸、膜厚、间隙均为教学示意比例；气膜 / 液膜厚度与分离间隙已夸张显示。模型不提供泄漏量、寿命、允许压力等工程性能预测。</div>
+<div class="warn">⚠ <b>示意模型，非工程尺寸，不代表任何厂家具体产品。</b>尺寸、膜厚、间隙均为教学示意比例；气膜 / 液膜厚度与分离间隙已夸张显示。模型不提供泄漏量、寿命、允许压力等工程性能预测。仅为通用教学，不用于选型、运行、检修、诊断或制造。剖视只是裁切观察，无封闭剖面、实际流道孔壁或配合尺寸。</div>
 <main>
 <section class="view">
   <canvas id="gl"></canvas><div id="labels"><svg id="leaders"></svg></div>
@@ -90,6 +91,7 @@ footer{padding:0 16px 20px;color:#6b7280;font-size:12px;line-height:1.7}
     <button id="btnFilm" class="on">💠 液膜示意</button>
     <button id="btnReset">🎯 视角复位</button>
   </div>
+  <p class="legend">蓝色环带只示意装配状态的液膜位置。拆解时隐藏液膜和概念位置标记；剖切图不等于真实孔道。</p>
   <div class="legend"><b>图例：</b><span class="dot" style="background:#38bdf8"></span>端面液膜（夸张加厚）<span class="dot" style="background:#ef4444"></span>①主密封面泄漏<span class="dot" style="background:#f97316"></span>②动环侧辅助密封<span class="dot" style="background:#eab308"></span>③静环侧辅助密封<span class="dot" style="background:#a855f7"></span>④压盖垫片<span class="dot" style="background:#22d3ee"></span>⑤接口 / 轴套　<b>操作：</b>左键拖动旋转 · 滚轮 / 双指缩放 · 右键拖动平移 · 点击部件查看说明</div>
 </section>
 <aside class="side">
@@ -108,15 +110,15 @@ footer{padding:0 16px 20px;color:#6b7280;font-size:12px;line-height:1.7}
   </div>
   <div class="panel" id="panel-principle">
 <h3>机械密封是怎样封住液体的</h3>
-<p><b>结论先说：</b>靠一对紧贴的端面（动环 + 静环）把液体挡在密封腔里；端面之间有一层极薄的液膜，既润滑又辅助密封；端面以外的缝隙由 O 形圈等辅助密封封住。</p>
+<p><b>结论先说：</b>靠动环与静环组成的端面密封副限制液体外泄；端面之间有一层极薄的液膜，既润滑又辅助密封；端面以外的缝隙由 O 形圈等辅助密封封住。</p>
 <h4>1. 主密封面：动环 × 静环</h4>
-<ul><li>动环随轴转，静环不动；两端面在弹簧力和介质压力作用下贴合，相对滑动。</li>
-<li>端面间有一层很薄的液膜（本模型夸张加厚、蓝色半透明显示）：液膜润滑端面、带走摩擦热，同时本身也起到一定的封堵作用；端面实际处于<b>混合润滑</b>状态——以液膜润滑为主，局部仍有微观接触。</li><li>端面并非绝对零泄漏：微量<b>受控微泄漏正常</b>，不必追求绝对零泄漏；但端面不能“干磨”，一旦液膜消失、无液膜干磨，端面会迅速过热甚至开裂。</li></ul>
+<ul><li>动环随轴转，静环不动；端面相对运动；弹簧力与流体载荷共同影响端面状态。</li>
+<li>端面间有一层很薄的液膜（本模型夸张加厚、蓝色半透明显示）：液膜润滑端面、带走摩擦热，同时本身也起到一定的封堵作用；实际润滑及接触状态随设计与工况而异，混合润滑是可能状态之一。</li><li>端面并非绝对零泄漏：微量<b>受控微泄漏正常</b>，不必追求绝对零泄漏；但端面不能“干磨”，一旦液膜消失、无液膜干磨，端面会迅速过热甚至开裂。</li></ul>
 <h4>2. 辅助密封：O 形圈</h4>
 <ul><li>动环与轴套之间、静环与压盖之间是“静止的缝”，由 O 形圈封住；没有它，液体就从端面背后绕过去了。</li>
 <li>辅助密封失效（老化、溶胀、挤出）是机械密封泄漏的常见原因之一。</li></ul>
 <h4>3. 弹簧与冲洗</h4>
-<ul><li>弹簧提供持续的轴向推力，保证停机、开车、压力波动时端面仍贴合。<b>本模型为推环式动环侧弹簧布置</b>（弹簧在动环一侧、随轴转动）；另有静环侧弹簧加载的型式，弹簧在静环一侧、不随轴转动。</li>
+<ul><li>弹簧提供持续的轴向推力，是闭合载荷的一部分；模型不预测启停工况下的实际接触。<b>本模型为推环式动环侧弹簧布置</b>（弹簧在动环一侧、随轴转动）；另有静环侧弹簧加载的型式，弹簧在静环一侧、不随轴转动。</li>
 <li>冲洗液从冲洗接口进入密封腔，冷却端面、润滑端面、冲走杂质；冲洗不畅时端面容易过热、结焦或干磨。</li></ul>
 <h4>4. 典型泄漏点（点“泄漏路径”按钮查看，4 个密封点 + 1 类接口 / 轴套）</h4>
 <ul><li><span style="color:#ef4444">● ① 红色粒子：主密封面泄漏</span>——液体从动静环端面之间穿过，多见于端面磨损、变形或液膜被破坏时。</li>
@@ -124,41 +126,41 @@ footer{padding:0 16px 20px;color:#6b7280;font-size:12px;line-height:1.7}
 <li><span style="color:#a16207">● ③ 黄色粒子：静环—压盖间辅助密封 / 垫片泄漏</span>——液体从静环侧 O 形圈或垫片处绕过，原因与②类似。</li>
 <li><span style="color:#9333ea">● ④ 紫色粒子：压盖—泵体（密封腔端面）垫片泄漏</span>——液体从压盖与泵体结合面的垫片处外泄，多见于垫片老化、压紧力不足或结合面不平。</li>
 <li><span style="color:#0891b2">● ⑤ 青色粒子：接口与轴套类</span>——冲洗 / 急冷 / 隔离液管路接口处泄漏（接头松动、密封损坏），以及轴套损伤（磨损、腐蚀、划伤）导致动环侧辅助密封失效而泄漏。</li></ul>
-<p>4 个密封点要逐个排查：先看清泄漏从哪个点出来，再判断原因；同一处外漏也可能由多个点同时引起。</p>
+<p>五色粒子只标概念位置，并非实际流线。不要据此判断泄漏量、原因、严重性或排查顺序。</p>
 <p style="color:#475569">以上为通用原理示意；具体泄漏原因判断要结合现场泄漏量变化、温度、振动等实际征兆综合分析，本模型不作故障诊断结论。</p>
 </div>
   <div class="panel" id="panel-compare">
 <h3>单端面与双端面机械密封</h3>
 <table><tr><th>类型</th><th>结构</th><th>特点（通用原理）</th><th>适用场合（示意）</th></tr>
 <tr><td><b>单端面</b></td><td>只有一对动静环端面</td><td>结构简单、成本低；介质直接作用在端面一侧</td><td>一般介质、无毒、无害、允许微量泄漏的场合</td></tr>
-<tr><td><b>双端面</b></td><td>两对动静环端面，中间通缓冲液 / 隔离液</td><td>两端面之间有液体屏障；外侧端面可阻止介质外泄，也可阻止外界杂质进入</td><td>有毒、有害、易燃、贵重或不允许泄漏的介质</td></tr></table>
+<tr><td><b>双端面</b></td><td>两对动静环端面，中间通缓冲液 / 隔离液</td><td>两端面之间有液体屏障；外侧端面有助限制外泄并隔开外界杂质，效果取决于系统设计及工况</td><td>有毒、有害、易燃、贵重或不允许泄漏的介质</td></tr></table>
 <h4>双端面的三种物理布置（只讲朝向，不对应压力分级）</h4>
 <table><tr><th>布置</th><th>两端面朝向</th><th>说明（通用原理）</th></tr>
 <tr><td><b>面对面</b></td><td>两动环的端面相向</td><td>两端面之间通缓冲液 / 隔离液；面对面多用于有压场合，具体以厂商选型为准</td></tr>
-<tr><td><b>背对背</b></td><td>两动环的端面相背</td><td>两端面之间通缓冲液 / 隔离液；隔离液漏向介质侧，可防止介质外泄</td></tr>
+<tr><td><b>背对背</b></td><td>两动环的端面相背</td><td>两端面之间通缓冲液 / 隔离液；在适当压差与密封状态下，泄漏趋势可朝介质侧</td></tr>
 <tr><td><b>串联式</b></td><td>两端面同向串联</td><td>内侧端面封介质，外侧端面封缓冲液 / 隔离液</td></tr></table>
 <p><b>布置与压力分级是两个维度，不可互推：</b>上面三种是两端面的物理朝向；下面的 Arrangement 2 / 3 是缓冲液 / 隔离液相对密封腔压力的高低。一种布置可以配无压系统，也可以配有压系统，具体组合以设计文件和厂家选型为准，不要把“面对面”等同于某一种 Plan。</p>
 <h4>Arrangement 2 / 3 与 Plan 52 / 53 / 54 类概念（只讲通用原理）</h4>
-<ul><li><b>Arrangement 2（无压）：</b>缓冲液压力低于密封腔压力；介质允许微量漏入缓冲液，缓冲液不向外漏。</li>
-<li><b>Arrangement 3（有压）：</b>隔离液压力高于密封腔压力；只许隔离液向介质侧微漏，介质不向外漏。</li>
+<ul><li><b>Arrangement 2（无压）：</b>缓冲液压力低于密封腔压力；介质允许微量漏入缓冲液，不由示意判断实际外泄。</li>
+<li><b>Arrangement 3（有压）：</b>隔离液压力高于密封腔压力；正常压差下泄漏趋势可朝介质侧，不代表零外泄。</li>
 <li><b>Plan 52 类：</b>无压缓冲液系统——缓冲液不加压，靠储罐、换热器循环冷却；介质微量漏入缓冲液可被发现。</li>
-<li><b>Plan 53 类：</b>有压隔离液系统——隔离液压力高于介质压力，用蓄能器等保压；隔离液向介质侧微漏，介质不向外漏。
+<li><b>Plan 53 类：</b>有压隔离液系统——隔离液压力高于介质压力，用蓄能器等保压；正常压差下隔离液可能向介质侧微漏，不保证零外泄。
 <ul><li><b>53A：</b>储罐顶部直接用氮气加压。</li>
 <li><b>53B：</b>用气囊式蓄能器隔离气液，可达更高压力。</li>
 <li><b>53C：</b>用活塞式蓄能器、以密封腔压力为基准自动跟踪，适用于密封腔压力波动大的场合。</li></ul></li>
 <li><b>Plan 54 类：</b>外供隔离液系统——由外部系统持续供给加压隔离液并循环冷却。</li></ul>
-<p><b>口诀：</b>52 缓冲液压力低、允许内漏；53 / 54 隔离液压力高、只许隔离液外漏。</p>
+<p><b>口诀：</b>52 缓冲液压力低、允许内漏；53 / 54 隔离液通常保持相对高压，用于比较设计概念。</p>
 <p style="color:#475569">以上为通用概念介绍，未核实标准原文；具体方案选型与系统配置以设计文件和厂家资料为准。</p>
 </div>
   <div class="panel" id="panel-tasks">
 <h3>观察任务（跟着做一遍）</h3>
 <ol>
 <li><b>认部件：</b>依次点击动环、静环、弹簧、O 形圈、压盖、密封腔、冲洗接口，读出每个部件的功能；再点“拆解”，看各部件沿轴向的相对位置。</li>
-<li><b>动静之分：</b>点“播放”，注意动环、弹簧、轴套随轴转动，静环、压盖、密封腔不动；暂停后从端面处观察动静环的贴合位置。</li>
+<li><b>动静之分：</b>点“播放”，注意动环、弹簧、轴套随轴转动，静环、压盖、密封腔不动；暂停后观察动静环相对位置。</li>
 <li><b>找液膜：</b>打开“液膜示意”，找到动静环之间蓝色半透明薄层；想一想：这层膜太厚或消失了，端面会怎样？（答案在原理讲解第 1 节）</li>
-<li><b>看泄漏：</b>打开“泄漏路径”，逐个区分 4 个密封点：①红色（主密封面）、②橙色（动环—轴套间辅助密封）、③黄色（静环—压盖间辅助密封 / 垫片）、④紫色（压盖—泵体垫片），再看⑤青色（接口与轴套类）；暂停后粒子会停住不动、但仍可见，正好逐个看清每条路径从哪里出来。</li>
+<li><b>看泄漏：</b>打开“泄漏路径”，逐个区分 4 个密封点：①红色（主密封面）、②橙色（动环—轴套间辅助密封）、③黄色（静环—压盖间辅助密封 / 垫片）、④紫色（压盖—泵体垫片），再看⑤青色（接口与轴套类）；暂停后粒子会停住不动、但仍可见，仅用来认图例位置，不当作流线。</li>
 <li><b>剖视：</b>打开“剖视”，从剖面看端面、O 形圈、弹簧的装配关系；再打开“透明”，看压盖与密封腔内部。</li>
-<li><b>对比思考：</b>如果介质有毒、不允许外泄，单端面够吗？双端面的三种“布置”与“有压 / 无压”是两个维度：想一想，为什么不能从“面对面”直接推出它用的是无压系统？（答案在对比说明）</li>
+<li><b>对比思考：</b>仅凭单端面/双端面名称，能判断方案是否满足允许泄漏要求吗？双端面的三种“布置”与“有压 / 无压”是两个维度：想一想，为什么不能从“面对面”直接推出它用的是无压系统？（答案在对比说明）</li>
 </ol>
 </div>
   <div class="panel" id="panel-about">
@@ -1307,6 +1309,23 @@ function cylX(r, len, m, seg){
   g.rotateZ(Math.PI/2);
   return new THREE.Mesh(g, m);
 }
+// Teaching annulus: hollow bore and two closed annular end faces.
+function annulusX(ro, ri, len, m){
+  const h = len/2;
+  const profile = [[ri,-h],[ro,-h],[ro,h],[ri,h],[ri,-h]]
+    .map(([r,y]) => new THREE.Vector2(r,y));
+  const g = new THREE.LatheGeometry(profile,64);
+  g.rotateZ(Math.PI/2);
+  return new THREE.Mesh(g,m);
+}
+function hollowDuct(curve, ro, ri, m){
+  const outer = new THREE.Mesh(new THREE.TubeGeometry(curve,40,ro,16,false),m);
+  const inner = new THREE.Mesh(new THREE.TubeGeometry(curve,40,ri,16,false),m.clone());
+  inner.material.side = THREE.BackSide;
+  const duct = new THREE.Group();
+  duct.add(outer,inner);
+  return duct;
+}
 function torusX(r, tube, m){
   const g = new THREE.TorusGeometry(r, tube, 16, 48);
   g.rotateY(Math.PI/2);
@@ -1327,6 +1346,14 @@ function applyExplode(){
   parts.forEach(function(p){
     p.obj.position.copy(p.base).addScaledVector(p.explode, explodeAmt);
   });
+  syncTeachingOverlays();
+}
+function syncTeachingOverlays(){
+  const restored = explodeAmt === 0;
+  const on = id => document.getElementById(id).classList.contains('on');
+  if(filmMesh) filmMesh.visible = restored && on('btnFilm');
+  if(leakGroup) leakGroup.visible = restored && on('btnLeak');
+  if(gasGroup) gasGroup.visible = restored && on('btnLeak');
 }
 function applyClipping(){
   scene.traverse(function(o){
@@ -1382,6 +1409,9 @@ function updateLabels(){
     if(!el) return;
     if(!show){ el.style.display='none'; if(ln) ln.style.display='none'; return; }
     bb.setFromObject(p.obj); bb.getCenter(ctr);
+    if(clippingOn && clipPlane.distanceToPoint(ctr)<0){
+      el.style.display='none'; if(ln) ln.style.display='none'; return;
+    }
     const v = ctr.clone().project(camera);
     if(v.z > 1 || v.x < -1.05 || v.x > 1.05 || v.y < -1.05 || v.y > 1.05){ el.style.display='none'; if(ln) ln.style.display='none'; return; }
     const ax = (v.x*0.5+0.5)*w, ay = (-v.y*0.5+0.5)*h;
@@ -1440,6 +1470,13 @@ function onPick(ev){
   raycaster.setFromCamera({x:x,y:y}, camera);
   const hits = raycaster.intersectObjects(scene.children, true);
   for(const h of hits){
+    // Three's local clipping retains the non-negative world-space half-space.
+    if(!h.point || (clippingOn && clipPlane.distanceToPoint(h.point) < -1e-7)) continue;
+    let visible = true;
+    for(let parent=h.object; parent; parent=parent.parent){
+      if(!parent.visible){ visible=false; break; }
+    }
+    if(!visible) continue;
     let o = h.object, id = o.userData.partId;
     while(!id && o.parent){ o=o.parent; id=o.userData.partId; }
     if(id){ selectPart(id); return; }
@@ -1474,12 +1511,11 @@ function wireUI(){
   });
   document.getElementById('btnLeak').addEventListener('click', function(){
     const on = !this.classList.contains('on'); setBtn('btnLeak', on);
-    if(leakGroup) leakGroup.visible = on;
-    if(gasGroup) gasGroup.visible = on;
+    syncTeachingOverlays();
   });
   document.getElementById('btnFilm').addEventListener('click', function(){
     const on = !this.classList.contains('on'); setBtn('btnFilm', on);
-    if(filmMesh) filmMesh.visible = on;
+    syncTeachingOverlays();
   });
   document.getElementById('btnReset').addEventListener('click', function(){
     camera.position.set(3.8, 2.3, 4.2); controls.target.set(0,0,0); controls.update();
@@ -1554,6 +1590,7 @@ function init(){
   buildLabels(); buildPartList(); wireUI();
   if(window.innerWidth <= 480){ setBtn('btnLabels', false); } else { setBtn('btnLabels', true); }
   setBtn('btnPlay', true); setBtn('btnFilm', true);
+  syncTeachingOverlays();
   animate();
   setTimeout(runSelfTest, 600);
 }
@@ -1580,36 +1617,36 @@ function MODEL_BUILD(){
   const shaft = cylX(0.30, 4.6, steel);
   registerPart('shaft','轴','泵轴，带动动环旋转。','泵轴由电机驱动旋转；动环通过轴套、传动销等随轴一起转动，是机械密封的旋转侧。', shaft, V3(0,0,0), V3(0,0,0), null, rotor);
   // 轴套
-  const sleeve = cylX(0.37, 2.4, brass);
+  const sleeve = annulusX(0.37,0.30,2.4,brass);
   registerPart('sleeve','轴套','套在轴上，保护轴并安装动环。','轴套套在泵轴上，动环组件装在轴套上；轴套与轴之间也有辅助密封（示意中未单独画出）。', sleeve, V3(-0.2,0,0), V3(-0.9,0,0), null, rotor);
   // 弹簧
   const spring = helixX(-0.55, 0.38, 0.48, 7, 0.045, mat(0x8b9bb4));
-  registerPart('spring','弹簧（推环式动环侧）','提供轴向推力，使动环压向静环。','弹簧的轴向力把动环压向静环，使两端面在停机、开车和压力波动时仍能保持贴合；弹簧力只是端面比压的一部分来源。本模型为推环式动环侧弹簧布置，另有静环侧弹簧加载的型式。', spring, V3(0,0,0), V3(-1.5,0,0), null, rotor);
+  registerPart('spring','弹簧（推环式动环侧）','为端面提供轴向加载。','本示意弹簧随动环和轴旋转。弹簧是端面闭合载荷的一项来源；不据此判断所有状态下的端面接触。', spring, V3(0,0,0), V3(-1.5,0,0), null, rotor);
   // 动环
   const ringR = new THREE.Group();
-  ringR.add(cylX(0.60, 0.22, carbon));
-  const faceR = cylX(0.60, 0.03, mat(0x1f2937,{roughness:0.25}));
+  ringR.add(annulusX(0.60,0.37,0.22,carbon));
+  const faceR = annulusX(0.60,0.39,0.03, mat(0x1f2937,{roughness:0.25}));
   faceR.position.x = 0.11; ringR.add(faceR);
-  registerPart('rotorRing','动环','随轴旋转的密封环，端面与静环贴合。','动环随轴旋转；其端面（图中朝右的深色面）与静环端面贴合，构成主密封面。端面材料与平面度决定密封性能（示意模型不做性能预测）。', ringR, V3(0.55,0,0), V3(-0.6,0,0), null, rotor);
+  registerPart('rotorRing','动环','随轴旋转，与静环配对构成主密封。','深色环带是本示意的动环端面。端面实际间隙、接触与润滑状态取决于设计和工况。', ringR, V3(0.55,0,0), V3(-0.6,0,0), null, rotor);
   // 动环 O 形圈
   const or1 = torusX(0.40, 0.07, rubber);
   registerPart('oring1','辅助密封圈（动环侧 O 形圈）','动环与轴套之间的静密封。','O 形圈封住动环与轴套之间的间隙，防止介质从动环背后绕过去；它是“辅助密封”，与主密封端面配合工作。', or1, V3(0.55,0,0), V3(-0.6,0,0), null, rotor);
   // 液膜
-  filmMesh = cylX(0.63, 0.06, mat(0x38bdf8, {transparent:true, opacity:0.55, roughness:0.1, metalness:0}));
+  filmMesh = annulusX(0.58,0.41,0.022, mat(0x38bdf8, {transparent:true, opacity:0.55, roughness:0.1, metalness:0}));
   markTransparent(filmMesh, 0.55);
   filmMesh.position.set(0.69,0,0); scene.add(filmMesh);
   // 静环
   const ringS = new THREE.Group();
-  ringS.add(cylX(0.60, 0.22, ceramic));
-  const faceS = cylX(0.60, 0.03, mat(0xf8fafc,{roughness:0.2, metalness:0.05}));
+  ringS.add(annulusX(0.60,0.39,0.22,ceramic));
+  const faceS = annulusX(0.60,0.39,0.03, mat(0xf8fafc,{roughness:0.2, metalness:0.05}));
   faceS.position.x = -0.11; ringS.add(faceS);
-  registerPart('statorRing','静环','固定在压盖上不旋转，与动环形成密封端面。','静环固定在压盖（静止件）上不随轴转动；其端面与动环端面相对滑动，两端面之间有一层很薄的液膜（示意中夸张加厚显示）。', ringS, V3(0.83,0,0), V3(0.6,0,0));
+  registerPart('statorRing','静环','固定，不随轴转。','与动环构成密封副。蓝色是夸张的液膜概念，实际薄膜和接触状态与工况有关。', ringS, V3(0.83,0,0), V3(0.6,0,0));
   // 静环 O 形圈
   const or2 = torusX(0.52, 0.07, rubber);
   registerPart('oring2','辅助密封圈（静环侧 O 形圈）','静环与压盖之间的静密封。','封住静环与压盖之间的间隙，防止介质从静环背后泄漏。', or2, V3(0.97,0,0), V3(0.9,0,0));
   // 压盖
   const gland = new THREE.Group();
-  gland.add(cylX(1.05, 0.22, darkSteel));
+  gland.add(annulusX(1.05,0.63,0.22,darkSteel));
   for(let i=0;i<6;i++){
     const a=i/6*Math.PI*2;
     const b=cylX(0.08, 0.24, steel); b.position.set(0, 0.85*Math.cos(a), 0.85*Math.sin(a)); gland.add(b);
@@ -1620,17 +1657,17 @@ function MODEL_BUILD(){
   registerPart('gasket','压盖垫片','压盖与泵体（密封腔端面）之间的静密封垫片。','垫片封住压盖与泵体结合面的缝隙，是第 ④ 个密封点；垫片老化、压紧力不足或结合面不平时，液体会从这里外泄。', gasket, V3(1.06,0,0), V3(1.5,0,0));
   // 密封腔
   const chamber = new THREE.Group();
-  const shell = cylX(1.15, 1.7, mat(0x8fa3bd,{transparent:true, opacity:0.5, side:THREE.DoubleSide}));
+  const shell = annulusX(1.15,1.08,1.7, mat(0x8fa3bd,{transparent:true, opacity:0.5, side:THREE.DoubleSide}));
   markTransparent(shell, 0.5); chamber.add(shell);
   const back = torusX(1.05, 0.08, darkSteel); back.position.x=-0.85; chamber.add(back);
   registerPart('chamber','密封腔','容纳密封组件的腔体，内有被密封介质。','密封腔是泵体的一部分，里面充满被密封的液体介质；机械密封就装在这个腔体内，介质压力作用在密封端面上。', chamber, V3(0.2,0,0), V3(1.9,0,0));
   // 冲洗接口
   const flush = new THREE.Group();
-  const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.12,0.55,24), steel);
+  const pipe = annulusX(0.12,0.085,0.55,steel); pipe.rotateZ(Math.PI/2);
   pipe.position.set(0.1,1.3,0); flush.add(pipe);
-  const noz = new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.17,0.12,24), brass);
+  const noz = annulusX(0.17,0.085,0.12,brass); noz.rotateZ(Math.PI/2);
   noz.position.set(0.1,1.6,0); flush.add(noz);
-  registerPart('flush','冲洗接口','引入冲洗液，冷却、润滑并带走端面热量与杂质。','冲洗液从这里进入密封腔：带走端面摩擦热、润滑端面、冲走杂质；冲洗方案不同，接口数量与接管方式也不同（示意只画一个接口）。', flush, V3(0,0,0), V3(0,1.2,0));
+  registerPart('flush','冲洗接口','示意冲洗接口的外形位置。','开口套形不代表实际钻孔或接管方式；剖视和粒子不用于判断真实流向。', flush, V3(0,0,0), V3(0,1.2,0));
   // 泄漏路径粒子（4 个密封点 + 接口 / 轴套类；默认开启，默认视角可见）
   leakGroup = new THREE.Group(); leakGroup.visible = true; scene.add(leakGroup);
   window._leakParts = [];
@@ -1668,7 +1705,7 @@ function MODEL_TICK(dt, spd){
       if(s.userData.sub===0){ s.position.set(0.1 + p*0.35, 1.55 + p*0.55, 0.15*Math.sin(p*6)); }
       else{ s.position.set(-0.2 + p*0.3, 0.4 + p*1.0, 0.3*Math.cos(p*6)); }
     }
-    s.visible = leakGroup.visible;
+    s.visible = true;
   });
 }
 
@@ -1682,5 +1719,9 @@ document.querySelectorAll('.tabs button').forEach(function(b){
     document.getElementById('panel-'+b.dataset.tab).classList.add('on');
   });
 });
+</script>
+<script>
+/* SITE-01 V0.2 纠正版沿用：WebGL 不可用提示（仅检测与提示，不改三维模型/几何）。WebGL 可用时移除提示；不可用时保留提示。 */
+(function(){try{var c=document.createElement('canvas');var g=c.getContext('webgl')||c.getContext('experimental-webgl');if(g){var n=document.getElementById('webgl-fallback');if(n&&n.parentNode)n.parentNode.removeChild(n);}}catch(e){/* 保留提示 */}})();
 </script>
 </body></html>
