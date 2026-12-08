@@ -1,0 +1,97 @@
+{
+  "protocol": "teacher-cmd/1",
+  "target": "o3d-pump-v1",
+  "baseline": {
+    "id": "O-3D",
+    "version": "1.0",
+    "sha256": "73c2d49ce25c651a34a72463cd2dab68499598356b2d651bb8b2c24cf4e906c2"
+  },
+  "capabilities": [
+    {
+      "action": "rotate",
+      "kind": "view",
+      "azimuthDeg": {
+        "min": -180,
+        "max": 180,
+        "step": 1,
+        "unit": "deg"
+      },
+      "polarDeg": {
+        "min": 3,
+        "max": 177,
+        "step": 1,
+        "unit": "deg"
+      }
+    },
+    {
+      "action": "rotate",
+      "kind": "rotor",
+      "running": "boolean",
+      "modes": [
+        "whole",
+        "principle"
+      ]
+    },
+    {
+      "action": "highlight",
+      "partId": [
+        "case",
+        "impeller",
+        "shaft",
+        "chamber",
+        "sleeve",
+        "rotating",
+        "seat",
+        "gland",
+        "bearings",
+        "housing",
+        "coupling",
+        "base",
+        null
+      ],
+      "modes": [
+        "whole",
+        "explode",
+        "principle"
+      ],
+      "requiresVisibleGroup": true,
+      "study": false
+    },
+    {
+      "action": "explode",
+      "amountPct": {
+        "min": 0,
+        "max": 100,
+        "step": 1,
+        "unit": "percent"
+      }
+    },
+    {
+      "action": "reset",
+      "params": {}
+    },
+    {
+      "action": "readState",
+      "params": {}
+    }
+  ],
+  "unavailable": [
+    "cut",
+    "zoom",
+    "pan",
+    "speed",
+    "loadDevice",
+    "network",
+    "physicalControl"
+  ],
+  "transport": {
+    "local": "same-page JSON input",
+    "parent": "exact same non-opaque HTTP(S) origin and parent window only",
+    "fileCrossWindow": false,
+    "maxUtf8Bytes": 2048,
+    "maxIdsPerPage": 1024,
+    "integerLexicalOnly": true,
+    "localIdPrefix": "demo-"
+  },
+  "runtimeAvailability": "requires initialized O-3D viewer and non-lost context; no WebGL pixel assertion"
+}

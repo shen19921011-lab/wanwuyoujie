@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>O-3D 单泵教师入口 · teacher-cmd/1（SITE-01 V0.2 最终收尾版 · 私有联调）</title>
+<meta name="description" content="SITE-01 V0.2 最终收尾版私有联调：独立 O-3D 单泵教师入口，真实 teacher-cmd/1 协议，与 /pump/ 管网入口分离。">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;color:#1c2b3a;background:#f4f7f9;line-height:1.6}
+  a{color:#0b6b52}
+  .wrap{max-width:960px;margin:0 auto;padding:0 16px 32px}
+  header{background:#0f2a44;color:#fff}
+  .nav{max-width:960px;margin:0 auto;padding:0 16px;height:56px;display:flex;align-items:center;gap:16px}
+  .nav a.brand{font-weight:700;font-size:18px;color:#fff;text-decoration:none}
+  .nav a.back{color:#cfe0ee;text-decoration:none;font-size:15px;margin-left:auto}
+  .notice{background:#fff3cd;border:1px solid #e6c87a;color:#5c4a12;border-radius:8px;padding:10px 14px;margin:16px 0 0;font-size:14px}
+  h1{font-size:26px;line-height:1.3;margin:20px 0 8px}
+  h2{font-size:20px;margin:24px 0 8px}
+  p{color:#44586a}
+  .tag{display:inline-block;font-size:12px;font-weight:600;color:#0b6b52;background:#e3f2ec;border-radius:999px;padding:3px 10px}
+  iframe{width:100%;height:520px;border:1px solid #b9c9d6;border-radius:12px;background:#fff}
+  .panel{background:#fff;border:1px solid #dfe7ee;border-radius:12px;padding:16px 18px;margin-top:16px}
+  button{padding:10px 18px;font-size:15px;border:1px solid #0f2a44;border-radius:8px;background:#0f2a44;color:#fff;cursor:pointer;font-weight:600;margin-right:8px}
+  button:disabled{opacity:.55;cursor:wait}
+  table{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}
+  th,td{border:1px solid #dfe7ee;padding:8px 10px;text-align:left;vertical-align:top}
+  th{background:#f4f7f9}
+  .pass{color:#0b6b52;font-weight:700}
+  .fail{color:#9b2226;font-weight:700}
+  .unknown{color:#5c4a12;font-weight:700}
+  .blocked{color:#5c4a12;font-weight:700}
+  #log{font-size:14px;color:#44586a;white-space:pre-wrap;word-break:break-word;max-height:220px;overflow:auto}
+  code{background:#eef2f5;border-radius:4px;padding:1px 5px;font-size:14px}
+</style>
+</head>
+<body>
+<header><div class="nav"><a class="brand" href="../">万物有解</a><a class="back" href="../">← 返回首页</a></div></header>
+<main class="wrap">
+  <p class="notice">私有联调 SITE-01 V0.2 最终收尾版 · 不公开、不部署。独立 O-3D 单泵教师入口，与 /pump/ 管网入口分离，不混用。原 V0.2 的 o3d.* 模拟已移除。</p>
+  <h1>O-3D 单泵教师入口 <span class="tag">真实 teacher-cmd/1</span></h1>
+  <p>下面是真实 O-3D V1.0 单泵查看器（<code>./viewer.html</code>，与教师包内 <code>index.html</code> 逐字一致），协议 <code>teacher-cmd/1</code>、目标 <code>o3d-pump-v1</code>。父页只通过严格信封（JSON 字符串，五个键）与它对话；动作白名单：<code>rotate / highlight / explode / reset / readState</code>。<strong>无转速控制</strong>：<code>speed</code> 不在白名单内（协议明确不可用）；转子 <code>rotate</code> 仅为定性播放/暂停，不是转速控制。协议文本见 <a href="./PROTOCOL.md">PROTOCOL.md</a>、<a href="./capabilities.json">capabilities.json</a>；直接打开 <a href="./viewer.html">viewer.html</a> 可用内置实验台（file:// 同页路径）。</p>
+
+  <iframe id="viewer" src="./viewer.html" title="O-3D 单泵查看器（同源 iframe）"></iframe>
+
+  <div class="panel">
+    <h2 style="margin-top:0">联调测试（真实浏览器黑盒）</h2>
+    <p style="margin-top:0">页面加载后自动运行；结果同时写入 <code>window.__teacherTests</code> 供测试脚本读取。超时不重发、不判成功，记为“未知（超时）”。<strong>超时锁写（SITE 父页策略，非协议）</strong>：真实变更命令超时后，后续写入被本地锁定、不发送，晚到回执忽略，<code>readState</code> 诊断仍可用；只有明确重建会话（“重建会话”按钮或套件末尾的新会话恢复）才能恢复写入。<strong>原始发送路径仅用于负例</strong>：合法变更动作在此被本地拒绝，须经正常入口发送；重建诊断（<code>site-d</code>）与正式测试（<code>site-r</code>）分开编号，全程唯一，连续运行两次不撞车。</p>
+    <button id="run" type="button">重新运行全部联调测试</button>
+    <button id="rebuild" type="button">重建会话（重载 iframe）</button>
+    <table id="results">
+      <thead><tr><th>测试项</th><th>结果</th><th>详情</th><th>耗时</th></tr></thead>
+      <tbody>
+        <tr data-test="session-read"><td>会话读状态（readState）</td><td class="st">未运行</td><td class="dt">—</td><td class="ms">—</td></tr>
+        <tr data-test="rotate-view"><td>正常命令（rotate 视角 30°/80°）</td><td class="st">未运行</td><td class="dt">—</td><td class="ms">—</td></tr>
+        <tr data-test="highlight"><td>正常命令（highlight 叶轮）</td><td class="st">未运行</td><td class="dt">—</td><td class="ms">—</td></tr>
+        <tr data-test="explode"><td>正常命令（explode 40%）</td><td class="st">未运行</td><td class="dt">—</td><td class="ms">—</td></tr>
+        <tr data-test="reject-speed"><td>拒绝（speed / 2900 rpm 不可用）</td><td class="st">未运行</td><td class="dt">—</td><td class="ms">—</td></tr>
+        <tr data-test="reject-params"><td>拒绝（explode 101 越界）</td><td class="st">未运行</td><td class="dt">—</td><td class="ms">—</td></tr>
+        <tr data-test="reject-unchanged"><td>拒绝后状态不变（复位后读回对照）</td><td class="st">未运行</td><td class="dt">—</td><td class="ms">—</td></tr>
+        <tr data-test="duplicate-id"><td>重复 ID 拒绝（DUPLICATE_ID）</td><td class="st">未运行</td><td class="dt">—</td><td class="ms">—</td></tr>
+        <tr data-test="invalid-lexical"><td>非法数值词法（40.0 拒绝）</td><td class="st">未运行</td><td class="dt">—</td><td class="ms">—</td></tr>
+        <tr data-test="wrong-target"><td>错误目标拒绝（TARGET）</td><td class="st">未运行</td><td class="dt">—</td><td class="ms">—</td></tr>
+        <tr data-test="origin-forgery"><td>来源伪造忽略（错误 origin 回执）</td><td class="st">未运行</td><td class="dt">—</td><td class="ms">—</td></tr>
+        <tr data-test="timeout-unknown"><td>超时未知（无应答，保持未知）</td><td class="st">未运行</td><td class="dt">—</td><td class="ms">—</td></tr>
+        <tr data-test="session-reestablish"><td>重建会话（重载后新会话可用）</td><td class="st">未运行</td><td class="dt">—</td><td class="ms">—</td></tr>
+        <tr data-test="window-mismatch"><td>窗口不匹配拒绝（source 非子端窗口）</td><td class="st">未运行</td><td class="dt">—</td><td class="ms">—</td></tr>
+        <tr data-test="raw-refuses-mutation"><td>原始路径拒绝合法变更动作</td><td class="st">未运行</td><td class="dt">—</td><td class="ms">—</td></tr>
+        <tr data-test="raw-negative-boundary"><td>负例边界（原始路径仍可发负例）</td><td class="st">未运行</td><td class="dt">—</td><td class="ms">—</td></tr>
+        <tr data-test="lock-on-timeout"><td>超时锁定（真实变更命令丢回执）</td><td class="st">未运行</td><td class="dt">—</td><td class="ms">—</td></tr>
+        <tr data-test="lock-blocks-writes"><td>锁写期间拒绝后续写入（未发送）</td><td class="st">未运行</td><td class="dt">—</td><td class="ms">—</td></tr>
+        <tr data-test="lock-allows-readstate"><td>锁写期间 readState 诊断仍可用</td><td class="st">未运行</td><td class="dt">—</td><td class="ms">—</td></tr>
+        <tr data-test="late-reply-ignored"><td>晚到回执忽略（不应用、不解锁、不重发）</td><td class="st">未运行</td><td class="dt">—</td><td class="ms">—</td></tr>
+        <tr data-test="raw-no-lock-bypass"><td>原始路径不能绕过锁写</td><td class="st">未运行</td><td class="dt">—</td><td class="ms">—</td></tr>
+        <tr data-test="late-reply-no-unlock"><td>迟到回执不解锁</td><td class="st">未运行</td><td class="dt">—</td><td class="ms">—</td></tr>
+        <tr data-test="session-recovery"><td>新会话恢复写入（显式重建后）</td><td class="st">未运行</td><td class="dt">—</td><td class="ms">—</td></tr>
+      </tbody>
+    </table>
+    <h2>消息日志</h2>
+    <div id="log">（空）</div>
+  </div>
+
+  <div class="panel">
+    <h2 style="margin-top:0">说明</h2>
+    <p>父端客户端改编自教师包 <code>examples/parent-client.js</code>（同源校验、回执结构校验、ID 前缀 <code>site-</code>、不重发）；超时由父页另加（2000 ms 无应答记未知，不重发、不复用 ID）。子页只接受 <code>event.source === window.parent</code> 且精确同源的消息，回复用精确 origin，不用 <code>*</code>；file:// 下跨窗消息被协议禁用。本页无登录、无密钥、无外部请求，不接真实 API，不读取、不修改 <code>/pump/</code> 的任何文件。</p>
+    <p>超时锁写（SITE 父页策略，非协议）：父端客户端在真实变更命令（rotate / highlight / explode / reset）超时后锁定后续写入——写命令在本地被拒绝、不发出，晚到回执即使来自真实子端窗口也被忽略，不自动重发；<code>readState</code> 诊断不受锁限制（锁写期间仍可发出，超时记未知）。只有明确重建会话（重载 iframe 并新建客户端）才能恢复写入；超时动作本身的实际结果未知，不以 404 探测或只读探测代替。<strong>新会话状态不能证明旧动作没有执行</strong>：新会话是全新子端、默认状态，锁期间无后续变更的证据是锁写测试的发送日志（无发送记录），不是新会话读回的状态。</p>
+    <p>请求 ID 编号：正式测试用 <code>site-r{轮次}-…</code>，重建后的诊断测试用 <code>site-d{轮次}-…</code>，两组永不重叠；每轮正式测试与诊断测试的 ID 全程唯一，同一浏览器会话连续运行两次不出现 reused ID。原始发送路径（<code>sendRaw</code>）仅用于负例：协议/目标正确、变更动作、整数词法数字的规范信封在此被本地拒绝，合法变更须经正常入口 <code>client.send</code> 发送（该入口执行 ID 校验、超限与超时锁写）；允许的负例为重复 ID、非法词法数字、错误目标、不可解析、非变更动作。<code>sendRaw</code> 超时不锁写：非法词法探针无可关联回执（子端回 id=null），超时是预期的，不是一次丢失的合法变更。</p>
+    <p style="margin-bottom:0">协议文件头自称“私有联调草案”，以文件原文为准，定性交 07 独立审查。</p>
+  </div>
+</main>
+<script>
+(function(){
+'use strict';
+/* 父端客户端：改编自 TEACHER-01 V0.1 examples/parent-client.js（同源校验与回执结构校验相同）；
+   另加超时判定：无应答记未知，不重发、不复用 ID。 */
+var frame = document.getElementById('viewer');
+var logEl = document.getElementById('log');
+var runBtn = document.getElementById('run');
+var rebuildBtn = document.getElementById('rebuild');
+var origin = location.origin, protocol = 'teacher-cmd/1', target = 'o3d-pump-v1';
+window.__teacherTests = []; window.__teacherTestsDone = false; window.__forgedIgnored = false;
+window.__lateReplyIgnored = false;
+window.__tapInvalidJson = false;
+/* 全程发送记录（跨轮累计，不在每轮复位，供连续运行两次的唯一性核对）：
+   __teacherSentIds 为正常入口发出的 id，__teacherRawIds 为原始路径发出的 id。 */
+window.__teacherSentIds = []; window.__teacherRawIds = [];
+/* 观测 tap：只记录子端回执，不参与路由。非法 JSON 信封子端回 id=null 的 INVALID_JSON，
+   父端按严格校验无法关联、正确忽略；tap 仅用于证实子端确实拒绝。 */
+window.addEventListener('message', function(e){
+  if(e.source === frame.contentWindow && e.origin === origin && typeof e.data === 'string' && e.data.indexOf('"code":"INVALID_JSON"') !== -1){
+    window.__tapInvalidJson = true;
+    log('观测到子端 INVALID_JSON 回执（id 为 null，无法关联，父端按严格校验忽略）');
+  }
+});
+var runSeq = 0, client = null, firstSessionIds = [];
+var currentRun = 0;
+var suiteRunning = false;
+function log(s){ logEl.textContent = (logEl.textContent === '（空）' ? '' : logEl.textContent + '\n') + s; }
+function setRow(name, status, cls, detail, ms){
+  var tr = document.querySelector('tr[data-test="'+name+'"]');
+  if(!tr) return;
+  tr.querySelector('.st').textContent = status; tr.querySelector('.st').className = 'st ' + cls;
+  tr.querySelector('.dt').textContent = detail; tr.querySelector('.ms').textContent = (ms == null ? '—' : ms + ' ms');
+}
+function record(name, status, cls, detail, ms){
+  setRow(name, status, cls, detail, ms);
+  window.__teacherTests.push({test:name, status:status, detail:detail, ms:ms, run:currentRun});
+}
+function makeClient(f){
+  var peer = f.contentWindow;
+  if(!/^https?:\/\//.test(origin) || !peer || peer === window) throw new Error('only a trusted same-origin HTTP(S) child is supported');
+  var sent = new Set(), pending = new Map(), closed = false;
+  /* 超时锁写状态（SITE 父页策略，非协议）：locked 为真时写命令本地拒绝；
+     timedOutIds 记录已超时锁定的命令 id，晚到回执据此忽略。readState 不触发锁。 */
+  var locked = false, timedOutIds = new Set();
+  function receive(e){
+    if(closed) return;
+    /* 晚到回执：已超时锁定的命令 id，若回执来自真实旧窗口且同源，忽略
+       （不应用、不解锁、不重发）。来源不符的伪造消息不走这条，落入下方严格校验。 */
+    if(typeof e.data === 'string' && e.data.length <= 32000 && e.source === peer && e.origin === origin){
+      var late = null; try{ late = JSON.parse(e.data); }catch(err){}
+      if(late && typeof late.id === 'string' && timedOutIds.has(late.id) && late.protocol === protocol && late.target === target){
+        window.__lateReplyIgnored = true;
+        log('忽略晚到回执（id=' + late.id + '，已超时锁定；不应用、不解锁、不重发）');
+        return;
+      }
+    }
+    if(e.source !== peer || e.origin !== origin || f.contentWindow !== peer || typeof e.data !== 'string' || e.data.length > 32000){
+      if(typeof e.data === 'string' && pending.size && e.data.indexOf('"id"') !== -1){ window.__forgedIgnored = true; log('忽略来源不符的消息（origin=' + e.origin + '）'); }
+      return;
+    }
+    var r; try{ r = JSON.parse(e.data); }catch(err){ return; }
+    if(!r || typeof r !== 'object' || Array.isArray(r) || r.protocol !== protocol || r.target !== target || typeof r.id !== 'string' || !pending.has(r.id) || typeof r.ok !== 'boolean' || typeof r.code !== 'string' || !Object.hasOwn(r, 'state')) return;
+    var required = r.ok ? ['protocol','target','id','ok','code','state'] : ['protocol','target','id','ok','code','state','message'];
+    if(Object.keys(r).length !== required.length || !required.every(function(k){ return Object.hasOwn(r, k); })) return;
+    if(r.ok ? (r.code !== 'OK' || !r.state || r.state.available !== true) : (r.code === 'OK' || typeof r.message !== 'string')) return;
+    var cb = pending.get(r.id); pending.delete(r.id); cb(r);
+  }
+  window.addEventListener('message', receive);
+  function send(id, action, params, timeoutMs){
+    return new Promise(function(resolve){
+      if(closed || typeof id !== 'string' || !/^site-[A-Za-z0-9_-]{1,59}$/.test(id) || sent.has(id) || sent.size >= 1023){ resolve({timeout:false, error:'invalid or reused parent request ID'}); return; }
+      var isRead = (action === 'readState');
+      /* 超时锁写：锁定期间写命令本地拒绝、不发出；readState 诊断不受锁限制，
+         即使子端窗口已变仍可发出（对已分离窗口的发送是无害空操作，超时记未知）。 */
+      if(locked && !isRead){ log('写入已锁定，拒绝发送：' + action + '（请重建会话后恢复写入）'); resolve({timeout:false, error:'locked: writes locked after a mutation timeout — rebuild session to resume'}); return; }
+      if(f.contentWindow !== peer && !isRead){ resolve({timeout:false, error:'invalid or reused parent request ID'}); return; }
+      var raw = JSON.stringify({protocol:protocol, target:target, id:id, action:action, params:params});
+      if(new TextEncoder().encode(raw).length > 2048){ resolve({timeout:false, error:'oversize request'}); return; }
+      var t0 = Date.now(), timer = null;
+      sent.add(id);
+      window.__teacherSentIds.push({id:id, run:currentRun});
+      pending.set(id, function(r){ clearTimeout(timer); resolve({timeout:false, data:r, ms:Date.now()-t0}); });
+      timer = setTimeout(function(){
+        pending.delete(id);
+        if(!isRead){
+          locked = true; timedOutIds.add(id);
+          log('变更命令超时：' + action + '（id=' + id + '）—— 实际结果未知；后续写入已锁定，readState 诊断仍可用，重建会话后恢复');
+        } else {
+          log('readState 诊断超时（id=' + id + '）—— 会话未应答，结果未知');
+        }
+        resolve({timeout:true, ms:Date.now()-t0});
+      }, timeoutMs || 2500);
+      log('发送 → ' + raw);
+      try{ peer.postMessage(raw, origin); }catch(e){ clearTimeout(timer); pending.delete(id); resolve({timeout:false, error:String(e)}); }
+    });
+  }
+  /* 整数词法：去掉字符串字面量后，数字字面量不得含小数点或指数。
+     协议要求整数词法（40.0 / 3e1 均非法）；含此类数字的原始消息是负例（非法词法），允许发送。 */
+  function integerLexical(raw){
+    var s = raw.replace(/"(?:[^"\\]|\\.)*"/g, '""');
+    var m = s.match(/-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g);
+    if(!m) return true;
+    for(var i=0;i<m.length;i++){ if(m[i].indexOf('.') !== -1 || m[i].indexOf('e') !== -1 || m[i].indexOf('E') !== -1) return false; }
+    return true;
+  }
+  function sendRaw(raw, id, timeoutMs){
+    return new Promise(function(resolve){
+      var parsed = null; try{ parsed = JSON.parse(raw); }catch(e){}
+      var act = (parsed && typeof parsed.action === 'string') ? parsed.action : null;
+      if(locked && act !== 'readState'){ log('写入已锁定，拒绝发送原始命令（请重建会话后恢复写入）'); resolve({timeout:false, error:'locked: writes locked after a mutation timeout — rebuild session to resume'}); return; }
+      /* 原始路径仅用于负例：合法变更动作（协议/目标正确、变更动作、整数词法数字）
+         在此拒绝，须经正常入口 client.send 发送（该入口执行 ID 校验、超限与超时锁写）。
+         允许的负例：重复 ID、非法词法数字、错误目标、不可解析、非变更动作。
+         sendRaw 超时不锁写：非法词法探针无可关联回执（子端回 id=null），超时是预期的。 */
+      if(parsed && parsed.protocol === protocol && parsed.target === target
+         && ['rotate','highlight','explode','reset'].indexOf(act) !== -1
+         && integerLexical(raw)){
+        log('原始路径拒绝合法变更动作：' + act + '（请用正常入口 client.send 发送）');
+        resolve({timeout:false, error:'raw-path-refused: legitimate mutation must use client.send'});
+        return;
+      }
+      var t0 = Date.now(), timer = null;
+      window.__teacherRawIds.push({id:id, run:currentRun});
+      pending.set(id, function(r){ clearTimeout(timer); resolve({timeout:false, data:r, ms:Date.now()-t0}); });
+      timer = setTimeout(function(){ pending.delete(id); resolve({timeout:true, ms:Date.now()-t0}); }, timeoutMs || 2500);
+      log('发送原始 → ' + raw);
+      try{ peer.postMessage(raw, origin); }catch(e){ clearTimeout(timer); pending.delete(id); resolve({timeout:false, error:String(e)}); }
+    });
+  }
+  function close(){ closed = true; pending.clear(); window.removeEventListener('message', receive); }
+  return {send:send, sendRaw:sendRaw, close:close, get peer(){ return peer; }};
+}
+function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+function coreState(s){
+  if(!s) return null;
+  var c = {mode:s.mode, selected:s.selected, explosionPct:s.explosionPct, running:s.running,
+    camera:{azimuthDeg:Math.round(s.camera.azimuthDeg*1e6)/1e6, polarDeg:Math.round(s.camera.polarDeg*1e6)/1e6, zoom:s.camera.zoom},
+    hidden:s.hidden, ghost:s.ghost, solo:s.solo, study:s.study, cut:s.cut};
+  return JSON.stringify(c);
+}
+function near(a, b, tol){ return Math.abs(a - b) <= (tol || 0.01); }
+async function runSuite(){
+  if(suiteRunning){ log('套件已在运行，忽略重复触发（防止并发共用客户端）'); return; }
+  suiteRunning = true;
+  runBtn.disabled = true; rebuildBtn.disabled = true;
+  window.__teacherTests = []; window.__teacherTestsDone = false; window.__forgedIgnored = false;
+window.__lateReplyIgnored = false;
+  var run = ++runSeq, p = 'site-r' + run + '-';
+  currentRun = run;
+  try{
+    if(!client){
+      try{ client = makeClient(frame); }
+      catch(e){ log('父端初始化失败：' + e.message + '（file:// 下跨窗联调被协议禁用，请经 HTTP(S) 打开或直接用 viewer.html 内置实验台）'); record('session-read','阻塞','blocked','父端初始化失败：' + e.message, null); window.__teacherTestsDone = true; return; }
+    }
+    // readiness: readState until available (new id per attempt)
+    var ready = null, tries = 0;
+    while(tries < 5){
+      var rr = await client.send(p + 'ready' + tries, 'readState', {}, 2500); tries++;
+      if(!rr.timeout && rr.data && rr.data.ok){ ready = {data: rr.data, ms: rr.ms}; break; }
+      if(!rr.timeout && rr.data && !rr.data.ok && rr.data.code === 'UNAVAILABLE') break;
+      await sleep(500);
+    }
+    if(!ready){
+      record('session-read','阻塞（UNAVAILABLE）','blocked','模型未就绪或 WebGL 不可用（readState 未返回可用状态），后续动作测试不伪造通过', null);
+      ['rotate-view','highlight','explode','reject-speed','reject-params','reject-unchanged','duplicate-id','invalid-lexical','wrong-target','origin-forgery','window-mismatch','raw-refuses-mutation','raw-negative-boundary','timeout-unknown','session-reestablish','lock-on-timeout','lock-blocks-writes','lock-allows-readstate','late-reply-ignored','raw-no-lock-bypass','late-reply-no-unlock','session-recovery'].forEach(function(n){ record(n,'阻塞（UNAVAILABLE）','blocked','前置 readState 不可用', null); });
+      window.__teacherTestsDone = true; return;
+    }
+    record('session-read','通过','pass','available=true；mode=' + ready.data.state.mode + '；12 部件就绪', ready.ms);
+    if(run === 1) firstSessionIds.push(p + 'ready0');
+    var r = await client.send(p + '002', 'rotate', {kind:'view', azimuthDeg:30, polarDeg:80});
+    if(!r.timeout && r.data && r.data.ok && near(r.data.state.camera.azimuthDeg, 30) && near(r.data.state.camera.polarDeg, 80)){
+      record('rotate-view','通过','pass','相机读回 azimuthDeg=' + r.data.state.camera.azimuthDeg.toFixed(2) + '，polarDeg=' + r.data.state.camera.polarDeg.toFixed(2), r.ms);
+    } else { record('rotate-view', r.timeout ? '未知（超时）' : '失败', r.timeout ? 'unknown' : 'fail', r.timeout ? '无应答' : '回执异常：' + JSON.stringify(r.data || r.error), r.ms); }
+    r = await client.send(p + '003', 'highlight', {partId:'impeller'});
+    if(!r.timeout && r.data && r.data.ok && r.data.state.selected === 'impeller'){
+      record('highlight','通过','pass','selected=impeller；高亮网格数与部件一致（由子端 verify 核对）', r.ms);
+    } else { record('highlight', r.timeout ? '未知（超时）' : '失败', r.timeout ? 'unknown' : 'fail', r.timeout ? '无应答' : '回执异常：' + JSON.stringify(r.data || r.error), r.ms); }
+    r = await client.send(p + '004', 'explode', {amountPct:40});
+    if(!r.timeout && r.data && r.data.ok && r.data.state.explosionPct === 40 && r.data.state.mode === 'explode'){
+      record('explode','通过','pass','explosionPct=40，mode=explode', r.ms);
+    } else { record('explode', r.timeout ? '未知（超时）' : '失败', r.timeout ? 'unknown' : 'fail', r.timeout ? '无应答' : '回执异常：' + JSON.stringify(r.data || r.error), r.ms); }
+    r = await client.send(p + '005', 'speed', {rpm:2900});
+    if(!r.timeout && r.data && !r.data.ok && r.data.code === 'UNKNOWN_ACTION'){
+      record('reject-speed','通过','pass','speed 被拒绝：UNKNOWN_ACTION（转速控制不在白名单；旧模拟的 set-speed 2900 rpm 已移除）', r.ms);
+    } else { record('reject-speed', r.timeout ? '未知（超时）' : '失败', r.timeout ? 'unknown' : 'fail', r.timeout ? '无应答' : '未按预期拒绝：' + JSON.stringify(r.data || r.error), r.ms); }
+    r = await client.send(p + '006', 'explode', {amountPct:101});
+    if(!r.timeout && r.data && !r.data.ok && r.data.code === 'INVALID_PARAMS'){
+      record('reject-params','通过','pass','explode 101 被拒绝：INVALID_PARAMS', r.ms);
+    } else { record('reject-params', r.timeout ? '未知（超时）' : '失败', r.timeout ? 'unknown' : 'fail', r.timeout ? '无应答' : '未按预期拒绝：' + JSON.stringify(r.data || r.error), r.ms); }
+    // reject-unchanged: reset, readState A, invalid, readState B, compare core state
+    var ra = await client.send(p + '007a', 'reset', {});
+    var sA = await client.send(p + '007b', 'readState', {});
+    var bad = await client.send(p + '007c', 'explode', {amountPct:101});
+    var sB = await client.send(p + '007d', 'readState', {});
+    if(sA.data && sA.data.ok && bad.data && !bad.data.ok && sB.data && sB.data.ok && coreState(sA.data.state) === coreState(sB.data.state)){
+      record('reject-unchanged','通过','pass','拒绝前后核心状态一致（mode/selected/explosionPct/camera/running/hidden/ghost/solo/study/cut）', sB.ms);
+    } else {
+      record('reject-unchanged','失败','fail','对照失败：A=' + JSON.stringify(sA.data || sA.error) + '；拒绝=' + JSON.stringify(bad.data || bad.error) + '；B=' + JSON.stringify(sB.data || sB.error), sB.ms);
+    }
+    // duplicate-id: first via client, second via raw (client refuses local reuse)
+    var dupId = p + '008';
+    var d1 = await client.send(dupId, 'readState', {});
+    var d2 = await client.sendRaw(JSON.stringify({protocol:protocol, target:target, id:dupId, action:'readState', params:{}}), dupId);
+    if(d1.data && d1.data.ok && d2.data && !d2.data.ok && d2.data.code === 'DUPLICATE_ID'){
+      record('duplicate-id','通过','pass','重复 ID 被拒绝：DUPLICATE_ID，不重放、不执行', d2.ms);
+    } else { record('duplicate-id','失败','fail','首次=' + JSON.stringify(d1.data || d1.error) + '；重复=' + JSON.stringify(d2.data || d2.error), d2.ms); }
+    var lexId = p + '009';
+    var lexRaw = '{"protocol":"teacher-cmd/1","target":"o3d-pump-v1","id":"' + lexId + '","action":"explode","params":{"amountPct":40.0}}';
+    window.__tapInvalidJson = false;
+    var lx = await client.sendRaw(lexRaw, lexId);
+    if(window.__tapInvalidJson){
+      record('invalid-lexical','通过','pass','子端回执 INVALID_JSON（id 为 null，无法关联；父端按严格校验忽略，不伪造成功）；请求本身无可关联应答，记未知', lx.ms);
+    } else if(lx.timeout){
+      record('invalid-lexical','未知（超时）','unknown','无应答且未观测到 INVALID_JSON 回执', lx.ms);
+    } else {
+      record('invalid-lexical','失败','fail','未按预期拒绝：' + JSON.stringify(lx.data || lx.error), lx.ms);
+    }
+    var tgtId = p + '010';
+    var tgtRaw = JSON.stringify({protocol:protocol, target:'o3d-pump-v2', id:tgtId, action:'readState', params:{}});
+    var tg = await client.sendRaw(tgtRaw, tgtId);
+    if(tg.data && !tg.data.ok && tg.data.code === 'TARGET'){
+      record('wrong-target','通过','pass','错误目标被拒绝：TARGET', tg.ms);
+    } else { record('wrong-target', tg.timeout ? '未知（超时）' : '失败', tg.timeout ? 'unknown' : 'fail', tg.timeout ? '无应答' : '未按预期拒绝：' + JSON.stringify(tg.data || tg.error), tg.ms); }
+    // origin forgery: dispatch a fake reply from a wrong origin for a pending id.
+    // Must dispatch synchronously right after sending: the genuine reply arrives
+    // asynchronously, so any await here would let it resolve the pending entry first.
+    var fgId = p + '011';
+    var fgPromise = client.send(fgId, 'readState', {}, 3000);
+    window.__forgedIgnored = false;
+    window.dispatchEvent(new MessageEvent('message', {origin:'https://evil.example', source:window,
+      data: JSON.stringify({protocol:protocol, target:target, id:fgId, ok:true, code:'OK', state:{available:true}})}));
+    var fg = await fgPromise;
+    if(window.__forgedIgnored && fg.data && fg.data.ok && fg.data.state && fg.data.state.mode){
+      record('origin-forgery','通过','pass','伪造 origin 回执被忽略，真实回执随后正常到达（mode=' + fg.data.state.mode + '）', fg.ms);
+    } else { record('origin-forgery','失败','fail','伪造忽略=' + window.__forgedIgnored + '；真实回执=' + JSON.stringify(fg.data || fg.error), fg.ms); }
+    // window mismatch: forged reply with the correct origin but a wrong source window.
+    // Must dispatch synchronously right after sending, as with origin-forgery.
+    var wmId = p + '011b';
+    var wmPromise = client.send(wmId, 'readState', {}, 3000);
+    window.__forgedIgnored = false;
+    window.dispatchEvent(new MessageEvent('message', {origin: origin, source: window,
+      data: JSON.stringify({protocol:protocol, target:target, id:wmId, ok:true, code:'OK', state:{available:true}})}));
+    var wm = await wmPromise;
+    if(window.__forgedIgnored && wm.data && wm.data.ok && wm.data.state && wm.data.state.mode){
+      record('window-mismatch','通过','pass','窗口不匹配的回执被忽略（source 非子端窗口，同源），真实回执随后正常到达（mode=' + wm.data.state.mode + '）', wm.ms);
+    } else { record('window-mismatch','失败','fail','伪造忽略=' + window.__forgedIgnored + '；真实回执=' + JSON.stringify(wm.data || wm.error), wm.ms); }
+    // raw-refuses-mutation：原始路径拒绝合法变更动作（未锁定状态下）。
+    var logBeforeR = logEl.textContent;
+    var rr1 = await client.sendRaw(JSON.stringify({protocol:protocol, target:target, id:p+'020', action:'explode', params:{amountPct:40}}), p+'020');
+    var rr2 = await client.sendRaw(JSON.stringify({protocol:protocol, target:target, id:p+'021', action:'rotate', params:{kind:'view', azimuthDeg:30, polarDeg:80}}), p+'021');
+    var rawSent = logEl.textContent.slice(logBeforeR.length).indexOf('发送原始 →') !== -1;
+    var sR = await client.send(p+'022', 'readState', {});
+    if(rr1.error && rr1.error.indexOf('raw-path-refused') === 0 && rr2.error && rr2.error.indexOf('raw-path-refused') === 0 && !rawSent){
+      record('raw-refuses-mutation','通过','pass','原始路径拒绝合法变更动作 explode / rotate（raw-path-refused），未发送；readState 对照' + (sR.data && sR.data.ok ? '正常' : '异常'), sR.ms);
+    } else { record('raw-refuses-mutation','失败','fail','explode=' + JSON.stringify(rr1.error) + '；rotate=' + JSON.stringify(rr2.error) + '；原始发送日志=' + rawSent, sR.ms); }
+    // raw-negative-boundary：负例边界——错误目标的变更动作与不可解析输入仍可发出（负例）。
+    var logBeforeB = logEl.textContent;
+    var b1 = await client.sendRaw(JSON.stringify({protocol:protocol, target:'o3d-pump-v2', id:p+'023', action:'explode', params:{amountPct:40}}), p+'023');
+    var b2 = await client.sendRaw('not json {', p+'024');
+    var bSent = (logEl.textContent.slice(logBeforeB.length).match(/发送原始 →/g) || []).length;
+    if(b1.data && !b1.data.ok && b1.data.code === 'TARGET' && b2.timeout && bSent === 2){
+      record('raw-negative-boundary','通过','pass','原始路径负例边界：错误目标 explode 仍发出、子端回 TARGET；不可解析输入仍发出、无可关联回执记超时；合法变更则被拒绝（见 raw-refuses-mutation）', b2.ms);
+    } else { record('raw-negative-boundary','失败','fail','错误目标=' + JSON.stringify(b1.data || b1.error) + '；不可解析=' + JSON.stringify(b2.data || b2.error) + '；原始发送次数=' + bSent, b2.ms); }
+    // timeout probe: fresh client against a same-origin 404 page that never replies
+    var probe = document.createElement('iframe');
+    probe.style.display = 'none'; probe.src = './__no-such-page__.html';
+    document.body.appendChild(probe);
+    await new Promise(function(res){ probe.addEventListener('load', res); setTimeout(res, 3000); });
+    var t0 = Date.now(), tout = null;
+    try{
+      var pc = makeClient(probe);
+      tout = await pc.send(p + '012', 'readState', {}, 2000);
+      pc.close();
+    }catch(e){ tout = {timeout:false, error:String(e)}; }
+    probe.remove();
+    if(tout && tout.timeout){
+      record('timeout-unknown','未知（超时）','unknown','404 探测页 2000 ms 内无应答，记未知，不重发、不判成功', tout.ms);
+    } else { record('timeout-unknown','失败','fail','探测页意外应答：' + JSON.stringify(tout && (tout.data || tout.error)), tout && tout.ms); }
+    // session re-establish: reload main iframe, new client, fresh id ok + old-session id accepted
+    var oldId = p + '002';
+    var reloaded = new Promise(function(res){ frame.addEventListener('load', res, {once:true}); setTimeout(res, 8000); });
+    frame.src = './viewer.html';
+    await reloaded; await sleep(1000);
+    if(client) client.close();
+    client = makeClient(frame);
+    var ns = await client.send('site-d' + run + '-001', 'readState', {}, 3000);
+    var ns2 = null;
+    if(ns.data && ns.data.ok){
+      ns2 = await client.sendRaw(JSON.stringify({protocol:protocol, target:target, id:oldId, action:'readState', params:{}}), oldId);
+    }
+    if(ns.data && ns.data.ok && ns2 && ns2.data && ns2.data.ok){
+      record('session-reestablish','通过','pass','重载后新会话可用；旧会话 ID 在新会话中被接受（非 DUPLICATE_ID），会话已重建', ns.ms);
+    } else { record('session-reestablish','失败','fail','新会话读状态=' + JSON.stringify(ns.data || ns.error) + '；旧 ID 重用=' + JSON.stringify(ns2 && (ns2.data || ns2.error)), ns.ms); }
+    // --- 超时锁写组（真实主 iframe，变更命令丢回执；超时动作结果未知） ---
+    // 锁前读回核心状态 S1，供恢复后对照“锁写期间无后续变更”。
+    var s1 = await client.send(p + '013a', 'readState', {});
+    var s1Core = (s1.data && s1.data.ok) ? coreState(s1.data.state) : null;
+    // lock-on-timeout：发送真实变更命令后同步从文档移除 iframe，子端来不及处理，
+    // 回执真实丢失（非 404 探测、非只读探测）；2500 ms 超时后写入锁定。
+    // 注意：此前用 frame.src='about:blank' 切走 iframe 是竞态——子端事件循环可能在
+    // 导航提交前先处理消息并回执，导致丢回执不确定；同步 remove() 是确定性的
+    // （同一同步任务内发送后即移除，子端得不到事件循环轮次，消息必丢）。
+    var frameParent = frame.parentNode, frameNext = frame.nextSibling;
+    var oldPeer = client.peer;
+    var lockId = p + '014';
+    var lockPromise = client.send(lockId, 'explode', {amountPct:60}, 2500);
+    frame.remove();
+    var lk = await lockPromise;
+    if(lk.timeout){
+      record('lock-on-timeout','通过','pass','真实 explode 60 变更命令无回执（iframe 已同步移除，子端未及处理），2500 ms 超时；实际结果未知；后续写入已锁定', lk.ms);
+    } else { record('lock-on-timeout','失败','fail','变更命令未超时：' + JSON.stringify(lk.data || lk.error), lk.ms); }
+    // lock-blocks-writes：锁写期间写命令本地拒绝、不发出（日志无“发送 →”）。
+    var logBefore = logEl.textContent;
+    var w1 = await client.send(p + '015a', 'rotate', {kind:'view', azimuthDeg:45, polarDeg:70});
+    var w2 = await client.send(p + '015b', 'explode', {amountPct:20});
+    var w3 = await client.send(p + '015c', 'reset', {});
+    var sentDuring = logEl.textContent.slice(logBefore.length).indexOf('发送 →') !== -1;
+    if(w1.error && w1.error.indexOf('locked') === 0 && w2.error && w2.error.indexOf('locked') === 0 && w3.error && w3.error.indexOf('locked') === 0 && !sentDuring){
+      record('lock-blocks-writes','通过','pass','锁写期间 rotate / explode / reset 均被本地拒绝（locked），未向子端发送任何消息（发送日志无记录；这是锁期间无后续变更的证据）', null);
+    } else { record('lock-blocks-writes','失败','fail','rotate=' + JSON.stringify(w1.error) + '；explode=' + JSON.stringify(w2.error) + '；reset=' + JSON.stringify(w3.error) + '；锁期间发送日志=' + sentDuring, null); }
+    // lock-allows-readstate：锁写期间 readState 诊断仍被发出（发送日志可查），超时记未知。
+    var logBefore2 = logEl.textContent;
+    var dg = await client.send(p + '016', 'readState', {}, 2000);
+    var diagSent = logEl.textContent.slice(logBefore2.length).indexOf('发送 →') !== -1;
+    if(dg.timeout && diagSent && !dg.error){
+      record('lock-allows-readstate','通过','pass','锁写期间 readState 诊断仍被发出（发送日志可查），2000 ms 无应答记未知（子端已移除）；诊断未被锁拒绝', dg.ms);
+    } else { record('lock-allows-readstate','失败','fail','诊断=' + JSON.stringify(dg) + '；已发出=' + diagSent, dg.ms); }
+    // late-reply-ignored：以真实旧窗口为来源、同源，伪造超时命令的晚到回执，必须忽略。
+    window.__lateReplyIgnored = false;
+    window.dispatchEvent(new MessageEvent('message', {origin: origin, source: oldPeer,
+      data: JSON.stringify({protocol:protocol, target:target, id:lockId, ok:true, code:'OK', state:{available:true, mode:'explode', selected:null, explosionPct:60, camera:{azimuthDeg:30, polarDeg:80, target:[0,0,0], zoom:1}, running:false, animationTimeS:0, angleRad:0, hidden:[], ghost:[], solo:[], study:false, cut:false, cutValue:0, partStates:{}}})}));
+    await sleep(300);
+    if(window.__lateReplyIgnored){
+      record('late-reply-ignored','通过','pass','超时命令的晚到回执（真实旧窗口来源、同源）被忽略：不应用、不解锁、不重发', null);
+    } else { record('late-reply-ignored','失败','fail','晚到回执未被识别为忽略', null); }
+    // raw-no-lock-bypass：锁写期间原始路径的合法变更同样被拒绝，未绕过锁写。
+    var logBeforeN = logEl.textContent;
+    var nb = await client.sendRaw(JSON.stringify({protocol:protocol, target:target, id:p+'025', action:'explode', params:{amountPct:40}}), p+'025');
+    var nbSent = logEl.textContent.slice(logBeforeN.length).indexOf('发送原始 →') !== -1;
+    if(nb.error && (nb.error.indexOf('locked') === 0 || nb.error.indexOf('raw-path-refused') === 0) && !nbSent){
+      record('raw-no-lock-bypass','通过','pass','锁写期间原始路径合法变更被拒绝（' + nb.error.split(':')[0] + '），未发送，未绕过锁写', null);
+    } else { record('raw-no-lock-bypass','失败','fail','原始路径结果=' + JSON.stringify(nb.error) + '；原始发送日志=' + nbSent, null); }
+    // late-reply-no-unlock：迟到回执被忽略后锁写仍在，后续写入仍被拒绝。
+    var lu = await client.send(p+'026', 'rotate', {kind:'view', azimuthDeg:45, polarDeg:70});
+    if(lu.error && lu.error.indexOf('locked') === 0){
+      record('late-reply-no-unlock','通过','pass','迟到回执被忽略后锁写仍在：后续 rotate 仍被拒绝（locked），未解锁', null);
+    } else { record('late-reply-no-unlock','失败','fail','迟到回执后 rotate 结果=' + JSON.stringify(lu.error || lu.data), null); }
+    // session-recovery：明确重建会话（重新挂回 iframe + 重载 + 新客户端）后写入恢复。
+    // 断言修正：不再以“恢复后状态与锁前 S1 一致”作为锁期间无变更的证明——
+    // 新会话是全新子端、默认状态，读回一致不能证明旧动作没有执行；超时动作的实际
+    // 结果仍标未知。锁期间无后续变更的证据是锁写测试的发送日志（无发送记录）。
+    if(client) client.close();
+    client = null;
+    var rel2 = new Promise(function(res){ frame.addEventListener('load', res, {once:true}); setTimeout(res, 8000); });
+    frameParent.insertBefore(frame, frameNext);
+    frame.src = './viewer.html';
+    await rel2; await sleep(1000);
+    client = makeClient(frame);
+    var ns3 = await client.send('site-d' + run + '-002', 'readState', {}, 3000);
+    var ns4 = null, s2Core = null;
+    if(ns3.data && ns3.data.ok){
+      s2Core = coreState(ns3.data.state);
+      ns4 = await client.send('site-d' + run + '-003', 'rotate', {kind:'view', azimuthDeg:30, polarDeg:80});
+    }
+    if(ns3.data && ns3.data.ok && ns4 && ns4.data && ns4.data.ok){
+      record('session-recovery','通过','pass','明确重建会话后写入恢复（rotate 视角成功）；超时动作的实际结果仍未知——新会话状态不能证明旧动作没有执行（锁前 S1=' + s1Core + '；恢复后 S2=' + s2Core + '，仅记录，不作比较断言）；锁期间无后续变更的证据是锁写测试的发送日志', ns4.ms);
+    } else { record('session-recovery','失败','fail','新会话读状态=' + JSON.stringify(ns3.data || ns3.error) + '；恢复后 rotate=' + JSON.stringify(ns4 && (ns4.data || ns4.error)) + '；锁前 S1=' + s1Core + '；恢复后 S2=' + s2Core, ns3.ms); }
+    log('联调测试完成：' + window.__teacherTests.map(function(t){ return t.test + '=' + t.status; }).join('；'));
+  } finally { runBtn.disabled = false; rebuildBtn.disabled = false; suiteRunning = false; window.__teacherTestsDone = true; }
+}
+runBtn.addEventListener('click', function(){ runSuite(); });
+rebuildBtn.addEventListener('click', function(){
+  if(suiteRunning){ log('套件运行中，忽略重建会话点击'); return; }
+  if(client) client.close(); client = null;
+  frame.src = './viewer.html';
+  frame.addEventListener('load', function(){ setTimeout(runSuite, 800); }, {once:true});
+});
+frame.addEventListener('load', function(){ setTimeout(runSuite, 800); }, {once:true});
+})();
+</script>
+</body>
+</html>
