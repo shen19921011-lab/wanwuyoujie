@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>多级离心泵｜逐级升压实验</title>
+<style>
+:root{color-scheme:dark;--base:#0c1421;--pane:#131f30;--line:#283a50;--ink:#f0f7fd;--muted:#a8bace;--teal:#5eead4;--amber:#fbd383;--blue:#90bdff;font:16px/1.6 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#182d42,#0c1421 540px);color:var(--ink)}main{width:min(1100px,100%);padding:18px clamp(12px,3vw,28px) 40px;margin:auto}
+header.top{border-bottom:1px solid var(--line);padding:0 0 18px}.cap{color:var(--teal);font-size:.75rem;font-weight:750;letter-spacing:.11em}h1{font-size:clamp(1.65rem,5vw,3rem);margin:.2rem 0 .45rem;line-height:1.2}h2{font-size:1.16rem;margin:0 0 .45rem}h3{margin:0}p{margin:.4rem 0 .75rem}
+.hint,small{color:var(--muted)}a{color:var(--teal);overflow-wrap:anywhere}.badges{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}.badge{border:1px solid var(--line);border-radius:40px;padding:.2rem .6rem;font-size:.79rem;color:var(--muted)}
+.layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px;margin:14px 0}.panel{background:var(--pane);min-width:0;border:1px solid var(--line);border-radius:16px;padding:clamp(12px,2vw,20px)}
+@media(max-width:780px){.layout{grid-template-columns:minmax(0,1fr)}}.stack{display:grid;gap:12px}.readout{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.metric{padding:6px 7px;background:#0d1928;border-radius:9px;min-width:0}.metric strong{display:block;font-size:clamp(.92rem,4vw,1.25rem);font-variant-numeric:tabular-nums;color:var(--teal);line-height:1.25}.metric small{font-size:.72rem}
+.stage-status{display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:var(--amber);font-size:1.1rem;font-weight:750}.viz{display:block;width:100%;height:auto;max-height:270px;background:#0e1928;border-radius:11px}.svg-label{fill:#eff6ff;font-size:15px;font-weight:750}.svg-sub{fill:#afc1d2;font-size:12px}.device.active{stroke:var(--amber);stroke-width:3}.device{fill:#192e43;stroke:#3c5872;stroke-width:2}.flow{stroke:var(--teal);fill:none;stroke-width:3}.buttons,.steps{display:flex;flex-wrap:wrap;gap:6px}
+button,select{min-height:43px;border:1px solid #466885;border-radius:9px;background:#1a3046;color:var(--ink);font:inherit;padding:5px 10px}button:hover{background:#294c65}button.primary{background:var(--teal);color:#092129;font-weight:800;border-color:transparent}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--amber);outline-offset:2px}button[aria-current="step"]{background:#403523;border-color:var(--amber);color:var(--amber)}select{max-width:100%}.field{margin:7px 0}.field label{display:block;color:var(--ink);font-weight:650}.field input[type=range]{width:100%;min-height:30px;accent-color:var(--teal)}.field output{color:var(--teal);margin-left:5px}input[type=checkbox]{accent-color:var(--teal)}
+.rows{display:grid;gap:8px;margin:10px 0}.row{display:grid;grid-template-columns:2.9rem minmax(0,1fr) 4.2rem;gap:6px;align-items:center;font-size:.85rem}.row[data-active]{color:var(--amber);font-weight:750}.rail{height:13px;border-radius:8px;background:#20374b;position:relative;overflow:hidden}.bar{display:block;height:100%;background:linear-gradient(90deg,#258fa6,#67e9d8);border-radius:8px}.ideal{position:absolute;height:100%;width:2px;background:#fbd383;top:0}.num{text-align:right;font-variant-numeric:tabular-nums}.warning{color:var(--amber);border-left:3px solid var(--amber);padding-left:10px}.details{margin-top:14px}.details ol{padding-inline-start:22px}.math{white-space:normal;overflow-wrap:anywhere;background:#0e1928;padding:8px 10px;border-radius:8px;font-variant-numeric:tabular-nums}details summary{cursor:pointer;color:var(--teal)}
+</style>
+</head>
+<body>
+<nav style="max-width:1100px;margin:0 auto;padding:10px 14px;font:14px/1.6 system-ui,sans-serif"><a href="../">← 返回离心泵学习路径</a> &nbsp;·&nbsp; <a href="../../../">首页</a> &nbsp;·&nbsp; <span style="color:#5c4a12">SITE-01 V0.4 分范围发布版</span></nav>
+<main>
+<header class="top"><div class="cap">万物有解 · 设备原理实验 · ANI-PUMP-01 V1.0</div>
+<h1>多级离心泵：扬程怎么一级级叠上去？</h1>
+<p>沿同一股液体的路径，依次看叶轮做功、导叶扩压和级间导流。先点「单步」，再试着加一级。</p>
+<p class="hint">术语注：原文“级间回流”已统一为“级间导流”——同一股液体经级间通道流向下一级，不是外部回流；原件措辞保留在原包中。</p>
+
+<div class="badges"><span class="badge">典型同轴串联 · 展开示意</span><span class="badge">连续稳定流 · 无外漏/旁路</span><span class="badge">假想数据，不用于选型或操作</span></div></header>
+<div class="layout">
+<section class="panel stack" aria-labelledby="flow-title">
+<div><h2 id="flow-title">跟着液体过一级</h2><div id="current" class="stage-status" aria-live="polite"></div><p id="explain" class="hint"></p></div>
+<svg class="viz" id="viz" viewBox="0 0 410 185" role="img" aria-label="展开示意：液体从左侧进入叶轮，经导叶扩压后流向下一级">
+<defs><marker id="arrow" viewBox="0 0 9 9" refX="7" refY="4.5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L9 4.5L0 9Z" fill="#5eead4"/></marker></defs>
+<rect id="shape0" class="device" x="50" y="37" width="99" height="86" rx="12"/>
+<path id="shape1" class="device" d="M156 68L253 45V115L156 91Z"/>
+<rect id="shape2" class="device" x="262" y="39" width="98" height="83" rx="12"/>
+<path d="M14 80H396" class="flow" marker-end="url(#arrow)"/>
+<g id="wheel" transform="rotate(0 96 80)" stroke="#8cb8ed" stroke-width="5" fill="none" stroke-linecap="round">
+<path d="M96 80Q110 57 92 53M96 80Q119 91 117 74M96 80Q87 103 103 106M96 80Q72 73 73 92"/>
+<circle cx="96" cy="80" r="7" fill="#8cb8ed"/>
+</g>
+<path d="M280 65q12 24 37 29q14 0 21 -17" fill="none" stroke="#9eb7cf" stroke-width="2.5" stroke-dasharray="4 3"/>
+<circle id="marker" cx="43" cy="80" r="6" fill="#fbd383" stroke="#161e29" stroke-width="2"/>
+<text class="svg-label" x="99" y="148" text-anchor="middle">叶轮</text>
+<text class="svg-label" x="205" y="148" text-anchor="middle">导叶／扩压段</text>
+<text class="svg-label" x="310" y="148" text-anchor="middle" id="exit-label">导流通道</text>
+<text class="svg-sub" x="205" y="172" text-anchor="middle">光点为讲解进度，不表示实际流速或间歇流动</text>
+</svg>
+<div class="steps" id="stages" aria-label="选择级数位置"></div>
+<div class="buttons">
+<button id="play" type="button" class="primary">播放</button>
+<button id="step" type="button">单步</button>
+<button id="reset" type="button">重置</button>
+<select id="speed" aria-label="播放速度"><option value=".5">0.5 倍速</option><option value="1" selected>1 倍速</option><option value="1.5">1.5 倍速</option><option value="2">2 倍速</option></select>
+</div>
+</section>
+<section class="panel" aria-labelledby="head-title">
+<h2 id="head-title">累计总扬程 · 同一个假定流量</h2>
+<div class="field"><label for="count">级数 <output id="count-o"></output></label><input type="range" id="count" min="1" max="6" value="3"></div>
+<div class="field"><label for="rate">假定流量 Q/Q₀ <output id="rate-o"></output></label><input type="range" id="rate" min="50" max="120" value="100"><small>各级同一流量。拖动的是观察条件，不是求系统工作点。</small></div>
+<label class="field"><input type="checkbox" id="loss" checked> 显示示意级间损失</label>
+<div class="readout">
+<div class="metric"><small>单级净增</small><strong id="per"></strong></div>
+<div class="metric"><small>理想叠加</small><strong id="ideal"></strong></div>
+<div class="metric"><small>示意出口</small><strong id="net"></strong></div></div>
+<div id="rows" class="rows" aria-label="各级出口累计值"></div>
+<small>蓝绿条为各级扩压段出口累计总扬程；黄线为相同流量下无级间损失对照。全图固定 190 m 标尺，入口取增量 0 m。</small>
+</section></div>
+<section class="panel details"><h2>三个容易混淆的地方</h2>
+<ol>
+<li><b>叶轮加的是总能量。</b> 叶轮把轴功传给液体；导叶让部分速度能转成静压，不额外做轴功。实际导叶还会损失一部分总能量。</li>
+<li><b>总扬程不是静压读数。</b> 总扬程包含压力头、速度头和位差。若要求两点静压差，必须另知两点速度、高程及介质密度。本页不算静压。</li>
+<li><b>级数不乘流量。</b> 无旁路、无泄漏、稳态液体依次穿过各级。固定 Q 比较时，理想同级总扬程叠加；把泵接入真实管网，增加级数后工作点仍须由泵曲线和系统曲线重新确定。</li>
+</ol>
+<details><summary>打开教学模型、假设和来源</summary>
+<p class="math">令 q = Q/Q₀。虚构一条同级、同转速模型 h(q) = (32 − 10q²) m；h 是每级叶轮加导叶的净总扬程，不对导叶内损失单独定量。每段额外级间损失 ℓ(q) = 1.6q² m（关闭时为 0）。第 k 级导叶出口为 k·h − (k−1)·ℓ；末级之后不再扣一个级间损失。</p>
+<p class="warning">32、10、1.6 都是教学设定，不代表任何真实设备曲线；不算效率、轴功率、气蚀、选型或工况安全。</p>
+<p>原理参考：<a href="https://www.ksb.com/en-global/centrifugal-pump-lexicon/article/multistage-pump-1116614" rel="noopener">KSB：多级泵</a> · <a href="https://www.ksb.com/en-global/centrifugal-pump-lexicon/article/diffuser-1116200" rel="noopener">KSB：扩压器</a> · <a href="https://datatool.pumps.org/pump-fundamentals/pump-curves" rel="noopener">Hydraulic Institute：泵曲线</a></p></details></section>
+</main>
+<script>
+'use strict';
+const MODEL=(()=>{
+ const phases=['叶轮做功','导叶扩压','级间导流 → 下级入口'];
+ function model(n,pct,lossOn){
+   if(!Number.isInteger(n)||n<1||n>6||!Number.isFinite(pct)||pct<50||pct>120)throw RangeError('教学参数超界');
+   const q=pct/100,h=32-10*q*q,l=lossOn?1.6*q*q:0;
+   const rows=Array.from({length:n},(_,k)=>({stage:k+1, in:k*(h-l), out:k*(h-l)+h, next:k*(h-l)+h-(k<n-1?l:0)}));
+   return {n,pct,h,l,rows,ideal:n*h,net:n*h-(n-1)*l};
+ }
+ const max=n=>n*3-1;
+ const describe=(n,t)=>t>=max(n)?{stage:n,phase:1,f:1}:{stage:Math.floor(t/3)+1,phase:Math.floor(t)%3,f:t%1};
+ function clock({raf,caf,change,limit}){
+   let running=false,id=null,token=0,last=null,t=0,speed=1;
+   function stop(){running=false;token++;if(id!==null)caf(id);id=null;last=null;}
+   function enqueue(gen){
+     if(id!==null)return;
+     id=raf(ms=>{
+       if(gen!==token||!running)return;
+       id=null;
+       if(last!==null)t=Math.min(limit(),t+Math.min(Math.max((ms-last)/1000,0),.10)*speed*.72);
+       last=ms;
+       if(t>=limit())stop();else enqueue(gen);
+       change(t,running);
+     });
+   }
+   return {
+     play(){if(running)return;if(t>=limit())t=0;running=true;last=null;enqueue(++token);change(t,running);},
+     pause(){stop();change(t,running);},
+     step(){stop();t=t>=limit()?0:Math.min(limit(),Math.floor(t)+1);change(t,running);},
+     seek(v){stop();t=Math.max(0,Math.min(limit(),v));change(t,running);},
+     speed(v){if([.5,1,1.5,2].includes(v))speed=v;},
+     state(){return {running,t,speed};}
+   }
+ }
+ return {phases,model,max,describe,clock};
+})();
+if(typeof module==='object'&&module.exports)module.exports=MODEL;
+
+</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+let m, stageButtons=[], rowEls=[], prev=-1;
+const fmt=v=>v.toFixed(1)+' m';
+function highlight(t,playing){
+  const s=MODEL.describe(m.n,t),i=s.stage-1,r=m.rows[i],atEnd=i===m.n-1&&s.phase===1;
+  const samePhase=i*3+s.phase===prev;
+  if(!samePhase){
+    prev=i*3+s.phase;
+    $('current').textContent='第 '+s.stage+' 级 · '+(atEnd?'导叶扩压 / 流向出口':MODEL.phases[s.phase]);
+    const desc=[
+      '叶轮对液体做功，本级净总扬程在扩压段出口读数体现；该级入口累计值 '+fmt(r.in)+'。',
+      '导叶把部分速度能转成静压，不再加轴功；本级导叶出口累计 '+fmt(r.out)+'。'+(atEnd?'这是模型的泵出口。':'随后还有一级间通道。'),
+      '同一股液体转向下一级入口。'+(m.l>0?'此处扣除 '+fmt(m.l)+' 示意损失。':'此处按无损示意。')+'下一级入口累计 '+fmt(r.next)+'。'
+    ];
+    $('explain').textContent=desc[s.phase];
+    stageButtons.forEach((b,j)=>{if(i===j)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')});
+    rowEls.forEach((b,j)=>{if(i===j)b.setAttribute('data-active','');else b.removeAttribute('data-active')});
+    [0,1,2].forEach(j=>$('shape'+j).classList.toggle('active',j===s.phase));
+    $('exit-label').textContent=i===m.n-1?'泵出口':'导流通道';
+  }
+  const x=s.phase===0?20+s.f*131:s.phase===1?152+s.f*(atEnd?244:105):258+s.f*138;
+  $('marker').setAttribute('cx',String(x));
+  $('wheel').setAttribute('transform','rotate('+((t*200)%360)+' 96 80)');
+  $('play').textContent=playing?'暂停':t>=MODEL.max(m.n)?'重播':'播放';
+}
+const loop=MODEL.clock({raf:fn=>requestAnimationFrame(fn),caf:id=>cancelAnimationFrame(id),
+  change:highlight,limit:()=>MODEL.max(m.n)});
+function recalc(resetStage){
+  m=MODEL.model(Number($('count').value),Number($('rate').value),$('loss').checked);
+  $('count-o').textContent=m.n+' 级';$('rate-o').textContent=m.pct+'%';
+  $('per').textContent=fmt(m.h);$('ideal').textContent=fmt(m.ideal);$('net').textContent=fmt(m.net);
+  $('stages').replaceChildren();$('rows').replaceChildren();stageButtons=[];rowEls=[];
+  for(const r of m.rows){
+    const k=r.stage-1;
+    const b=document.createElement('button');b.type='button';b.textContent='第 '+r.stage+' 级';b.addEventListener('click',()=>loop.seek(k*3));$('stages').appendChild(b);stageButtons.push(b);
+    const row=document.createElement('div');row.className='row';
+    const l=document.createElement('span');l.textContent='第 '+r.stage+' 级';
+    const rail=document.createElement('span');rail.className='rail';rail.setAttribute('aria-hidden','true');
+    const bar=document.createElement('span');bar.className='bar';bar.style.width=(r.out/190*100)+'%';rail.appendChild(bar);
+    const ideal=document.createElement('span');ideal.className='ideal';ideal.style.left=(r.stage*m.h/190*100)+'%';rail.appendChild(ideal);
+    const val=document.createElement('span');val.className='num';val.textContent=fmt(r.out);
+    row.append(l,rail,val);$('rows').appendChild(row);rowEls.push(row);
+  }
+  prev=-1;if(resetStage)loop.seek(0);else loop.seek(loop.state().t);
+}
+$('play').addEventListener('click',()=>loop.state().running?loop.pause():loop.play());
+$('step').addEventListener('click',()=>loop.step());
+$('speed').addEventListener('change',e=>loop.speed(Number(e.target.value)));
+$('count').addEventListener('input',()=>recalc(true));
+$('rate').addEventListener('input',()=>recalc(false));
+$('loss').addEventListener('change',()=>recalc(false));
+$('reset').addEventListener('click',()=>{
+  $('count').value='3';$('rate').value='100';$('loss').checked=true;
+  $('speed').value='1';loop.speed(1);recalc(true);
+});
+recalc(true);
+
+</script>
+</body></html>
