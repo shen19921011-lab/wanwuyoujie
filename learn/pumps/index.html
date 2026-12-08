@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>离心泵学习路径（首批）· 万物有解（SITE-01 V0.4 分范围发布版）</title>
+<meta name="description" content="万物有解 SITE-01 V0.4 分范围发布版：流体基础 → 多级泵 → PID 选修；汽蚀/NPSH 暂未接入。">
+<style>
+:root{color-scheme:light;--ink:#1d2f3f;--muted:#55687a;--line:#d7e0e8;--panel:#f4f8fa;--accent:#0f2a44;--ok:#1c6b3c;--bad:#9b2226}
+*{box-sizing:border-box}body{margin:0;font:16px/1.7 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:#fff}
+a{color:#0b5cab}.wrap{max-width:960px;margin:0 auto;padding:0 16px 48px}
+header{border-bottom:1px solid var(--line)}.nav{max-width:960px;margin:0 auto;padding:12px 16px;font-size:14px}
+.notice{margin:16px 0;padding:12px 16px;background:#fff8e1;border:1px solid #e6c87a;border-radius:8px;color:#5c4a12}
+h1{font-size:clamp(1.5rem,4vw,2rem);margin:18px 0 6px}h2{margin:28px 0 8px;font-size:1.2rem}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:12px 0}
+.tag{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:1px 10px;font-size:12px;color:var(--muted)}
+ol.steps{margin:0;padding-left:22px}ol.steps li{margin:10px 0}
+ul.bounds{margin:8px 0;padding-left:20px}ul.bounds li{margin:6px 0}
+.quiz button{display:block;width:100%;text-align:left;margin:8px 0;padding:10px 14px;border:1px solid #466885;border-radius:8px;background:#fff;color:var(--ink);font:inherit;cursor:pointer}
+.quiz button:hover{background:#eef4f8}.quiz button.correct{border-color:var(--ok);background:#e8f5ec}
+.quiz button.wrong{border-color:var(--bad);background:#fdecea}
+#quiz-feedback{font-weight:700;margin:10px 0 0;min-height:1.5em}
+.small{color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<header><div class="nav"><a href="../../">← 返回首页</a> &nbsp;·&nbsp; <span>SITE-01 V0.4 分范围发布版</span></div></header>
+<main class="wrap">
+  <p class="notice">SITE-01 V0.4 分范围发布版：汽蚀/NPSH 与同源诊断暂未接入。<br>首批离心泵学习路径。基于已发布 V0.2，新增三页；GASZ 保持阻断。</p>
+  <h1>离心泵学习路径（首批）</h1>
+  <p>建议顺序：先理解压力与总扬程，再看多级做功，最后看通用控制的行为。每页顶部都有返回本页的链接；本页可返回首页。</p>
+
+  <h2>路径</h2>
+  <div class="panel">
+    <ol class="steps">
+      <li><strong>流体基础</strong>——<a href="./flow/">连续性与能量线 V1.1.1</a> <span class="tag">ANI-FLOW-01 V1.1.1</span><br><span class="small">稳态、不可压、单相、无泵/无涡轮的虚构两截面管路：总压头沿程如何变，绝压为负为什么不可行。</span></li>
+      <li><strong>结构与管网</strong>——<a href="../../pump/">离心泵性能与管网系统 V1.1</a> <span class="tag">已发布 V0.2</span><br><span class="small">结构与工作原理、性能曲线与管网特性、运行点求解（节流 / 变频 / 串联 / 并联）、最小流量再循环。注意：本模块未实现 NPSH，不能作为汽蚀演示。</span></li>
+      <li><strong>多级泵</strong>——<a href="./multistage/">逐级升压实验 V1.0</a> <span class="tag">ANI-PUMP-01 V1.0</span><br><span class="small">理想相同级教学：流量贯穿各级，不乘级数；叶轮做功、导叶扩压、级间导流，区分静压和总扬程。</span></li>
+      <li><strong>汽蚀与 NPSH</strong>——<span class="tag">暂未接入</span><br><span class="small">汽蚀/NPSH 补页暂未接入本候选；泵管网模块未实现 NPSH，不能作为汽蚀演示。</span></li>
+      <li><strong>密封</strong>——<a href="../../seal/">机械密封与干气密封 V1.1</a> <span class="tag">已发布 V0.2</span><br><span class="small">机械密封与干气密封三维对照。</span></li>
+      <li><strong>PID 控制（选修）</strong>——<a href="./pid/">PID 控制交互实验室 V1.0</a> <span class="tag">ANI-PID-01 V1.0 · 选修</span><br><span class="small">虚构归一化教学对象，不连接泵网或三维；不用于现场整定。</span></li>
+      <li><strong>文字教师（V0.4）</strong>——<a href="./teacher/">单泵学习者面板</a></li><li><strong>教师入口</strong>——<a href="../../teacher-o3d/">O-3D 单泵教师入口</a> <span class="tag">技术联调样板</span><br><span class="small">独立 O-3D 单泵教师入口（teacher-cmd/1），与泵管网入口分离；不是自然语言或语音 AI。</span></li>
+    </ol>
+  </div>
+
+  <h2>学习边界（先读）</h2>
+  <div class="panel">
+    <ul class="bounds">
+      <li>全部数据为虚构教学值，不用于选型、操作、验收或实际估算；不给出现场可用的 NPSH 数值、裕量数值或操作建议。</li>
+      <li>流体基础页：稳态、不可压、单相、无泵/无涡轮；总压头变负不自动判无效，负绝压是硬拒绝；绝压非负只是必要条件，不是充分条件。</li>
+      <li>多级泵页：理想相同级，流量贯穿各级，不乘级数；级间损失须明示；“级间导流”指同一股液体经级间通道流向下一级，不是外部回流。</li>
+      <li>PID 选修页：虚构对象，零滞后与页面饱和预设的 1 秒滞后对照时须写清；非现场整定，无执行器速率、摩擦、非线性、噪声与真实报警联锁。</li>
+      <li>泵管网模块未实现 NPSH，不能作为汽蚀演示；汽蚀/NPSH 内容暂未接入。</li>
+    </ul>
+  </div>
+
+
+  <p class="small" style="margin-top:24px">版本：SITE-01 V0.4 分范围发布版。汽蚀/NPSH 与同源诊断暂未接入。</p>
+</main>
+</body>
+</html>
