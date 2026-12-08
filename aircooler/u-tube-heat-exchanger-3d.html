@@ -79,14 +79,37 @@ footer{padding:0 16px 20px;color:#6b7280;font-size:12px;line-height:1.7}
   .legend{font-size:11px}
   .calc input[type=range]{width:92px}
 }
+[hidden]{display:none!important}
+.fallback{background:#f8fafc;color:#0f172a;padding:12px 14px;font-size:14px;line-height:1.5}
+.fallback h2{font-size:17px;margin:0}
+.fallback svg{display:block;max-width:100%;height:auto;margin:0 auto}
+.fallback a{color:#1d4ed8}
 </style></head>
 <body>
+<div id="webgl-fallback" role="alert" style="margin:12px;padding:12px 16px;background:#fff3cd;border:1px solid #e6c87a;color:#5c4a12;border-radius:8px;font-size:15px;line-height:1.6">⚠ 当前浏览器不支持 WebGL，三维模型无法显示。本页的文字说明、按钮与部件清单仍可查看；请换用支持 WebGL 的现代浏览器（Chrome / Edge / Firefox 最新版），或开启硬件加速后重试。本提示为 SITE-01 V0.2 纠正版沿用；三维模型本身未改动。</div>
 <header><h1>U形管换热器（TEMA AEU）· 三维交互教学模型<span class="badge">示意模型 · 非工程尺寸</span></h1><p>单管板 U 形管束 · 两管程 / 一壳程 · 弓形折流板 · 壳程冷却水 / 管程热油（教学示意工况）</p></header>
-<div class="warn">⚠ <b>示意模型，非工程尺寸，不代表任何厂家具体产品。</b>管束、壳体、折流板尺寸与管数均为教学示意比例；换热计算为简化 LMTD 教学模型（UA₀=10 kW/K、F=0.9 为示意值），<b>不是 TEMA / API 660 的额定计算</b>，不能用于选型、设计或操作决策。</div>
+<div class="warn">⚠ <b>个人教学示意，不是现场操作、检修、设计或选型依据。</b>壳体、管箱、管板为简化占位；折流板有示意缺口、无穿管或拉杆孔，剖视不表示内部通流空腔。换热量与热膨胀均为假设算例，不作额定或应力计算。</div>
 <main>
 <section class="view">
-  <canvas id="gl"></canvas><div id="labels"><svg id="leaders"></svg></div>
-  <div class="toolbar">
+
+  <section class="fallback" id="fallback" aria-labelledby="fallback-title">
+    <h2 id="fallback-title">二维结构与流向简图</h2>
+    <p id="fallback-status" role="status">三维画面不可用时可阅读本图；下方仍可使用简化换热算例和文字讲解（需启用 JavaScript）。</p>
+    <svg viewBox="0 0 420 216" width="420" height="216" role="img" aria-label="U 形管换热器二维示意：管程右下进、左端回弯、右上出；壳程从左上向右下交错绕过折流板。">
+<rect x="55" y="50" width="272" height="114" rx="25" fill="#eff6ff" stroke="#1e3a8a" stroke-width="2"/>
+<rect x="326" y="62" width="62" height="92" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>
+<path d="M326 66v83m0-42h62" stroke="#475569" stroke-width="3"/>
+<path d="M398 134H145a27 27 0 0 1 0-54h253l-10-5m10 5l-10 5" fill="none" stroke="#9a3412" stroke-width="3"/>
+<path d="M80 36v47l65 67 55-89 60 89 39-58v89m0 0l-5-10m5 10l5-10" stroke="#0369a1" fill="none" stroke-width="2" stroke-dasharray="6 3"/>
+<g fill="#111827" font-size="13" text-anchor="middle"><text x="80" y="25">壳程入口</text><text x="301" y="202">壳程出口</text><text x="333" y="42">唯一管板</text><text x="357" y="174">管箱</text><text x="78" y="124">U 形弯</text></g>
+    </svg>
+    <p>橙色实线：管程右下进，左端 180° 回弯，右上出。蓝色虚线：壳程左上进、交错绕过折流板后右下出。右侧仅一块管板；左端不是浮头。</p>
+    <p>静态示意，不按实际尺寸绘制；不求解真实流场。</p>
+    <p><a href="#panel-principle" id="fallback-principle">查看原理讲解</a></p>
+    <noscript>JavaScript 未启用。可阅读简图及同目录讲义，不能使用交互算例。</noscript>
+  </section>
+  <canvas id="gl" hidden></canvas><div id="labels" hidden><svg id="leaders"></svg></div>
+  <div class="toolbar" id="toolbar3d" hidden>
     <button id="btnPlay" class="on">⏸ 暂停</button>
     <label>速度 <input type="range" id="speed" min="0.25" max="2" step="0.25" value="1"><span id="speedVal">1.00×</span></label>
     <button id="btnExplode">🔍 拆解</button>
@@ -99,7 +122,7 @@ footer{padding:0 16px 20px;color:#6b7280;font-size:12px;line-height:1.7}
     <button id="btnExpan">🔥 热膨胀演示</button>
     <button id="btnReset">🎯 视角复位</button>
   </div>
-  <div class="legend"><b>图例：</b><span class="dot" style="background:#ef4444"></span>管程热油（红）<span class="dot" style="background:#3b82f6"></span>壳程冷却水（蓝）　<b>操作：</b>左键拖动旋转 · 滚轮 / 双指缩放 · 右键拖动平移 · 点击部件查看说明</div>
+  <div class="legend" id="legend3d" hidden><b>图例（拆解时暂隐两条流路）：</b><span class="dot" style="background:#ef4444"></span>管程热油（红）<span class="dot" style="background:#3b82f6"></span>壳程冷却水（蓝）　<b>操作：</b>左键拖动旋转 · 滚轮 / 双指缩放 · 右键拖动平移 · 点击部件查看说明</div>
   <div class="calc">
     <div class="row">
       <b>简化换热计算（教学模型）</b>
@@ -116,7 +139,7 @@ footer{padding:0 16px 20px;color:#6b7280;font-size:12px;line-height:1.7}
       <div>壳体平均温度 <b id="outTshell">—</b></div>
       <div>热膨胀差 ΔL <b id="outDL">—</b></div>
     </div>
-    <div class="note">固定入口：热油 150 °C（8 kg/s，cp 2.0 kJ/kg·K）、冷却水 30 °C（12 kg/s，cp 4.18 kJ/kg·K）；UA₀=10 kW/K，F=0.9（示意）。ΔL=α·L·ΔT，α=12×10⁻⁶/K（碳钢示意），L=6.0 m。U 形弯位移动画放大 ×100（示意），真实 ΔL 仅约 6 mm。</div>
+    <div class="note">固定入口：热油 150 °C（8 kg/s，cp 2.0 kJ/kg·K）、冷却水 30 °C（12 kg/s，cp 4.18 kJ/kg·K）；UA₀=10 kW/K，F=0.9（示意）。ΔL=α·L·ΔT，α=12×10⁻⁶/K（碳钢示意），L=6.0 m。动画为相对轴向位移放大约 ×100，在展示端以 ±0.75 场景单位裁限；默认 ΔL≈6.32 mm 是算例值，不是实测位移或许用值。</div>
   </div>
 </section>
 <aside class="side">
@@ -133,21 +156,21 @@ footer{padding:0 16px 20px;color:#6b7280;font-size:12px;line-height:1.7}
     <ul class="partlist" id="partList"></ul>
     <div id="partDetail">👆 点击三维模型中的某个部件，或点击上方清单，这里会显示它的名称与功能说明。</div>
   </div>
-  <div class="panel" id="panel-principle">
+  <div class="panel" id="panel-principle" tabindex="-1">
 <h3>U 形管换热器是怎样工作的</h3>
-<p><b>结论先说：</b>热油走管内（管程），冷却水走管外（壳程），热量透过管壁从油传给水；U 形管只有一块管板，管子受热伸长时 U 形弯可以自由“张开”，自己吸收热膨胀差，不需要膨胀节。</p>
+<p><b>结论先说：</b>热油走管内（管程），冷却水走管外（壳程），热量透过管壁从油传给水；U 形管只有一块固定管板，回弯端相对壳体可有轴向伸长空间；是否需要额外补偿必须看实际约束与设计。</p>
 <h4>1. 两条流路（逆流为主）</h4>
 <ul>
 <li><b>管程（红色粒子）：</b>热油从管箱下部进口接管进入管箱下半部 → 经管板进入下排直管段（第 1 管程）→ 在左端 U 形弯 180° 转向 → 经上排直管段返回（第 2 管程）→ 从管箱上部出口接管流出。管箱内的<b>分程隔板</b>把管箱分成上下两半，是两管程的分界。</li>
 <li><b>壳程（蓝色粒子）：</b>冷却水从左端（U 形弯端）顶部壳程进口接管进入 → 被<b>防冲板</b>挡住，不直接冲刷管束 → 在<b>弓形折流板</b>之间上下折流、横掠管束 → 从右端（管板端）底部壳程出口接管流出。壳程总体流向与第 1 管程相反，接近逆流换热。</li>
 <li><b>折流板的作用：</b>一是迫使壳程流体横向冲刷管束、提高壳程传热系数；二是支承管束、防止管子振动；三是引导流动、减少死区。折流板上下交错开缺口（缺口方向交替），流体就在缺口之间来回折流。</li>
 </ul>
-<h4>2. 热膨胀为什么不用膨胀节</h4>
+<h4>2. 单管板结构与相对轴向膨胀</h4>
 <ul>
 <li>管子平均温度约 125.6 °C，壳体平均温度约 37.8 °C，两者相差约 87.8 K。按 α=12×10⁻⁶/K、直管长 L=6.0 m 算，管束比壳体多伸长 ΔL≈<b>6.32 mm</b>（设计工况，Python 已验证）。</li>
-<li>U 形管只有一块管板，管子另一端是自由的 U 形弯：管子伸长时，U 形弯像弹簧一样张开 / 收拢，把 6 mm 级的伸长差吸收掉，管板与管子连接处不承受大的热应力。</li>
-<li>点“🔥 热膨胀演示”：U 形弯区域会高亮并沿轴向位移，位移动画放大 ×100（真实 6.32 mm 在模型上几乎看不见），旁边同时显示当前工况算出的 ΔL。</li>
-<li>对比：<b>固定管板式</b>换热器两端管板都焊死在壳体上，管束与壳体温差大时必须装膨胀节或限制温差；<b>浮头式</b>则让一端管板可以轴向浮动来吸收膨胀（见“对比说明”）。</li>
+<li>示意时固定右侧管板端、拉伸直腿、轴向平移左侧 U 形弯，回弯半径不变；红色路径随几何更新，仅对应中央示意管排。不计算约束、接触、变形曲线、热应力及允许温差。</li>
+<li>点“🔥 热膨胀演示”：U 形弯区域会高亮并沿轴向位移，轴向示意位移约放大 ×100（有显示裁限），旁边同时显示当前工况算出的 ΔL。</li>
+<li>对比：<b>固定管板式</b>换热器两端管板都焊死在壳体上，温差较大时需校核膨胀不同所致应力，并按设计决定如何补偿；<b>浮头式</b>则让一端管板可以轴向浮动来吸收膨胀（见“对比说明”）。</li>
 </ul>
 <h4>3. 结构要点</h4>
 <ul>
@@ -161,10 +184,10 @@ footer{padding:0 16px 20px;color:#6b7280;font-size:12px;line-height:1.7}
 </div>
   <div class="panel" id="panel-compare">
 <h3>U 形管（AEU）与浮头式（AES / AET）的对比</h3>
-<p>均为 TEMA 规定的管壳式换热器型式：前端头 A（管箱）相同，区别在后端头——U 为 U 形管束，S 为带垫圈的浮头，T 为拉杆式浮头。下面是通用结构与检修特点的定性对比，不含定量性能 claims。</p>
+<p>均为 TEMA 规定的管壳式换热器型式：前端头 A（管箱）相同，区别在后端头——U 为 U 形管束，S 为带背衬装置的浮头，T 为可整体抽出的浮头（pull-through）。下表仅作通用结构概念对比，不作工程结论。</p>
 <table><tr><th>项目</th><th>U 形管（AEU）</th><th>浮头式（AES / AET）</th></tr>
 <tr><td><b>管板数量</b></td><td>1 块</td><td>2 块（一端固定、一端浮动）</td></tr>
-<tr><td><b>热膨胀补偿</b></td><td>U 形弯自由伸缩，温差适应能力好</td><td>浮头可轴向滑动，温差适应能力好</td></tr>
+<tr><td><b>热膨胀补偿</b></td><td>两端同侧固接在一块管板，回弯端可相对壳体发生轴向位移；约束/应力须另核</td><td>浮头可轴向滑动，温差适应能力好</td></tr>
 <tr><td><b>管束整体抽出</b></td><td>可以整体抽出（拉杆 + 折流板成组）</td><td>可以整体抽出</td></tr>
 <tr><td><b>管内机械清洗</b></td><td>直管段可通刷；U 形弯内侧无法机械通刷，只能化学清洗</td><td>直管两端开口，可通刷整根管子</td></tr>
 <tr><td><b>单根换管</b></td><td>内排 U 形管被外排管子挡住，单根更换困难</td><td>单根管子可抽出更换，相对容易</td></tr>
@@ -174,7 +197,7 @@ footer{padding:0 16px 20px;color:#6b7280;font-size:12px;line-height:1.7}
 <tr><td><b>典型适用</b></td><td>管程介质较清洁、不常机械清管、温差较大的场合</td><td>需要经常机械清管、单根换管或壳程介质易结垢的场合</td></tr></table>
 <h4>怎么选（定性原则）</h4>
 <ul><li>介质干净、温差大、想省造价和密封点 → 优先考虑 U 形管。</li><li>管程易结垢、必须定期通刷整根管、或可能单根换管 → 优先考虑浮头式。</li><li>最终选型要按工艺条件、介质性质、检修周期与 TEMA / API 660 要求综合决定，本模型不作选型结论。</li></ul>
-<p style="color:#475569">型式代号含义（TEMA）：A = 管箱式前端头，E = 一壳程，U = U 形管束后端头；S = 带垫圈浮头后端头，T = 拉杆式浮头后端头。</p>
+<p style="color:#475569">型式代号含义（TEMA）：A = 管箱式前端头，E = 一壳程，U = U 形管束后端头；S = 带背衬装置的浮头，T = 可整体抽出的浮头（pull-through）。</p>
 </div>
   <div class="panel" id="panel-tasks">
 <h3>观察任务（跟着做一遍）</h3>
@@ -189,9 +212,9 @@ footer{padding:0 16px 20px;color:#6b7280;font-size:12px;line-height:1.7}
     <h3>为什么是示意模型</h3>
     <ul>
       <li><b>尺寸是示意的：</b>壳体、管束、折流板直径、长度与管数按“看得清、讲得明”取的比例，不是任何真实产品的图纸尺寸，不能用来加工、选型或安装。</li>
-      <li><b>结构是简化的：</b>管板与管子的胀接 / 焊接细节、螺栓、垫片、倒角、公差配合等都省略了；只保留讲清原理必需的部件。折流板缺口用平板缺口示意，未按真实弓形缺口比例开孔。</li>
-      <li><b>换热计算是简化的：</b>UA₀=10 kW/K、F=0.9 为示意值；模型假设物性恒定、无相变、无污垢热阻、单壳程 / 两管程按修正对数温差处理。这不是 TEMA / API 660 的额定（rating）计算，不能用于设计或操作决策。</li>
-      <li><b>热膨胀位移夸张了：</b>真实 ΔL 仅约 6 mm，在模型上几乎看不见；演示动画把位移放大 ×100，只为让你看见“U 形弯在动”这个事实。</li>
+      <li><b>结构是简化的：</b>管板与管子的胀接 / 焊接细节、螺栓、垫片、倒角、公差配合等都省略了；只保留讲清原理必需的部件。折流板有交错缺口，但未开真实穿管、拉杆孔，管板与管箱也只是外形占位；几何叠穿不表示可通流、密封或装配间隙。</li>
+      <li><b>换热计算是简化的：</b>UA₀=10 kW/K、F=0.9、UA 随流量的幂律均预设；物性恒定、无相变、无污垢热阻，未求解流动、压降、实际传热修正因子或金属温度场。这不是 TEMA / API 660 的额定（rating）计算，不能用于设计或操作决策。</li>
+      <li><b>膨胀位移为教学假设：</b>流体各自进、出口温度平均值替代金属温度，取相同热膨胀系数和有效长度。几何只作轴向示意，不能据此推断真实应力、干涉或许用位移。</li>
       <li><b>不给性能数字：</b>传热系数、压降、振动、允许温差等数值与具体介质、工况、材料、厂家设计有关，本模型不提供、也不预测。</li>
       <li><b>标准只讲通用概念：</b>TEMA 型式代号与 API 660 的引用见讲义；具体条款与选型以标准原文与设计文件为准。</li>
     </ul>
@@ -202,7 +225,7 @@ footer{padding:0 16px 20px;color:#6b7280;font-size:12px;line-height:1.7}
   </div>
 </aside>
 </main>
-<footer>来源（公开技术资料）：TEMA Standards, 10th ed., 2019（型式代号 AEU、R/C/B 级、U 形管束后端头）；API Standard 660, 9th ed., March 2015 + Addendum 1, Aug 2020（石油、石化与天然气工业用管壳式换热器）。教学示意模型，不代表任何厂家产品；换热与热膨胀数值为简化教学模型结果，计算过程与验算例见同目录讲义 u-tube-lecture-notes.md。</footer>
+<footer>V1.1 · 来源（公开技术资料）：TEMA Standards, 10th ed., 2019（型式代号 AEU、R/C/B 级、U 形管束后端头）；API Standard 660, 9th ed., March 2015 + Addendum 1, Aug 2020（石油、石化与天然气工业用管壳式换热器）。教学示意模型，不代表任何厂家产品；换热与热膨胀数值为简化教学模型结果，计算过程与验算例见同目录讲义 u-tube-lecture-notes.md。</footer>
 <script>/**
  * @license
  * Copyright 2010-2022 Three.js Authors
@@ -1352,6 +1375,8 @@ function applyExplode(){
   parts.forEach(function(p){
     p.obj.position.copy(p.base).addScaledVector(p.explode, explodeAmt);
   });
+  // The paths describe the assembled model, never disconnected pipework.
+  tubeParts.concat(shellParts).forEach(function(p){ p.visible = explodeAmt === 0; });
 }
 function applyClipping(){
   clipPlane.constant = clipVal;
@@ -1508,7 +1533,8 @@ function updateCalc(){
 }
 /* 热膨胀：模型比例 1 单位 ≈ 1.111 m；真实 ΔL≈6.32 mm → 模型 0.0057 单位，放大 ×100 演示 */
 function applyExpansion(){
-  var target = expanOn ? curDL*0.09 : 0; /* mm × 0.09 ≈ 单位（×100 放大） */
+  var target = expanOn ? Math.max(-0.75, Math.min(0.75, curDL*0.09)) : 0; /* 仅显示，非许用位移 */
+  const moved = target !== curDisp;
   curDisp = target;
   if(bendGroup) bendGroup.position.x = -curDisp;
   legMeshes.forEach(function(m){
@@ -1516,6 +1542,15 @@ function applyExpansion(){
     m.scale.x = (L0+curDisp)/L0;
     m.position.x = 0.1 - curDisp/2;
   });
+  if(moved && tubeParts.length){
+    const curves = new Map();
+    tubeParts.forEach(function(s){
+      const a = s.userData.radius;
+      if(!curves.has(a)) curves.set(a, tubePath(a, curDisp));
+      s.userData.curve = curves.get(a);
+    });
+    tickFlow(0,0); // Keep paused particle coordinates in sync, without changing phase.
+  }
   if(bendGroup){
     bendGroup.traverse(function(o){
       if(o.isMesh && o.material.emissive){
@@ -1526,7 +1561,8 @@ function applyExpansion(){
   }
 }
 
-function wireUI(){
+function wireUI(has3d){
+  if(has3d){
   document.getElementById('btnPlay').addEventListener('click', function(){
     animOn = !animOn; this.textContent = animOn ? '⏸ 暂停' : '▶ 播放'; setBtn('btnPlay', animOn);
   });
@@ -1561,8 +1597,17 @@ function wireUI(){
   document.getElementById('btnReset').addEventListener('click', function(){
     camera.position.set(4.6, 2.8, 5.6); controls.target.set(0.3,0,0); controls.update();
   });
+  }
   document.getElementById('hotFlow').addEventListener('input', updateCalc);
   document.getElementById('coldFlow').addEventListener('input', updateCalc);
+  document.getElementById('fallback-principle').addEventListener('click', function(e){
+    const tab = document.querySelector('[data-tab="principle"]');
+    if(tab) {
+      e.preventDefault();
+      tab.click();
+      document.getElementById('panel-principle').focus();
+    }
+  });
   document.querySelectorAll('.tabs button').forEach(function(b){
     b.addEventListener('click', function(){
       document.querySelectorAll('.tabs button').forEach(function(x){ x.classList.remove('on'); });
@@ -1571,11 +1616,14 @@ function wireUI(){
       document.getElementById('panel-'+b.dataset.tab).classList.add('on');
     });
   });
-  renderer.domElement.addEventListener('pointerdown', onPick);
-  pickBound = true;
-  window.addEventListener('resize', onResize);
+  if(has3d){
+    renderer.domElement.addEventListener('pointerdown', onPick);
+    pickBound = true;
+    window.addEventListener('resize', onResize);
+  }
 }
 function onResize(){
+  if(!threeDActive) return;
   const c = document.getElementById('gl');
   const w = c.clientWidth, h = c.clientHeight;
   camera.aspect = w/h; camera.updateProjectionMatrix();
@@ -1615,7 +1663,7 @@ function MODEL_BUILD(){
   /* 2 管箱（前端头） */
   const channel = new THREE.Group();
   const chBody = cylX(1.15, 1.0, steel); chBody.position.x = 3.45; channel.add(chBody);
-  registerPart('channel','管箱','前端头：分配管程流体，分上下两程。','管箱装在管板外侧：热油从下部进口进入管箱下半部、经管板进管子，从上半部汇集后由上部出口流出。分程隔板把它分成上下两半。', channel, V3(0,0,0), V3(2.0,0,0), V3(3.45,0.9,0));
+  registerPart('channel','管箱','前端头：分配管程流体，分上下两程。','管箱装在管板外侧：热油从下部进口进入管箱下半部、经管板进管子，从上半部汇集后由上部出口流出。分程隔板把它分成上下两半。三维管箱仅为结构占位，并无真实分程内腔。', channel, V3(0,0,0), V3(2.0,0,0), V3(3.45,0.9,0));
 
   /* 3 管箱盖 */
   const cover = new THREE.Group();
@@ -1634,7 +1682,7 @@ function MODEL_BUILD(){
   /* 5 管板 */
   const ts = new THREE.Group();
   const tsm = cylX(1.18, 0.25, mat(0x8b9bb4)); tsm.position.x = 2.85; ts.add(tsm);
-  registerPart('tubesheet','管板','全设备唯一的一块管板，管子固定于其上。','管板是管束与壳体的分界：管子胀接 / 焊接在管板孔内；管板一侧是管程（管箱侧），另一侧是壳程。U 形管换热器只有这一块管板。', ts, V3(0,0,0), V3(1.0,0,0), V3(2.85,1.0,0));
+  registerPart('tubesheet','管板','全设备唯一的一块管板，管子固定于其上。','管板是管束与壳体的分界：真实设备中管子可胀接 / 焊接在管板孔内；本页管板没有孔，只作占位。管板一侧是管程（管箱侧），另一侧是壳程。U 形管换热器只有这一块管板。', ts, V3(0,0,0), V3(1.0,0,0), V3(2.85,1.0,0));
 
   /* 6 U 形管束（直管段 + U 形弯） */
   const tubeGroup = new THREE.Group();
@@ -1653,7 +1701,7 @@ function MODEL_BUILD(){
     });
   });
   tubeGroup.add(bendGroup);
-  registerPart('utubes','U 形管束','15 根 U 形管：直管段 + 180° 弯头，管内走热油。','每根 U 形管由两条直管段和一个 180° 弯头组成：热油从管板进入下直管段，在左端弯头转向、经上直管段返回管板。内排弯小、外排弯大；弯头是吸收热膨胀的关键。', tubeGroup, V3(0,0,0), V3(-1.6,0,0), V3(0,0.8,0));
+  registerPart('utubes','U 形管束','15 根 U 形管：直管段 + 180° 弯头，管内走热油。','每根 U 形管由两条直管段和一个 180° 弯头组成：热油从管板进入下直管段，在左端弯头转向、经上直管段返回管板。内排弯小、外排弯大；本动画只平移弯段并拉长直腿，不计算应力。', tubeGroup, V3(0,0,0), V3(-1.6,0,0), V3(0,0.8,0));
 
   /* 7 折流板（4 块，缺口上下交错） */
   const baf = new THREE.Group();
@@ -1665,7 +1713,7 @@ function MODEL_BUILD(){
     m.position.x = x - 0.04;
     baf.add(m);
   });
-  registerPart('baffles','折流板','4 块弓形折流板，缺口上下交错，迫使壳程折流。','折流板一是迫使冷却水横向冲刷管束、提高传热；二是支承管束防振动；三是引导流动。缺口方向交替，壳程流体在缺口之间上下折流。', baf, V3(0,0,0), V3(-1.6,0,0), V3(0.6,0.9,0));
+  registerPart('baffles','折流板','4 块弓形折流板，缺口上下交错，迫使壳程折流。','折流板一是迫使冷却水横向冲刷管束、提高传热；二是支承管束防振动；三是引导流动。缺口方向交替，示意壳程绕行；模型未建穿管/拉杆孔，不表示真实流场。', baf, V3(0,0,0), V3(-1.6,0,0), V3(0.6,0.9,0));
 
   /* 8 拉杆 + 定距管 */
   const rods = new THREE.Group();
@@ -1722,21 +1770,11 @@ function MODEL_BUILD(){
   registerPart('vent','放空 / 排净接管','顶部放空（排气）、底部排净（排水）。','开车前从顶部放空接管排出壳程积气；停工检修前从底部排净接管放净壳程存液。', vd, V3(0,0,0), V3(0,0,0), V3(2.5,1.35,0));
 
   /* ===== 流动粒子路径 ===== */
-  function tubePath(a){
-    const pts = [];
-    pts.push(V3(3.5,-1.9,0), V3(3.5,-1.2,0), V3(3.4,-a,0), V3(2.8,-a,0), V3(-2.6,-a,0));
-    for(let k=1;k<=8;k++){
-      const th = -Math.PI/2 - (k/8)*Math.PI;
-      pts.push(V3(-2.6 + a*Math.cos(th), a*Math.sin(th), 0));
-    }
-    pts.push(V3(2.8,a,0), V3(3.4,a,0), V3(3.5,1.2,0), V3(3.5,1.9,0));
-    return new THREE.CatmullRomCurve3(pts);
-  }
   radii.forEach(function(a){
-    const curve = tubePath(a);
+    const curve = tubePath(a, curDisp);
     for(let i=0;i<8;i++){
       const s = new THREE.Mesh(new THREE.SphereGeometry(0.07,10,10), new THREE.MeshBasicMaterial({color:0xef4444}));
-      s.userData = {curve:curve, ph:i/8, kind:'tube'};
+      s.userData = {curve:curve, radius:a, ph:i/8, kind:'tube'};
       scene.add(s); tubeParts.push(s);
     }
   });
@@ -1748,6 +1786,25 @@ function MODEL_BUILD(){
     s.userData = {curve:shellCurve, ph:i/24, kind:'shell'};
     scene.add(s); shellParts.push(s);
   }
+}
+function tubePath(a, disp){
+  const bx = -2.6 - disp;
+  const route = new THREE.CurvePath();
+  function line(A, B){ route.add(new THREE.LineCurve3(A,B)); }
+  const p0 = V3(3.5,-1.9,0), p1 = V3(3.5,-1.2,0), p2 = V3(3.4,-a,0), p3 = V3(2.8,-a,0), p4 = V3(bx,-a,0);
+  line(p0,p1); line(p1,p2); line(p2,p3); line(p3,p4);
+  const arc = new THREE.Curve();
+  arc.getLength = function(){ return Math.PI*a; };
+  arc.getPoint = arc.getPointAt = function(t){
+    const theta = -Math.PI/2 - Math.PI*t;
+    return V3(bx+a*Math.cos(theta), a*Math.sin(theta),0);
+  };
+  route.add(arc);
+  const p5 = V3(bx,a,0), p6 = V3(2.8,a,0), p7 = V3(3.4,a,0), p8 = V3(3.5,1.2,0), p9 = V3(3.5,1.9,0);
+  line(p5,p6); line(p6,p7); line(p7,p8); line(p8,p9);
+  // CurvePath.getPoint already maps distance along its ordered segments.
+  route.getPointAt = route.getPoint;
+  return route;
 }
 function tickFlow(dt, spd){
   function move(list){
@@ -1763,6 +1820,7 @@ function tickFlow(dt, spd){
   move(tubeParts); move(shellParts);
 }
 function animate(){
+  if(!threeDActive) return;
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
   frameCount++;
@@ -1800,9 +1858,35 @@ function runSelfTest(){
   }).join('') + '<div style="margin-top:6px;color:#475569">说明：本自检在页面打开时自动运行；WebGL 由浏览器软件渲染（SwiftShader）时画面仍可正常显示，速度可能较慢。</div>';
   return passed;
 }
+let threeDActive = false;
+function setThreeDView(active, reason){
+  threeDActive = active;
+  for(const id of ['gl', 'labels', 'toolbar3d', 'legend3d']){
+    document.getElementById(id).hidden = !active;
+  }
+  document.getElementById('fallback').hidden = active;
+  if(!active){
+    document.getElementById('fallback-status').textContent = reason;
+    document.getElementById('testBadge').textContent = '二维模式';
+    document.getElementById('selfTest').textContent = 'WebGL 不可用或已中断，三维自检不适用。';
+    document.getElementById('partDetail').textContent = '二维模式下请查看结构流向简图及原理讲解。';
+  }
+}
 function init(){
   const c = document.getElementById('gl');
-  renderer = new THREE.WebGLRenderer({canvas:c, antialias:true});
+  // Unhide briefly before taking layout dimensions; fallback re-hides on failed context creation.
+  setThreeDView(true);
+  try{
+    renderer = new THREE.WebGLRenderer({canvas:c, antialias:true});
+  }catch(err){
+    setThreeDView(false, 'WebGL 不可用。已切换为离线二维简图；简化算例与原理讲解仍可使用。');
+    wireUI(false);
+    updateCalc();
+    return;
+  }
+  c.addEventListener('webglcontextlost', function(){
+    setThreeDView(false, '三维渲染中断。已切换为二维简图；可重新加载页面尝试恢复三维。');
+  });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
   renderer.setSize(c.clientWidth, c.clientHeight);
   renderer.localClippingEnabled = true;
@@ -1823,14 +1907,18 @@ function init(){
   raycaster = new THREE.Raycaster();
   clock = new THREE.Clock();
   MODEL_BUILD();
-  buildLabels(); buildPartList(); wireUI();
+  buildLabels(); buildPartList(); wireUI(true);
   if(window.innerWidth <= 480){ setBtn('btnLabels', false); } else { setBtn('btnLabels', true); }
   setBtn('btnPlay', true);
   updateCalc();
   animate();
-  setTimeout(runSelfTest, 600);
+  setTimeout(function(){ if(threeDActive) runSelfTest(); }, 600);
 }
 window.addEventListener('load', init);
 
+</script>
+<script>
+/* SITE-01 V0.2 纠正版沿用：WebGL 不可用提示（仅检测与提示，不改三维模型/几何）。WebGL 可用时移除提示；不可用时保留提示。 */
+(function(){try{var c=document.createElement('canvas');var g=c.getContext('webgl')||c.getContext('experimental-webgl');if(g){var n=document.getElementById('webgl-fallback');if(n&&n.parentNode)n.parentNode.removeChild(n);}}catch(e){/* 保留提示 */}})();
 </script>
 </body></html>

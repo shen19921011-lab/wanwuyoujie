@@ -84,14 +84,36 @@ footer{padding:0 16px 20px;color:#6b7280;font-size:12px;line-height:1.7}
   .legend{font-size:11px}
   .ctl input[type=range]{min-width:0}
 }
+[hidden]{display:none!important}
+.fallback{background:#f8fafc;color:#0f172a;padding:12px 14px;font-size:14px;line-height:1.5}
+.fallback h2{font-size:17px;margin:0}
+.fallback svg{display:block;max-width:100%;height:auto;margin:0 auto}
+.fallback a{color:#1d4ed8}
 </style></head>
 <body>
+<div id="webgl-fallback" role="alert" style="margin:12px;padding:12px 16px;background:#fff3cd;border:1px solid #e6c87a;color:#5c4a12;border-radius:8px;font-size:15px;line-height:1.6">⚠ 当前浏览器不支持 WebGL，三维模型无法显示。本页的文字说明、按钮与部件清单仍可查看；请换用支持 WebGL 的现代浏览器（Chrome / Edge / Firefox 最新版），或开启硬件加速后重试。本提示为 SITE-01 V0.2 纠正版沿用；三维模型本身未改动。</div>
 <header><h1>空冷器（空气冷却器）· 三维交互教学模型<span class="badge">示意模型 · 非工程尺寸</span></h1><p>翅片管束、集箱、轴流风机、风室、传动机构与空气流动路径 —— 强制通风式 / 引风式</p></header>
-<div class="warn">⚠ <b>示意模型，非工程尺寸，不代表任何厂家具体产品。</b>管束、风机、集箱均为教学示意比例；换热计算为简化 LMTD 教学模型，不是 API 661 的额定计算，不能用于选型或校核。模型不提供真实换热量、噪声、振动等工程性能预测。</div>
+<div class="warn">⚠ <b>个人教学示意，不是现场操作、检修、设计或选型依据。</b>集箱与风室为实心占位，剖视不展示真实内腔、通道和丝堵孔。换热数值仅为简化恒环境温度算例，不是 API 661 额定结果。</div>
 <main>
 <section class="view">
-  <canvas id="gl"></canvas><div id="labels"><svg id="leaders"></svg></div>
-  <div class="toolbar">
+
+  <section class="fallback" id="fallback" aria-labelledby="fallback-title">
+    <h2 id="fallback-title">二维结构与流向简图</h2>
+    <p id="fallback-status" role="status">三维画面不可用时可阅读本图；下方仍可使用简化换热算例和文字讲解（需启用 JavaScript）。</p>
+    <svg viewBox="0 0 420 216" width="420" height="216" role="img" aria-label="空冷器二维示意：管程由左侧进口集箱至右侧出口集箱；空气向上穿过管束。两个虚线风机标记表示二选一的位置。">
+<rect x="91" y="91" width="237" height="42" rx="5" fill="#dbeafe" stroke="#1e3a8a" stroke-width="2"/>
+<path d="M45 112H365l-10-5m10 5l-10 5" fill="none" stroke="#9a3412" stroke-width="4"/>
+<path d="M150 175V54m0 0l-5 10m5-10l5 10m113 111V54m0 0l-5 10m5-10l5 10" fill="none" stroke="#0369a1" stroke-width="3"/>
+<g fill="#111827" font-size="13" text-anchor="middle"><text x="210" y="23">引风式风机（在上）</text><text x="210" y="203">强制通风式风机（在下）</text><text x="210" y="87">翅片管束</text><text x="72" y="150">进口集箱</text><text x="347" y="150">出口集箱</text></g>
+<path d="M183 33h54m-54 151h54" stroke="#475569" stroke-width="3" stroke-dasharray="6 3"/>
+    </svg>
+    <p>橙色横线：工艺流体在管内由进口集箱流向出口集箱。蓝色竖线：空气由下向上穿过翅片管束。两条虚线分别表示两种风机位置，不是同一设备有两个风机。</p>
+    <p>静态示意，不按实际尺寸绘制；不求解真实流场。</p>
+    <p><a href="#panel-principle" id="fallback-principle">查看原理讲解</a></p>
+    <noscript>JavaScript 未启用。可阅读简图及同目录讲义，不能使用交互算例。</noscript>
+  </section>
+  <canvas id="gl" hidden></canvas><div id="labels" hidden><svg id="leaders"></svg></div>
+  <div class="toolbar" id="toolbar3d" hidden>
     <button id="btnPlay" class="on">⏸ 暂停</button>
     <label>速度 <input type="range" id="speed" min="0.25" max="2" step="0.25" value="1"><span id="speedVal">1.00×</span></label>
     <button id="btnExplode">🔍 拆解</button>
@@ -103,7 +125,7 @@ footer{padding:0 16px 20px;color:#6b7280;font-size:12px;line-height:1.7}
     <button id="btnLabels" class="on">🏷 标注</button>
     <button id="btnReset">🎯 视角复位</button>
   </div>
-  <div class="legend"><b>图例：</b><span class="dot" style="background:#7dd3fc"></span>空气流（蓝色粒子，自下而上）<span class="dot" style="background:#f59e0b"></span>管束温度示意（随出口温度变色）<span class="dot" style="background:#94a3b8"></span>钢结构 / 风室　<b>操作：</b>左键拖动旋转 · 滚轮 / 双指缩放 · 右键拖动平移 · 点击部件查看说明</div>
+  <div class="legend" id="legend3d" hidden><b>图例：</b><span class="dot" style="background:#7dd3fc"></span>空气流（蓝色粒子，自下而上）<span class="dot" style="background:#f59e0b"></span>管束温度示意（随出口温度变色）<span class="dot" style="background:#94a3b8"></span>钢结构 / 风室　<b>操作：</b>左键拖动旋转 · 滚轮 / 双指缩放 · 右键拖动平移 · 点击部件查看说明</div>
 </section>
 <aside class="side">
   <div class="controls">
@@ -131,17 +153,17 @@ footer{padding:0 16px 20px;color:#6b7280;font-size:12px;line-height:1.7}
     <ul class="partlist" id="partList"></ul>
     <div id="partDetail">👆 点击三维模型中的某个部件，或点击上方清单，这里会显示它的名称与功能说明。</div>
   </div>
-  <div class="panel" id="panel-principle">
+  <div class="panel" id="panel-principle" tabindex="-1">
 <h3>空冷器是怎样把工艺流体冷却下来的</h3>
-<p><b>结论先说：</b>空冷器不用冷却水，用环境空气做冷源。热的工艺流体走管内（管程），风机驱动空气自下而上穿过翅片管束（壳侧为空气），热量经管壁、翅片传给空气后排走。</p>
+<p><b>结论先说：</b>此示意设备用环境空气作冷源。热的工艺流体走管内，风机驱动管外空气穿过翅片管束，热量经管壁、翅片传给空气后排走。接管箭头仅表示位置及方向，不表示管内实际流场。</p>
 <h4>1. 热量走的路</h4>
 <ul><li>工艺流体（本模型：120 °C 进口）从进口接管进入进口集箱，分配到各根翅片管，流到出口集箱汇合后从出口接管流出。</li><li>热量依次经过：管内流体 → 管壁 → 翅片 → 翅片表面空气。翅片把换热面积放大了很多倍，是空冷器换热能力的关键。</li><li>空气被加热后温度升高（模型按空气热容估算出口空气温度），从百叶窗上方排出。</li></ul>
 <h4>2. 风量、环境温度、积灰如何影响冷却</h4>
-<ul><li><b>风量↑ → 换热能力↑</b>：空气侧换热系数随风量增大，模型中 UA ∝（风量）^0.8；风量降到 60% 时，UA_eff 由 12.0 降到约 8.0 kW/K，出口温度由 84.3 °C 升到 94.2 °C。</li><li><b>环境温度↑ → 冷却能力↓</b>：空气越热，传热温差越小；环境 45 °C 时出口温度约 88.5 °C（设计工况 84.3 °C）。夏季高温是空冷器最吃力的工况。</li><li><b>翅片积灰 → 换热能力↓</b>：灰垢增加了热阻，还会堵塞翅片间空气通道；积灰 50% 时 UA_eff 由 12.0 降到 7.5 kW/K，出口温度升到约 95.5 °C，换热量下降约 31%。</li><li><b>风机停运</b>时只剩自然对流，UA_eff 仅约 1.6 kW/K，出口温度升到约 114 °C，基本失去冷却能力——必须按规程处理。</li></ul>
+<ul><li><b>风量↑ → 换热能力↑</b>：空气侧换热系数随风量增大，模型中 UA ∝（风量）^0.8；风量降到 60% 时，UA_eff 由 12.0 降到约 8.0 kW/K，出口温度由 84.3 °C 升到 94.2 °C。</li><li><b>环境温度↑ → 冷却能力↓</b>：空气越热，传热温差越小；环境 45 °C 时出口温度约 88.5 °C（设计工况 84.3 °C）。夏季高温是空冷器最吃力的工况。</li><li><b>翅片积灰 → 换热能力↓</b>：灰垢增加了热阻，还会堵塞翅片间空气通道；积灰 50% 时 UA_eff 由 12.0 降到 7.5 kW/K，出口温度升到约 95.5 °C，换热量下降约 31%。</li><li><b>风机停运</b>时叶轮停止，蓝色慢速粒子只表示自然对流的概念；计算使用固定因子 0.08，不求解无风能力、滑行或实际冷却性能。</li></ul>
 <h4>3. 本页的简化计算模型</h4>
-<p>工艺侧：流量 m = 10 kg/s，比热容 cp = 2.2 kJ/(kg·K)，热容率 C = 22 kW/K，进口温度固定 120 °C。空气侧设计热容率 40 kW/K（100% 风量时）。UA₀ = 12 kW/K；UA_eff = UA₀ ×（风量）^0.8 /（1 + 1.2 × 积灰率）。用二分法求解 Q = C×（Tin − Tout）= UA_eff × LMTD，LMTD =［（Tin − Tamb）−（Tout − Tamb）］/ ln［（Tin − Tamb）/（Tout − Tamb）］。空气出口温度 ≈ Tamb + Q / 空气热容率。适用边界见“为什么是示意”。</p>
-<h4>4. 运行调节的常见手段</h4>
-<ul><li>风机变频 / 变速、风机启停（多风机分台控制）、百叶窗开度调节风量。</li><li>冬季防冻：关小百叶窗、停部分风机、热风再循环，防止管内介质凝固或出口温度过低。</li><li>巡检要点：风机振动与异音、皮带张紧与磨损、电机电流与温度、翅片积灰与损伤、集箱丝堵泄漏、百叶窗动作。</li></ul>
+<p>工艺侧：流量 m = 10 kg/s，比热容 cp = 2.2 kJ/(kg·K)，热容率 C = 22 kW/K，进口温度固定 120 °C。空气侧设计热容率 40 kW/K（100% 风量时）。UA₀ = 12 kW/K；UA_eff = UA₀ ×（风量）^0.8 /（1 + 1.2 × 积灰率）。用二分法求解 Q = C×（Tin − Tout）= UA_eff × LMTD，LMTD =［（Tin − Tamb）−（Tout − Tamb）］/ ln［（Tin − Tamb）/（Tout − Tamb）］。模型把空气侧传热温度全程固定在 Tamb（恒温热库近似）。空气出口温度 ≈ Tamb + Q / 空气热容率，此值仅为后算，不反馈入传热温差；有限空气热容、实际横掠流和分布未耦合。</p>
+<h4>4. 识别设备变量</h4>
+<p>风机、百叶窗及风道布置会影响空气量；日照、侧风、积灰和环境温度可能影响换热。模型不提供调节、防冻、巡检或检修步骤。</p>
   </div>
   <div class="panel" id="panel-compare">
 <h3>强制通风式 vs 引风式（定性对比，不做定量优劣断言）</h3>
@@ -165,9 +187,9 @@ footer{padding:0 16px 20px;color:#6b7280;font-size:12px;line-height:1.7}
 <h3>观察任务（4 个）</h3>
 <ol>
 <li><b>切换通风方式。</b>点“引风式”，观察三维模型中风机、风筒、电机与传动移到管束上方；再看结果栏“风机处空气温度”由环境温度变为接近空气出口温度。想一想：为什么引风式风机、轴承要按热空气工况选型？</li>
-<li><b>积灰的影响。</b>把“翅片积灰”滑到 50%，记录出口温度与换热量，与讲义例题（b）核对：UA_eff ≈ 7.5 kW/K，Tout ≈ 95.5 °C，Q ≈ 540 kW。想一想：积灰 50% 时换热量下降约 31%，现场应采取什么清洗措施？</li>
-<li><b>最吃力的工况。</b>环境温度调到 45 °C、风量调到 60%，看状态栏是否出现“冷却不足”警告，记录 Tout 与 Q；再把积灰加到 50%，看三个不利因素叠加后的结果。想一想：夏季高温 + 风量不足时，操作上还能调什么？</li>
-<li><b>拆解与剖视找部件。</b>点“拆解”拉到 100%，再点“剖视”，在三维模型中找到翅片管束、进口/出口集箱、丝堵、风机、风筒、百叶窗。说出：丝堵式集箱在检修时有什么好处？为什么检修前必须先泄压、确认介质已排净？</li>
+<li><b>积灰的影响。</b>把“翅片积灰”滑到 50%，记录出口温度与换热量，与讲义例题（b）核对：UA_eff ≈ 7.5 kW/K，Tout ≈ 95.5 °C，Q ≈ 540 kW。这个差异由哪项教学假设产生？</li>
+<li><b>最吃力的工况。</b>环境温度调到 45 °C、风量调到 60%，观察教学分档变化，记录 Tout 与 Q；再把积灰加到 50%，看三个不利因素叠加后的结果。比较三个假设参数对示意温差和 UA 的作用。</li>
+<li><b>拆解与剖视找部件。</b>点“拆解”拉到 100%，再点“剖视”，在三维模型中找到翅片管束、进口/出口集箱、丝堵、风机、风筒、百叶窗。说明丝堵与管口的相对位置，并指出模型没有画出的内部空腔和开孔。</li>
 </ol>
   </div>
   <div class="panel" id="panel-about">
@@ -177,7 +199,8 @@ footer{padding:0 16px 20px;color:#6b7280;font-size:12px;line-height:1.7}
 <li><b>简化 LMTD 模型不是 API 661 额定计算：</b>真实额定计算需按 API 661 进行，考虑空气侧与管侧换热系数、翅片效率、管排布置、风机性能曲线、风室与百叶窗阻力等；本模型把这些全部折算进一个 UA₀ 和几条经验关系式。</li>
 <li><b>未考虑的因素：</b>风（侧风会破坏进风与排风）、热风再循环、太阳辐射、空气湿度与海拔、百叶窗与风室的实际阻力、风机性能曲线与失速、多风机相互影响、管内流体物性随温度的变化。</li>
 <li><b>积灰因子是示意的：</b>UA_eff 公式中的 1.2×积灰率是教学假设，不是实测污垢热阻；真实污垢热阻需按介质与运行经验取值。</li>
-<li><b>空气出口温度是估算：</b>按空气热容率 40 kW/K（100% 风量）线性折算，未计风机发热与风室漏风；风机停运时的“自然对流”数值仅为数量级示意。</li>
+<li><b>空气出口温度只作后算：</b>传热端温差不使用它；该恒温边界不能预测设备换热能力。停风后的自然对流固定因子不经校核。</li>
+<li><b>占位模型：</b>集箱/风室为实心，不含真实内腔及丝堵孔；共用板片只表达翅片扩展表面；通风型式只切换风机位置等有限部件，风室与百叶不重构，也不比较性能。</li>
 <li><b>安全提示：</b>模型中的操作（拆解、剖视、停风机）只是教学演示；真实设备检修与异常处理必须按企业规程、操作票与能量隔离要求执行。</li>
 </ul>
 <h4>主要来源（公开技术资料）</h4>
@@ -193,7 +216,7 @@ footer{padding:0 16px 20px;color:#6b7280;font-size:12px;line-height:1.7}
   </div>
 </aside>
 </main>
-<footer>空冷器三维交互教学模型 V1.0 · 完全离线运行（零外部请求）· 适配手机与电脑 · 结构概念参考 API 661（第 7 版，2013 年 7 月，2018 年 6 月重申）；换热计算为简化教学模型，不可用于工程选型与校核。</footer>
+<footer>空冷器三维交互教学模型 V1.1 · 完全离线运行（零外部请求） · 结构概念参考 API 661（第 7 版，2013 年 7 月，2018 年 6 月重申）；换热计算为简化教学模型，不可用于工程选型与校核。</footer>
 <script>/**
  * @license
  * Copyright 2010-2022 Three.js Authors
@@ -1670,19 +1693,20 @@ function updateResults(){
   const fanAirTemp = (draftMode==='forced') ? tambC : r.TairOut;
   let status, cls;
   if(!fanOn){
-    status = '⚠ 风机停运：仅靠自然对流，冷却能力严重不足，请按规程处理。'; cls = 'status-bad';
+    status = '风机停运示意：叶轮不转，剩余换热按固定因子估算。'; cls = 'status-bad';
   } else if(r.Tout > 100){
-    status = '⚠ 冷却不足警告：出口温度超过 100 °C。'; cls = 'status-bad';
+    status = '教学分档：示意出口温度超过 100 °C（非操作限值）。'; cls = 'status-bad';
   } else if(r.Tout > 95){
-    status = '注意：出口温度偏高，接近限值。'; cls = 'status-warn';
+    status = '教学分档：示意出口温度介于 95–100 °C。'; cls = 'status-warn';
   } else {
-    status = '运行正常：出口温度在设计范围内。'; cls = 'status-ok';
+    status = '教学分档：示意出口温度不高于 95 °C。'; cls = 'status-ok';
   }
   document.getElementById('results').innerHTML =
     '<b>出口温度 Tout：</b>' + r.Tout.toFixed(1) + ' °C　<b>换热量 Q：</b>' + r.Q.toFixed(0) + ' kW<br>' +
-    '<b>UA_eff：</b>' + r.UA.toFixed(2) + ' kW/K　<b>空气出口温度：</b>' + r.TairOut.toFixed(1) + ' °C<br>' +
+    '<b>UA_eff：</b>' + r.UA.toFixed(2) + ' kW/K　<b>空气出口温度（后算）：</b>' + r.TairOut.toFixed(1) + ' °C<br>' +
     '<b>风机处空气温度：</b>' + fanAirTemp.toFixed(1) + ' °C（' + (draftMode==='forced' ? '强制通风：环境温度' : '引风式：接近空气出口温度') + '）<br>' +
     '<span class="' + cls + '">' + status + '</span>';
+  if(typeof THREE === "undefined" || tintMeshes.length === 0) return r;
   /* 管束温度示意着色：60 C 冷蓝 -> 120 C 暖橙 */
   const t = Math.max(0, Math.min(1, (r.Tout - 60) / 60));
   const cool = new THREE.Color(0x7fb3e8), hot = new THREE.Color(0xe07840);
@@ -1691,7 +1715,8 @@ function updateResults(){
   return r;
 }
 
-function wireUI(){
+function wireUI(has3d){
+  if(has3d){
   document.getElementById('btnPlay').addEventListener('click', function(){
     animOn = !animOn; this.textContent = animOn ? '⏸ 暂停' : '▶ 播放'; setBtn('btnPlay', animOn);
   });
@@ -1727,6 +1752,7 @@ function wireUI(){
   renderer.domElement.addEventListener('pointerdown', onPick);
   pickBound = true;
   window.addEventListener('resize', onResize);
+  }
   /* 运行条件 */
   document.getElementById('airflow').addEventListener('input', function(){
     airflowPct = parseFloat(this.value);
@@ -1752,6 +1778,14 @@ function wireUI(){
   document.getElementById('btnForced').addEventListener('click', function(){ setDraft('forced'); });
   document.getElementById('btnInduced').addEventListener('click', function(){ setDraft('induced'); });
   /* 页签 */
+  document.getElementById('fallback-principle').addEventListener('click', function(e){
+    const tab = document.querySelector('[data-tab="principle"]');
+    if(tab) {
+      e.preventDefault();
+      tab.click();
+      document.getElementById('panel-principle').focus();
+    }
+  });
   document.querySelectorAll('.tabs button').forEach(function(b){
     b.addEventListener('click', function(){
       document.querySelectorAll('.tabs button').forEach(function(x){ x.classList.remove('on'); });
@@ -1762,19 +1796,21 @@ function wireUI(){
   });
 }
 function onResize(){
+  if(!threeDActive) return;
   const c = document.getElementById('gl');
   const w = c.clientWidth, h = c.clientHeight;
   camera.aspect = w/h; camera.updateProjectionMatrix();
   renderer.setSize(w, h);
 }
 function animate(){
+  if(!threeDActive) return;
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
   frameCount++;
   if(animOn && fanGroup){
     const flowF = fanOn ? Math.max(airflowPct/100, 0.05) : 0.08;
-    const rot = dt * speed * 6 * flowF;
-    if(fanGroup.userData.blades){ fanGroup.userData.blades.rotation.y += rot; }
+    // Air can still move in the fixed natural-convection schematic, but the rotor must stop.
+    if(fanOn && fanGroup.userData.blades){ fanGroup.userData.blades.rotation.y += dt * speed * 6 * flowF; }
     if(airPoints && airGeo){
       const pos = airGeo.attributes.position.array;
       const rise = dt * speed * 0.9 * flowF * 3;
@@ -1824,9 +1860,35 @@ function runSelfTest(){
   }).join('') + '<div style="margin-top:6px;color:#475569">说明：本自检在页面打开时自动运行；WebGL 由浏览器软件渲染时画面仍可正常显示，速度可能较慢。</div>';
   return passed;
 }
+let threeDActive = false;
+function setThreeDView(active, reason){
+  threeDActive = active;
+  for(const id of ['gl', 'labels', 'toolbar3d', 'legend3d']){
+    document.getElementById(id).hidden = !active;
+  }
+  document.getElementById('fallback').hidden = active;
+  if(!active){
+    document.getElementById('fallback-status').textContent = reason;
+    document.getElementById('testBadge').textContent = '二维模式';
+    document.getElementById('selfTest').textContent = 'WebGL 不可用或已中断，三维自检不适用。';
+    document.getElementById('partDetail').textContent = '二维模式下请查看结构流向简图及原理讲解。';
+  }
+}
 function init(){
   const c = document.getElementById('gl');
-  renderer = new THREE.WebGLRenderer({canvas:c, antialias:true});
+  // Unhide briefly before taking layout dimensions; fallback re-hides on failed context creation.
+  setThreeDView(true);
+  try{
+    renderer = new THREE.WebGLRenderer({canvas:c, antialias:true});
+  }catch(err){
+    setThreeDView(false, 'WebGL 不可用。已切换为离线二维简图；简化算例与原理讲解仍可使用。');
+    wireUI(false);
+    updateResults();
+    return;
+  }
+  c.addEventListener('webglcontextlost', function(){
+    setThreeDView(false, '三维渲染中断。已切换为二维简图；可重新加载页面尝试恢复三维。');
+  });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
   renderer.setSize(c.clientWidth, c.clientHeight);
   renderer.localClippingEnabled = true;
@@ -1847,15 +1909,19 @@ function init(){
   raycaster = new THREE.Raycaster();
   clock = new THREE.Clock();
   MODEL_BUILD();
-  buildLabels(); buildPartList(); wireUI();
+  buildLabels(); buildPartList(); wireUI(true);
   if(window.innerWidth <= 480){ setBtn('btnLabels', false); } else { setBtn('btnLabels', true); }
   setBtn('btnPlay', true); setBtn('btnFan', true); setBtn('btnForced', true);
   setDraft('forced');
   updateResults();
   animate();
-  setTimeout(runSelfTest, 600);
+  setTimeout(function(){ if(threeDActive) runSelfTest(); }, 600);
 }
 window.addEventListener('load', init);
 </script>
 
+<script>
+/* SITE-01 V0.2 纠正版沿用：WebGL 不可用提示（仅检测与提示，不改三维模型/几何）。WebGL 可用时移除提示；不可用时保留提示。 */
+(function(){try{var c=document.createElement('canvas');var g=c.getContext('webgl')||c.getContext('experimental-webgl');if(g){var n=document.getElementById('webgl-fallback');if(n&&n.parentNode)n.parentNode.removeChild(n);}}catch(e){/* 保留提示 */}})();
+</script>
 </body></html>
