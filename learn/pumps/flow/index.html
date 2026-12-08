@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANI-FLOW-01｜连续性与能量线教学 V1.1.1</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"PingFang SC","Microsoft YaHei",sans-serif;background:#f4f6f8;color:#1c2733;line-height:1.55}
+  .wrap{max-width:920px;margin:0 auto;padding:12px 14px 40px}
+  h1{font-size:20px;margin:8px 0 2px}
+  .sub{color:#5a6b7a;font-size:13px;margin:0 0 10px}
+  .card{background:#fff;border:1px solid #dfe6ec;border-radius:10px;padding:14px;margin:10px 0}
+  .warn{background:#fff8e6;border:1px solid #e8c96a;border-radius:10px;padding:12px 14px;margin:10px 0;font-size:14px}
+  .ok{background:#eef7ee;border:1px solid #9ecf9e;border-radius:10px;padding:12px 14px;margin:10px 0;font-size:14px}
+  h2{font-size:16px;margin:2px 0 8px}
+  h3{font-size:14px;margin:14px 0 6px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+  @media (max-width:560px){.grid{grid-template-columns:1fr}}
+  label{display:block;font-size:13px;color:#33475a;margin-bottom:2px}
+  label b{color:#1c2733}
+  input[type=number],select{width:100%;padding:7px 8px;font-size:15px;border:1px solid #c3ced8;border-radius:6px;background:#fff}
+  input[type=range]{width:100%}
+  .rowval{font-size:12px;color:#5a6b7a}
+  .presets{display:flex;flex-wrap:wrap;gap:8px}
+  button{padding:8px 12px;font-size:14px;border-radius:8px;border:1px solid #2f6fb2;background:#2f6fb2;color:#fff;cursor:pointer}
+  button.ghost{background:#fff;color:#2f6fb2}
+  button.on{background:#174a7c;border-color:#174a7c}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{border:1px solid #dfe6ec;padding:6px 8px;text-align:right}
+  th:first-child,td:first-child{text-align:left}
+  th{background:#eef3f7}
+  .formula{background:#f2f6fa;border-left:4px solid #2f6fb2;padding:10px 12px;font-size:14px;margin:8px 0;overflow-x:auto}
+  .formula code{font-size:14px}
+  svg{width:100%;height:auto;display:block}
+  .bar{display:flex;height:26px;border:1px solid #c3ced8;border-radius:6px;overflow:hidden;margin:4px 0 10px;font-size:12px}
+  .bar div{display:flex;align-items:center;justify-content:center;color:#fff;min-width:0;white-space:nowrap;overflow:hidden}
+  .bz{background:#7a9cc6}.bp{background:#2f6fb2}.bv{background:#e07b39}
+  .legend{font-size:13px;color:#33475a}
+  .legend i{display:inline-block;width:22px;height:0;border-top:3px solid #c0392b;vertical-align:middle;margin:0 4px 0 10px}
+  .legend i.b{border-color:#2f6fb2}
+  .legend i.p{border-color:#7a9cc6}
+  #selftestOut{font-size:13px;white-space:pre-wrap}
+  .small{font-size:12.5px;color:#5a6b7a}
+  .err{color:#b3261e;font-weight:700}
+  .num{font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<nav style="max-width:1100px;margin:0 auto;padding:10px 14px;font:14px/1.6 system-ui,sans-serif"><a href="../">← 返回离心泵学习路径</a> &nbsp;·&nbsp; <a href="../../../">首页</a> &nbsp;·&nbsp; <span style="color:#5c4a12">SITE-01 V0.4 分范围发布版</span></nav>
+<div class="wrap">
+  <h1>ANI-FLOW-01｜连续性与能量线教学 V1.1.1</h1>
+  <p class="sub">稳态 · 不可压 · 单相 · 无泵/无涡轮 · 虚构两截面管路 —— 连续性方程与伯努利能量线（水头线）</p>
+
+  <div class="warn"><b>教学模型，仅用于理解概念，不用于选型、操作或实际估算。</b>全部数据为虚构；不含泵功、涡轮功与换热；密度恒定；速度取截面平均值；摩擦系数 f 与局部损失系数 K 为给定预设值（只作能量图解释，不复刻 AA 工具箱的完整输入件）。<b>本页全部压力均为表压</b>（gauge）；绝压 = 表压 + 101.325 kPa（本页取标准大气压 101.325 kPa）。</div>
+
+  <div class="card">
+    <h2>1．假设与输入边界（不符合即排除，不参与计算）</h2>
+    <ul style="margin:4px 0;padding-left:20px;font-size:14px">
+      <li>稳态流动，不可压缩（ρ 为常数），单相，同一流线/同一管路；</li>
+      <li>无泵、无涡轮、无换热；截面 1 与截面 2 取同一正向体积流量 Q；</li>
+      <li>局部损失系数 K <b>以截面 2（下游）的平均速度 v₂ 为参考速度</b>，即 h<sub>m</sub> = K·v₂²/(2g)；</li>
+      <li>沿程损失用 Darcy 口径 h<sub>f</sub> = f·(L/D)·v²/(2g)，f 为预设值，不由雷诺数反算。</li>
+      <li><b>压力均为表压</b>：p<sub>abs</sub> = p<sub>表压</sub> + 101.325 kPa。静压头用表压或绝压算，差值相同（常数抵消）；但表压为负的物理意义须按绝压判断——绝压 &lt; 0（即 p<sub>表压</sub> &lt; −101.325 kPa）时结果数学上可算、物理上不可行。</li>
+      <li><b>极端结果（V1.1.1 订正）</b>：只有截面 2 <b>绝压 &lt; 0</b> 时页面标“⚠ 极端结果”（绝压为负在物理上不可能，该工况不可作为物理可行工况）。<b>总压头 H₁/H₂ ≤ 0 时页面只作提示——负总压头本身不作为物理不可行的判据</b>（总压头是相对基准面的能量水头）；<b>绝压非负也只是必要条件，不是充分条件</b>（汽化、吸入空气、假设适用范围都可能使工况不可行）。本页的判据是教学提示，不是物理定律的完整判定。</li>
+      <li><b>输入无效时不计算</b>：零流（Q ≤ 0）、空值、非有限值或越界时，数值表、能量图与动画全部清空，不沿用旧结果。空值按缺失处理，不按 0 计。</li>
+    </ul>
+    <h3>输入边界（统一：输入框限值、校验与本文档一致）</h3>
+    <table>
+      <tr><th>输入</th><th>接受范围</th><th>备注</th></tr>
+      <tr><td>体积流量 Q</td><td class="num">0 &lt; Q ≤ 500 m³/h</td><td>滑块 1–500（步长 1）；数字框 0.1–500（步长 0.1）；Q ≤ 0 只接受正向流动</td></tr>
+      <tr><td>管径 D₁、D₂</td><td class="num">20–1000 mm</td><td>空值/非有限拒绝</td></tr>
+      <tr><td>标高 z₁ / z₂</td><td class="num">z₁ 0–10 m；z₂ 0–20 m</td><td>空值/非有限拒绝</td></tr>
+      <tr><td>静压 p₁</td><td class="num">−50–1000 kPa（表压）</td><td>绝压 = 表压 + 101.325 kPa；空值/非有限拒绝</td></tr>
+      <tr><td>密度 ρ</td><td class="num">下拉 800 / 850 / 1000 / 1200 kg/m³</td><td>校验范围 600–1200 kg/m³</td></tr>
+      <tr><td>管长 L₁、L₂</td><td class="num">0–100 m</td><td>空值/非有限拒绝</td></tr>
+      <tr><td>摩擦系数 f</td><td class="num">下拉 0.015 / 0.020 / 0.025</td><td>校验范围 (0, 0.1]</td></tr>
+      <tr><td>局部损失系数 K</td><td class="num">0–2</td><td>参考速度 v₂；空值/非有限拒绝</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>2．输入</h2>
+    <div class="presets" style="margin-bottom:12px">
+      <button data-preset="A">A 等面积·等高·无损</button>
+      <button data-preset="B">B 缩径</button>
+      <button data-preset="C">C 增高·有损</button>
+      <button data-preset="D">D 扩径·降高（静压反升）</button>
+      <button data-preset="DEF" class="ghost">默认：缩径·有损</button>
+      <button id="playBtn" class="ghost">⏸ 暂停流动</button>
+    </div>
+    <div class="grid">
+      <div><label>体积流量 Q（m³/h，正向）<span class="rowval" id="qVal"></span></label><input type="range" id="Q" min="1" max="500" step="1" value="36"><input type="number" id="Qn" min="0.1" max="500" step="0.1" value="36"></div>
+      <div><label>截面 1 管径 D₁（mm）</label><input type="number" id="D1" min="20" max="1000" step="1" value="100"></div>
+      <div><label>截面 2 管径 D₂（mm）</label><input type="number" id="D2" min="20" max="1000" step="1" value="50"></div>
+      <div><label>截面 1 标高 z₁（m）</label><input type="number" id="z1" min="0" max="10" step="0.5" value="5"></div>
+      <div><label>截面 2 标高 z₂（m）</label><input type="number" id="z2" min="0" max="20" step="0.5" value="5"></div>
+      <div><label>截面 1 静压 p₁（kPa，表压）</label><input type="number" id="p1" min="-50" max="1000" step="1" value="200"></div>
+      <div><label>密度 ρ（kg/m³）</label><select id="rho"><option value="1000">水 1000</option><option value="850">轻油 850</option><option value="800">轻油 800</option><option value="1200">重液 1200</option></select></div>
+      <div><label>管段 1 长度 L₁（m）</label><input type="number" id="L1" min="0" max="100" step="1" value="10"></div>
+      <div><label>管段 2 长度 L₂（m）</label><input type="number" id="L2" min="0" max="100" step="1" value="10"></div>
+      <div><label>Darcy 摩擦系数 f（预设，不由 Re 反算）</label><select id="f"><option value="0.015">0.015（较光滑）</option><option value="0.02" selected>0.020（常用预设）</option><option value="0.025">0.025（较粗糙）</option></select></div>
+      <div><label>变径局部损失系数 K（参考速度 v₂）</label><input type="number" id="K" min="0" max="2" step="0.05" value="0.3"></div>
+      <div><label><input type="checkbox" id="lossOn" checked style="width:auto"> 计入损失（有损）；取消勾选 = 无损对比</label><div class="small">无损时总压头 H 沿程不变；有损时 H 沿程耗散 h<sub>L</sub>；但 L₁=L₂=K=0 时实际损失为零（h<sub>L</sub>=0），总压头不变，按“零实际损失”表述。</div></div>
+    </div>
+    <p class="small">压力均为表压；绝压 = 表压 + 101.325 kPa（标准大气压）。输入边界见第 1 节表；空值按缺失处理，不按 0 计；非有限值拒绝。</p>
+    <p id="errOut" class="err" style="font-size:14px"></p>
+  </div>
+
+  <div class="card">
+    <h2>3．能量图：总压头线 TEL 与水头线 HGL</h2>
+    <p class="legend"><i></i>总压头线 TEL（H）<i class="b"></i>水头线 HGL（z + p/ρg）<i class="p"></i>管中心线（标高 z）</p>
+    <svg id="svg" viewBox="0 0 720 430" role="img" aria-label="能量线图"></svg>
+    <p class="small">管径、标高落差按示意比例绘制，非真实比例；流动圆点速度仅示意快慢，非真实速度。纵轴为水头（m）。</p>
+    <h3>截面水头组成（m）</h3>
+    <div class="small">截面 1：标高头 z₁ + 静压头 p₁/ρg + 速度头 v₁²/2g = 总压头 H₁</div>
+    <div class="bar" id="bar1"></div>
+    <div class="small">截面 2：标高头 z₂ + 静压头 p₂/ρg + 速度头 v₂²/2g = 总压头 H₂</div>
+    <div class="bar" id="bar2"></div>
+    <div class="small">条块宽度按各水头占总压头的比例；总压头 ≤ 0 时不显示百分比条（无有意义的占比）。<b>有负分量或正负近抵消时禁用普通占比，改有符号显示</b>：任一分量为负，或 0 &lt; 总压头 &lt; 0.1 × 各分量绝对值之和（近抵消，此时最大分量占比 &gt; 333%，百分比无意义）时，不画百分比条，改为带符号列出各分量与合计（数值见数值表）。纵轴刻度不多于 8 个（极端工况下步长自动放大，仍 ≤ 8 个）。</div>
+  </div>
+
+  <div class="card">
+    <h2>4．数值结果</h2>
+    <table>
+      <tr><th>量（单位）</th><th>截面 1</th><th>截面 2</th></tr>
+      <tr><td>截面积 A（m²）</td><td id="a1" class="num">—</td><td id="a2" class="num">—</td></tr>
+      <tr><td>平均速度 v（m/s）</td><td id="v1" class="num">—</td><td id="v2" class="num">—</td></tr>
+      <tr><td>标高头 z（m）</td><td id="zz1" class="num">—</td><td id="zz2" class="num">—</td></tr>
+      <tr><td>静压头 p/ρg（m）</td><td id="hp1" class="num">—</td><td id="hp2" class="num">—</td></tr>
+      <tr><td>速度头 v²/2g（m）</td><td id="hv1" class="num">—</td><td id="hv2" class="num">—</td></tr>
+      <tr><td><b>总压头 H（m）</b></td><td id="H1" class="num">—</td><td id="H2" class="num">—</td></tr>
+      <tr><td>静压 p（kPa，表压）</td><td id="p1o" class="num">—</td><td id="p2o" class="num">—</td></tr>
+    </table>
+    <h3>损失分项（m 水头，只作能量图解释）</h3>
+    <table>
+      <tr><th>分项</th><th>数值</th></tr>
+      <tr><td>沿程损失 h<sub>f1</sub> = f·(L₁/D₁)·v₁²/2g</td><td id="hf1" class="num">—</td></tr>
+      <tr><td>变径局部损失 h<sub>m</sub> = K·v₂²/2g（K 参考 v₂）</td><td id="hm" class="num">—</td></tr>
+      <tr><td>沿程损失 h<sub>f2</sub> = f·(L₂/D₂)·v₂²/2g</td><td id="hf2" class="num">—</td></tr>
+      <tr><td><b>总损失 h<sub>L</sub> = h<sub>f1</sub> + h<sub>m</sub> + h<sub>f2</sub></b></td><td id="hl" class="num">—</td></tr>
+      <tr><td>能量衡算 H₁ − H₂（m）</td><td id="dH" class="num">—</td></tr>
+    </table>
+    <p id="verdict" style="font-size:14px"></p>
+    <p id="warnOut" style="font-size:14px;color:#8a5a00"></p>
+    <p id="extremeOut" class="err" style="font-size:14px"></p>
+    <p class="small">压力说明：本表静压 p 均为表压；绝压 p<sub>abs</sub> = p<sub>表压</sub> + 101.325 kPa。截面 2 绝压 &lt; 0（p₂,表压 &lt; −101.325 kPa）时物理上不可能，属极端结果；总压头 ≤ 0 本身不作为物理不可行判据；绝压非负只是必要条件，不是充分条件。</p>
+  </div>
+
+  <div class="card">
+    <h2>5．公式（SI 单位）</h2>
+    <div class="formula">
+      连续性（不可压，同一流量）：<code>Q = A₁v₁ = A₂v₂，A = πD²/4</code><br>
+      伯努利（扩展式，含损失）：<code>H = z + p/(ρg) + v²/(2g)，H₁ = H₂ + h<sub>L</sub></code><br>
+      沿程损失（Darcy）：<code>h<sub>f</sub> = f·(L/D)·v²/(2g)</code>；局部损失：<code>h<sub>m</sub> = K·v<sub>ref</sub>²/(2g)</code>，本页 v<sub>ref</sub> = v₂<br>
+      单位换算：<code>Q(m³/s) = Q(m³/h)/3600；p(Pa) = p(kPa)×1000；D(m) = D(mm)/1000；g = 9.81 m/s²</code><br>
+      压力（表压与绝压）：<code>本页 p 均为表压；p<sub>abs</sub>(kPa) = p<sub>表压</sub>(kPa) + 101.325</code>（标准大气压）。静压头 p/(ρg) 用表压或绝压算，差值相同；判断“表压为负是否物理可行”须看绝压。
+    </div>
+    <h3>关键结论</h3>
+    <ul style="margin:4px 0;padding-left:20px;font-size:14px">
+      <li><b>无损时总压头不变</b>：H₁ = H₂；三种压头之间可以互相转换，总和守恒。</li>
+      <li><b>有损时总压头只减不增</b>：H₂ = H₁ − h<sub>L</sub>，耗散掉的水头不可恢复；但 L₁=L₂=K=0 时 h<sub>L</sub>=0，实际损失为零，总压头不变（按“零实际损失”表述，不得再写“沿程耗散”）。</li>
+      <li><b>静压不必沿程单调</b>：静压头 = H − z − v²/2g。缩径（v↑）或增高（z↑）使静压下降；扩径（v↓）或降低（z↓）可使静压上升——即使总压头在耗散。预设 D 即为此例。</li>
+      <li><b>速度头只与平均速度有关</b>：同一流量下，截面积越小，速度越大，速度头越大。</li>
+      <li><b>极端结果的判据（V1.1.1 订正）</b>：只有截面 2 <b>绝压 &lt; 0</b> 才是物理上不可能（绝压不能为负），页面标“⚠ 极端结果”，该工况不可作为物理可行工况；<b>总压头 H ≤ 0 只作提示，负总压头本身不判定物理不可行</b>；<b>绝压非负也只是必要条件，不是充分条件</b>（汽化、吸入空气、假设适用范围都可能使工况不可行）。本页的判据是教学提示，不是物理定律的完整判定。</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>6．自检</h2>
+    <div id="selftestOut">自检运行中……</div>
+  </div>
+
+  <div class="card">
+    <h2>7．参考与版本</h2>
+    <p class="small">DOE Fundamentals Handbook, <i>Thermodynamics, Heat Transfer, and Fluid Flow</i>, DOE-HDBK-1012/3-92, Vol. 3, Module 3 Fluid Flow——Bernoulli's Equation 与 Head Loss 章：总压头 = 标高头 + 速度头 + 静压头；扩展伯努利式含损失项与泵功项（本页无泵，故泵功项为零）。<br>
+    NASA Glenn Research Center, Beginner's Guide to Aeronautics, “Bernoulli's Equation”：p<sub>t</sub> = p<sub>s</sub> + ρV²/2，适用条件为定常、不可压、无黏、无热加入、高度变化可忽略（本页把高度变化显式放回水头式）。<br>
+    复用说明：泵与管网工作点复用 P2-PNET-01 V1.1；沿程/局部损失复用 AA 工具箱 Darcy 公式口径；本页不重做计算器、泵曲线或差压流量页。<br>
+    ANI-FLOW-01 V1.1.1｜单文件离线 HTML，无外部请求｜虚构教学数据，禁用于选型、操作或实际估算。V1.1.1 只修 07 复验的四个反例（Q=500/D₂=20 mm 时轴刻度仍 ≤ 8、负分量/近抵消禁用普通占比改有符号显示、负总压头不作为物理不可行判据且绝压非负不是充分条件、L₁=L₂=K=0 时按零实际损失表述）；公式、预设与算例 A–D 数值与 V1.0/V1.1 一致。</p>
+  </div>
+</div>
+
+<script>
+"use strict";
+const g = 9.81;
+const $ = id => document.getElementById(id);
+const PRESETS = {
+  A:   {Q:36, D1:100, D2:100, z1:5, z2:5, p1:200, rho:1000, L1:10, L2:10, f:0.02,  K:0.3, lossOn:false},
+  B:   {Q:36, D1:100, D2:50,  z1:5, z2:5, p1:200, rho:1000, L1:10, L2:10, f:0.02,  K:0.3, lossOn:false},
+  C:   {Q:36, D1:100, D2:100, z1:5, z2:8, p1:200, rho:1000, L1:10, L2:10, f:0.02,  K:0.3, lossOn:true},
+  D:   {Q:36, D1:50,  D2:100, z1:8, z2:5, p1:150, rho:1000, L1:2,  L2:10, f:0.02,  K:0.3, lossOn:true},
+  DEF: {Q:36, D1:100, D2:50,  z1:5, z2:5, p1:200, rho:1000, L1:10, L2:10, f:0.02,  K:0.3, lossOn:true}
+};
+function readInputs(){
+  // 空值按缺失处理：空字符串读成 NaN，不按 0 计（+"" === 0 是 V1.0 的陷阱）。
+  const num = id => { const v = $(id).value; return (v === "" || v === null) ? NaN : +v; };
+  return {Q:num("Qn"), D1:num("D1"), D2:num("D2"), z1:num("z1"),
+    z2:num("z2"), p1:num("p1"), rho:+$("rho").value, L1:num("L1"),
+    L2:num("L2"), f:+$("f").value, K:num("K"), lossOn:$("lossOn").checked};
+}
+// 输入边界（统一，与第 1 节表、输入框 min/max 一致；空值与非有限值一律拒绝）
+function validate(inp){
+  const bad = [];
+  const fin = x => Number.isFinite(x);
+  if(!fin(inp.Q) || !(inp.Q > 0)) bad.push("流量 Q 必须 > 0（只接受正向流量；空值按缺失处理，不按 0 计）");
+  else if(inp.Q > 500) bad.push("流量 Q 超出本页范围（≤ 500 m³/h）");
+  if(!fin(inp.D1) || !(inp.D1 > 0) || inp.D1 < 20 || inp.D1 > 1000) bad.push("D₁ 应在 20–1000 mm（空值/非有限不接受）");
+  if(!fin(inp.D2) || !(inp.D2 > 0) || inp.D2 < 20 || inp.D2 > 1000) bad.push("D₂ 应在 20–1000 mm（空值/非有限不接受）");
+  if(!fin(inp.rho) || !(inp.rho > 0) || inp.rho < 600 || inp.rho > 1200) bad.push("密度 ρ 应在 600–1200 kg/m³");
+  if(!fin(inp.f) || !(inp.f > 0) || inp.f > 0.1) bad.push("摩擦系数 f 应在 (0, 0.1]");
+  if(!fin(inp.K) || inp.K < 0 || inp.K > 2) bad.push("局部损失系数 K 应在 0–2（空值/非有限不接受）");
+  if(!fin(inp.L1) || inp.L1 < 0 || inp.L1 > 100) bad.push("管长 L₁ 应在 0–100 m（空值/非有限不接受）");
+  if(!fin(inp.L2) || inp.L2 < 0 || inp.L2 > 100) bad.push("管长 L₂ 应在 0–100 m（空值/非有限不接受）");
+  if(!fin(inp.p1) || inp.p1 < -50 || inp.p1 > 1000) bad.push("p₁ 应在 −50–1000 kPa（表压；空值/非有限不接受）");
+  if(!fin(inp.z1) || inp.z1 < 0 || inp.z1 > 10 || !fin(inp.z2) || inp.z2 < 0 || inp.z2 > 20) bad.push("标高超出本页范围（z₁ 0–10 m，z₂ 0–20 m；空值/非有限不接受）");
+  return bad;
+}
+function calc(inp){
+  const Q = inp.Q / 3600;                       // m3/s
+  const A1 = Math.PI * Math.pow(inp.D1/1000, 2) / 4, A2 = Math.PI * Math.pow(inp.D2/1000, 2) / 4;
+  const v1 = Q / A1, v2 = Q / A2;
+  const hv1 = v1*v1/(2*g), hv2 = v2*v2/(2*g);
+  const hp1 = inp.p1*1000/(inp.rho*g);
+  const H1 = inp.z1 + hp1 + hv1;
+  const hf1 = inp.f*(inp.L1/(inp.D1/1000))*hv1;
+  const hf2 = inp.f*(inp.L2/(inp.D2/1000))*hv2;
+  const hm = inp.K*hv2;                          // K 以 v2 为参考速度
+  const hL = inp.lossOn ? hf1 + hm + hf2 : 0;
+  const H2 = H1 - hL;
+  const hp2 = H2 - inp.z2 - hv2;
+  const p2 = hp2*inp.rho*g/1000;
+  return {Q, A1, A2, v1, v2, hv1, hv2, hp1, H1, hf1, hf2, hm, hL, H2, hp2, p2};
+}
+const fmt = (x, d=3) => (x===undefined||x===null||Number.isNaN(x)) ? "—" : x.toFixed(d);
+let current = null, playing = true;
+
+function drawSVG(inp, r){
+  const svg = $("svg");
+  const W = 720, H = 430, L = 56, R = 16, T = 26, B = 46;
+  const vals = [0, inp.z1, inp.z2, inp.z1+ r.hp1, inp.z2 + r.hp2, r.H1, r.H2];
+  let lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+  if(hi - lo < 2){ hi = lo + 2; }
+  lo -= (hi-lo)*0.08; hi += (hi-lo)*0.12;
+  const y = h => T + (hi - h)/(hi - lo)*(H - T - B);
+  const x1a = 90, x1b = 330, x2a = 390, x2b = 660;
+  const half1 = Math.max(8, Math.min(26, inp.D1*0.12)), half2 = Math.max(8, Math.min(26, inp.D2*0.12));
+  const yC1 = y(inp.z1), yC2 = y(inp.z2);
+  const tel = [[x1a, r.H1],[x1b, r.H1 - r.hf1*(inp.lossOn?1:0)],[x2a, r.H1 - (inp.lossOn?r.hf1+r.hm:0)],[x2b, r.H2]];
+  const hgl = [[x1a, inp.z1 + r.hp1],[x1b, inp.z1 + r.hp1 - (inp.lossOn?r.hf1:0)],[x2a, inp.z2 + r.hp2 + (inp.lossOn?r.hf2:0)],[x2b, inp.z2 + r.hp2]];
+  const pts = a => a.map(p => p[0].toFixed(1)+","+y(p[1]).toFixed(1)).join(" ");
+  const ticks = [];
+  // 纵轴刻度上限 8 个：先从规整步长中取满足“刻度数 ≤ 8”的最小步长（V1.0 在极端工况下曾画出 54 条）。
+  // V1.1.1 反例 1：若范围极大、表中最大步长 1000 仍不够（如 Q=500、D₂=20 mm 时范围超 10⁵ m，
+  // V1.1 会画出 136 条），则按 1/2/5×10^n 放大步长，保证刻度数 ≤ 8。
+  const MAX_TICKS = 8;
+  const STEPS = [0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
+  let step = null;
+  for(const s of STEPS){ if(Math.ceil((hi - lo) / s) + 1 <= MAX_TICKS){ step = s; break; } }
+  if(step === null){
+    const raw = (hi - lo) / (MAX_TICKS - 1);
+    const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    step = [1, 2, 5, 10].map(m => m * mag).find(s => s >= raw);
+  }
+  const dec = step < 1 ? 1 : 0;
+  for(let hv = Math.ceil(lo/step)*step; hv <= hi; hv += step){
+    ticks.push('<line x1="'+L+'" y1="'+y(hv)+'" x2="'+(W-R)+'" y2="'+y(hv)+'" stroke="#e6ebef"/>'
+      + '<text x="'+(L-6)+'" y="'+(y(hv)+4)+'" font-size="11" fill="#5a6b7a" text-anchor="end">'+hv.toFixed(dec)+'</text>');
+  }
+  svg.innerHTML =
+    '<text x="10" y="16" font-size="12" fill="#5a6b7a">水头 H（m）</text>'
+    + ticks.join("")
+    + '<line x1="'+L+'" y1="'+y(0)+'" x2="'+(W-R)+'" y2="'+y(0)+'" stroke="#94a6b5" stroke-dasharray="4 3"/>'
+    + '<text x="'+(L+4)+'" y="'+(y(0)-6)+'" font-size="11" fill="#5a6b7a">z=0</text>'
+    // pipe
+    + '<polygon points="'+x1b+','+(yC1-half1)+' '+x2a+','+(yC2-half2)+' '+x2a+','+(yC2+half2)+' '+x1b+','+(yC1+half1)+'" fill="#cfe0ee" stroke="#7a9cc6"/>'
+    + '<rect x="'+x1a+'" y="'+(yC1-half1)+'" width="'+(x1b-x1a)+'" height="'+(2*half1)+'" fill="#cfe0ee" stroke="#7a9cc6"/>'
+    + '<rect x="'+x2a+'" y="'+(yC2-half2)+'" width="'+(x2b-x2a)+'" height="'+(2*half2)+'" fill="#cfe0ee" stroke="#7a9cc6"/>'
+    + '<text x="'+((x1a+x1b)/2)+'" y="'+(yC1+half1+16)+'" font-size="12" fill="#33475a" text-anchor="middle">截面 1　D₁='+inp.D1+' mm</text>'
+    + '<text x="'+((x2a+x2b)/2)+'" y="'+(yC2+half2+16)+'" font-size="12" fill="#33475a" text-anchor="middle">截面 2　D₂='+inp.D2+' mm</text>'
+    // HGL + TEL
+    + '<polyline points="'+pts(hgl)+'" fill="none" stroke="#2f6fb2" stroke-width="2.5"/>'
+    + '<polyline points="'+pts(tel)+'" fill="none" stroke="#c0392b" stroke-width="2.5" stroke-dasharray="7 4"/>'
+    + '<text x="'+(x1a+4)+'" y="'+(y(tel[0][1])-8)+'" font-size="12" fill="#c0392b">H₁='+fmt(r.H1,2)+'</text>'
+    + '<text x="'+(x2b-4)+'" y="'+(y(tel[3][1])-10)+'" font-size="12" fill="#c0392b" text-anchor="end">H₂='+fmt(r.H2,2)+'</text>'
+    + '<text x="'+(x1a+4)+'" y="'+(y(hgl[0][1])+16)+'" font-size="12" fill="#2f6fb2">HGL₁='+(fmt(inp.z1+r.hp1,2))+'</text>'
+    + '<text x="'+(x2b-4)+'" y="'+(y(hgl[3][1])+18)+'" font-size="12" fill="#2f6fb2" text-anchor="end">HGL₂='+fmt(inp.z2+r.hp2,2)+'</text>'
+    + '<g id="dots" fill="#e07b39"></g>';
+  // store geometry for animation
+  svg._geom = {x1a, x1b, x2a, x2b, yC1, yC2};
+}
+let dots = [];
+function initDots(){ dots = []; for(let i=0;i<10;i++) dots.push({x: 90 + i*57, seg: 0}); }
+function tick(){
+  if(playing && current){
+    const svg = $("svg"), g = svg.querySelector("#dots");
+    if(g){
+      const geo = svg._geom, r = current.r, inp = current.inp;
+      let html = "";
+      for(const d of dots){
+        let x = d.x, yv;
+        const sp1 = 0.6 + r.v1*0.9, sp2 = 0.6 + r.v2*0.9;
+        if(x < geo.x1b){ x += sp1; yv = geo.yC1; }
+        else if(x < geo.x2a){ x += (sp1+sp2)/2; const t=(x-geo.x1b)/(geo.x2a-geo.x1b); yv = geo.yC1 + (geo.yC2-geo.yC1)*t; }
+        else { x += sp2; yv = geo.yC2; }
+        if(x > geo.x2b) x = geo.x1a;
+        d.x = x;
+        html += '<circle cx="'+x.toFixed(1)+'" cy="'+yv.toFixed(1)+'" r="4"/>';
+      }
+      g.innerHTML = html;
+    }
+  }
+  requestAnimationFrame(tick);
+}
+function barHTML(parts, total, tLabel){
+  // parts: [label, value, class]；tLabel 为合计标注（"H₁"/"H₂"）
+  // 总压头 ≤ 0 时占比无意义（V1.0 曾画出 flex 50000% 的条块），不显示百分比条。
+  if(!(total > 0)) return '<span class="small">总压头 ≤ 0，无有意义的占比，不显示百分比条（数值见数值表）。</span>';
+  // V1.1.1 反例 2：有负分量或正负近抵消时禁用普通占比，改有符号显示。
+  // 任一分量为负时，各正分量占总压头的比例之和必 > 100%（如 D₂=20 mm 无损：20% / −122% / 203%）；
+  // 正负近抵消（0 < 总压头 < 0.1 × 各分量绝对值之和）时，最大分量占比 > 333%，百分比爆炸、无意义。
+  const sumAbs = parts.reduce((s, p) => s + Math.abs(p[1]), 0);
+  const hasNeg = parts.some(p => p[1] < 0);
+  const nearCancel = total < 0.1 * sumAbs;
+  if(hasNeg || nearCancel){
+    const sgn = x => (x >= 0 ? "+" : "") + fmt(x, 2);
+    const reasons = [];
+    if(hasNeg) reasons.push("分量含负值");
+    if(nearCancel) reasons.push("正负近抵消（总压头仅为各分量绝对值之和的 " + (total / sumAbs * 100).toFixed(1) + "%）");
+    return '<span class="small">有符号显示（不用百分比）——' + reasons.join("；") + '，普通占比无意义：'
+      + parts.map(p => p[0] + " " + sgn(p[1]) + " m").join("；")
+      + "；合计 " + tLabel + " " + sgn(total) + " m（数值见数值表）。</span>";
+  }
+  let html = "";
+  for(const p of parts){
+    const w = Math.max(0, p[1]/total*100);
+    // 窄条块不写字（值见数值表），只留色块，避免文字被裁
+    const label = w >= 14 ? p[0]+' '+fmt(p[1],2) : '';
+    html += '<div class="'+p[2]+'" style="flex:0 0 '+w.toFixed(1)+'%" title="'+p[0]+' '+fmt(p[1],2)+' m">'+label+'</div>';
+  }
+  return html;
+}
+function clearResults(){
+  // 输入无效时清空全部旧结果：数值表、能量图与动画，不沿用旧值（V1.0 曾保留旧数值、旧图与动画）。
+  current = null;
+  ["a1","a2","v1","v2","zz1","zz2","hp1","hp2","hv1","hv2","H1","H2","p1o","p2o","hf1","hm","hf2","hl","dH"]
+    .forEach(id => { $(id).textContent = "—"; });
+  $("bar1").innerHTML = '<span class="small">输入无效，未计算。</span>';
+  $("bar2").innerHTML = '<span class="small">输入无效，未计算。</span>';
+  $("verdict").textContent = "未计算。";
+  $("warnOut").textContent = "";
+  $("extremeOut").textContent = "";
+  $("svg").innerHTML = '<text x="20" y="40" font-size="14" fill="#8a5a00">输入无效，未计算——请调整到假设范围内。</text>';
+}
+function update(){
+  const inp = readInputs();
+  if(Number.isFinite(inp.Q) && inp.Q >= 1 && inp.Q <= 500){ $("Q").value = inp.Q; }
+  $("qVal").textContent = Number.isFinite(inp.Q) ? "（当前 "+inp.Q+" m³/h）" : "（未输入有效流量）";
+  const bad = validate(inp);
+  if(bad.length){
+    $("errOut").textContent = "不予计算："+bad.join("；")+"。请调整到假设范围内。";
+    clearResults();
+    return;
+  }
+  $("errOut").textContent = "";
+  const r = calc(inp);
+  current = {inp, r};
+  const set = (id, v, d=3) => { $(id).textContent = fmt(v, d); };
+  set("a1", r.A1, 5); set("a2", r.A2, 5);
+  set("v1", r.v1); set("v2", r.v2);
+  set("zz1", inp.z1, 2); set("zz2", inp.z2, 2);
+  set("hp1", r.hp1); set("hp2", r.hp2);
+  set("hv1", r.hv1, 4); set("hv2", r.hv2, 4);
+  set("H1", r.H1); set("H2", r.H2);
+  set("p1o", inp.p1, 1); set("p2o", r.p2, 1);
+  if(inp.lossOn){ set("hf1", r.hf1, 4); set("hm", r.hm, 4); set("hf2", r.hf2, 4); set("hl", r.hL, 4); }
+  else { $("hf1").textContent="0（无损，不计）"; $("hm").textContent="0（无损，不计）"; $("hf2").textContent="0（无损，不计）"; set("hl", 0, 4); }
+  set("dH", r.H1 - r.H2, 4);
+  $("bar1").innerHTML = barHTML([["z₁",inp.z1,"bz"],["p₁/ρg",r.hp1,"bp"],["v₁²/2g",r.hv1,"bv"]], r.H1, "H₁");
+  $("bar2").innerHTML = barHTML([["z₂",inp.z2,"bz"],["p₂/ρg",r.hp2,"bp"],["v₂²/2g",r.hv2,"bv"]], r.H2, "H₂");
+  // V1.1.1 反例 4：有损模式但 L₁=L₂=K=0 时 h_L=0，按“零实际损失”表述，不得再写“总压头沿程耗散/下降”。
+  const zeroLoss = inp.lossOn && Math.abs(r.hL) < 1e-12;
+  let verdict = "";
+  if(!inp.lossOn) verdict = "无损模式：H₁ = H₂ = "+fmt(r.H1,3)+" m，总压头沿程不变；三种压头互相转换。";
+  else if(zeroLoss) verdict = "有损模式，但 L₁=L₂=K=0，零实际损失（h<sub>L</sub> = 0 m，无沿程/局部损失项）：H₁ = H₂，总压头沿程无耗散。";
+  else verdict = "有损模式：H₁ − H₂ = h<sub>L</sub> = "+fmt(r.hL,3)+" m，总压头沿程耗散 "+fmt(r.hL,3)+" m。";
+  // 判词须与有损/无损一致：V1.0 在无损 D 下仍写“总压头仍在下降”，与 H₁ = H₂ 自相矛盾。
+  if(r.hp2 > r.hp1){
+    verdict += zeroLoss
+      ? " 注意：静压头由 "+fmt(r.hp1,3)+" m 升至 "+fmt(r.hp2,3)+" m——静压沿程上升；实际损失为零，总压头不变，上升来自速度头、标高头转化，不矛盾。"
+      : inp.lossOn
+      ? " 注意：静压头由 "+fmt(r.hp1,3)+" m 升至 "+fmt(r.hp2,3)+" m——静压沿程上升，但总压头仍在下降，两者不矛盾（扩径/降高把速度头、标高头转成了静压头）。"
+      : " 注意：静压头由 "+fmt(r.hp1,3)+" m 升至 "+fmt(r.hp2,3)+" m——静压沿程上升；无损时总压头不变（H₁ = H₂），上升来自速度头、标高头转化，不矛盾。";
+  }
+  else if(r.hp2 < r.hp1){
+    verdict += zeroLoss
+      ? " 静压头由 "+fmt(r.hp1,3)+" m 降至 "+fmt(r.hp2,3)+" m（缩径/增高所致；实际损失为零，无损失耗散）。"
+      : inp.lossOn
+      ? " 静压头由 "+fmt(r.hp1,3)+" m 降至 "+fmt(r.hp2,3)+" m（缩径/增高/损失所致）。"
+      : " 静压头由 "+fmt(r.hp1,3)+" m 降至 "+fmt(r.hp2,3)+" m（缩径/增高所致；无损，无损失耗散）。";
+  }
+  $("verdict").innerHTML = verdict;
+  // 绝压 = 表压 + 101.325 kPa（标准大气压）。
+  // V1.1.1 反例 3（订正 V1.1 的极端判据）：只有绝压 < 0 才是物理上不可能（绝压不能为负），
+  // 标“⚠ 极端结果”、不可作为物理可行工况；负总压头本身不作为物理不可行判据，只作提示；
+  // 绝压非负只是必要条件，不是充分条件（汽化、吸入空气、假设适用范围都可能使工况不可行）。
+  const p2abs = r.p2 + 101.325;
+  if(p2abs < 0){
+    $("extremeOut").textContent = "⚠ 极端结果：截面 2 绝压 < 0（p₂,表压 = "+fmt(r.p2,1)+" kPa < −101.325 kPa）。绝压为负在物理上不可能，该工况不可作为物理可行工况；请回到合理参数范围。";
+  } else {
+    $("extremeOut").textContent = "";
+  }
+  const warns = [];
+  const hNeg = [];
+  if(r.H1 <= 0) hNeg.push("H₁ ≤ 0");
+  if(r.H2 <= 0) hNeg.push("H₂ ≤ 0");
+  if(hNeg.length) warns.push("提示：总压头 "+hNeg.join("、")+"。总压头是相对基准面的能量水头，负值本身不作为物理不可行判据；工况是否可行还须看绝压、汽化、假设适用范围等，本页不作全面判定。");
+  if(p2abs >= 0 && r.p2 < 0) warns.push("提醒：截面 2 表压为负（"+fmt(r.p2,1)+" kPa），绝压约 "+fmt(p2abs,1)+" kPa（表压 + 101.325）。绝压非负只是物理可行的必要条件，不是充分条件（还须考虑汽化压力、吸入空气、模型假设适用范围等）；本页不作全面判定。");
+  $("warnOut").textContent = warns.join(" ");
+  drawSVG(inp, r);
+}
+function applyPreset(name){
+  const p = PRESETS[name]; if(!p) return;
+  $("Qn").value = p.Q; $("D1").value = p.D1; $("D2").value = p.D2;
+  $("z1").value = p.z1; $("z2").value = p.z2; $("p1").value = p.p1;
+  $("rho").value = String(p.rho); $("L1").value = p.L1; $("L2").value = p.L2;
+  $("f").value = String(p.f); $("K").value = p.K; $("lossOn").checked = p.lossOn;
+  document.querySelectorAll("[data-preset]").forEach(b => b.classList.toggle("on", b.dataset.preset === name));
+  update();
+}
+document.querySelectorAll("[data-preset]").forEach(b => b.addEventListener("click", () => applyPreset(b.dataset.preset)));
+["Qn","D1","D2","z1","z2","p1","rho","L1","L2","f","K","lossOn"].forEach(id => $(id).addEventListener("input", update));
+$("Q").addEventListener("input", () => { $("Qn").value = $("Q").value; update(); });
+$("playBtn").addEventListener("click", () => {
+  playing = !playing;
+  $("playBtn").textContent = playing ? "⏸ 暂停流动" : "▶ 播放流动";
+});
+function selftest(){
+  const out = []; let pass = 0, total = 0;
+  const t = (name, cond) => { total++; if(cond){ pass++; out.push("PASS " + name); } else out.push("FAIL " + name); };
+  const approx = (a, b, tol=1e-6) => Math.abs(a-b) <= tol;
+  // 1 连续性：A v 恒等于 Q（默认工况）
+  const d = calc(PRESETS.DEF);
+  t("连续性 Q=A1v1=A2v2（默认）", approx(d.A1*d.v1, d.Q) && approx(d.A2*d.v2, d.Q));
+  // 2 能量衡算
+  t("能量衡算 H1-H2=hL（默认）", approx(d.H1 - d.H2, d.hL));
+  t("能量衡算 H1-H2=hL（算例C）", (()=>{const c=calc(PRESETS.C); return approx(c.H1-c.H2, c.hL);})());
+  // 3 无损：总压头不变
+  const a = calc(PRESETS.A);
+  t("无损 A：H1=H2", approx(a.H1, a.H2));
+  t("无损 A：p2=p1（等面积等高）", approx(a.p2, 200, 1e-6));
+  // 4 算例数值（手算核对，见 worked-examples.md）
+  const b = calc(PRESETS.B);
+  t("算例B：v2=5.093 m/s", approx(b.v2, 5.09296, 1e-3));
+  t("算例B：p2=187.84 kPa", approx(b.p2, 187.8415, 0.05));
+  const c = calc(PRESETS.C);
+  t("算例C：hL=0.355 m", approx(c.hL, 0.3553, 0.001));
+  t("算例C：p2=167.08 kPa", approx(c.p2, 167.0846, 0.05));
+  const dd = calc(PRESETS.D);
+  t("算例D：p2>p1（静压反升）", dd.p2 > 150 && approx(dd.p2, 179.3489, 0.05));
+  // 5 单位换算
+  t("单位：36 m3/h = 0.01 m3/s", approx(d.Q, 0.01));
+  t("单位：D=100 mm -> A=0.007854 m2", approx(d.A1, Math.PI*0.01/4, 1e-9));
+  // 6 校验拒绝：Q<=0 / K<0 / f<=0
+  t("校验：Q=0 被排除", validate(Object.assign({}, PRESETS.DEF, {Q:0})).length > 0);
+  t("校验：K=-0.1 被排除", validate(Object.assign({}, PRESETS.DEF, {K:-0.1})).length > 0);
+  t("校验：f=0 被排除", validate(Object.assign({}, PRESETS.DEF, {f:0})).length > 0);
+  t("校验：默认工况通过", validate(PRESETS.DEF).length === 0);
+  // 7 极端值：损失为零（L=0 且 K=0，有损开关开）
+  const z = calc(Object.assign({}, PRESETS.DEF, {L1:0, L2:0, K:0}));
+  t("极端：L=0,K=0 -> hL=0", approx(z.hL, 0));
+  // 8 极端值：Q 很大时速度头占优但守恒仍成立
+  const big = calc(Object.assign({}, PRESETS.DEF, {Q:200}));
+  t("极端：Q=200 守恒仍成立", approx(big.H1 - big.H2, big.hL) && approx(big.A2*big.v2, big.Q));
+  // 9 V1.1 反例回归（DOM 实测，测完恢复默认工况）
+  // 9a 无损 D：判词不得提示总压头下降
+  applyPreset("D"); $("lossOn").checked = false; update();
+  t("V1.1 无损D：判词不含“总压头仍在下降”", !$("verdict").textContent.includes("总压头仍在下降") && $("verdict").textContent.includes("总压头不变"));
+  t("V1.1 无损D：H1=H2", $("H1").textContent === $("H2").textContent);
+  // 9b 有损 D：判词仍提示耗散（对照）
+  applyPreset("D");
+  t("V1.1 有损D：判词含总压头沿程耗散", $("verdict").textContent.includes("总压头沿程耗散"));
+  // 9c 无效输入清空旧值：Q=0
+  $("Qn").value = "0"; update();
+  t("V1.1 无效Q=0：数值表清空", $("a1").textContent === "—" && $("p2o").textContent === "—");
+  t("V1.1 无效Q=0：能量图清空", !$("svg").querySelector("#dots") && $("svg").textContent.includes("未计算"));
+  t("V1.1 无效Q=0：动画停", current === null);
+  // 9d 空值不按 0 计：K 为空、z2 为空均须拒绝并清空
+  applyPreset("DEF"); $("K").value = ""; update();
+  t("V1.1 空值K：被拒绝并清空", $("errOut").textContent.includes("K") && $("p2o").textContent === "—");
+  applyPreset("DEF"); $("z2").value = ""; update();
+  t("V1.1 空值z2：被拒绝并清空", $("errOut").textContent.length > 0 && $("H2").textContent === "—");
+  // 9e 边界统一：L1=101 越界拒绝
+  applyPreset("DEF"); $("L1").value = "101"; update();
+  t("V1.1 越界L1=101：被拒绝", $("errOut").textContent.includes("管长"));
+  // 9f 恢复有效输入后数值回来（不卡死在无效态）
+  applyPreset("DEF");
+  t("V1.1 恢复DEF：数值回来", $("p2o").textContent !== "—" && Math.abs(parseFloat($("p2o").textContent) - 130.45) < 0.06);
+  // 9g 极端 Q=200：标注不可作物理可行工况，H2≤0 不显示百分比条，刻度 ≤ 8
+  $("Qn").value = "200"; update();
+  t("V1.1 极端Q=200：标不可作物理可行工况", $("extremeOut").textContent.includes("不可作为物理可行工况"));
+  t("V1.1 极端Q=200：H2≤0不显示百分比条", $("bar2").textContent.includes("无有意义的占比"));
+  t("V1.1 极端Q=200：图轴刻度≤8", document.querySelectorAll('#svg line[stroke="#e6ebef"]').length <= 8);
+  // 9h 默认工况：刻度 ≤ 8、无极端标注、写清绝压
+  applyPreset("DEF");
+  t("V1.1 默认：图轴刻度≤8", document.querySelectorAll('#svg line[stroke="#e6ebef"]').length <= 8);
+  t("V1.1 默认：无极端标注", $("extremeOut").textContent === "");
+  t("V1.1 页面写清绝压=表压+101.325", document.body.textContent.includes("101.325"));
+  // 10 V1.1.1 反例回归（DOM 实测，测完恢复默认工况）
+  // 10a Q=500、D₂=20 mm：图轴刻度仍 ≤ 8（V1.1 在此工况画出 136 条）
+  $("Qn").value = "500"; $("D2").value = "20"; update();
+  t("V1.1.1 Q=500/D2=20：图轴刻度≤8", document.querySelectorAll('#svg line[stroke="#e6ebef"]').length <= 8);
+  // 10b 负分量：D₂=20 mm 无损，静压头为负而总压头 > 0，禁用普通占比，改有符号显示
+  applyPreset("DEF"); $("D2").value = "20"; $("lossOn").checked = false; update();
+  t("V1.1.1 负分量：改有符号显示", $("bar2").textContent.includes("有符号显示") && !$("bar2").querySelector("div"));
+  // 10c 正负近抵消：总压头仅为各分量绝对值之和的 1.5%，禁用普通占比
+  applyPreset("DEF"); $("z1").value = "5.2"; $("p1").value = "-50"; $("Qn").value = "28"; $("D2").value = "100"; $("lossOn").checked = false; update();
+  t("V1.1.1 近抵消：改有符号显示", $("bar2").textContent.includes("有符号显示") && $("bar2").textContent.includes("近抵消"));
+  // 10d 负总压头不作为物理不可行判据：H₁/H₂ ≤ 0 但绝压 ≥ 0 时，不标“不可作为物理可行工况”
+  applyPreset("DEF"); $("z1").value = "0"; $("p1").value = "-50"; $("Qn").value = "1"; update();
+  t("V1.1.1 负总压头：不标不可作为物理可行工况", !$("extremeOut").textContent.includes("不可作为物理可行工况") && $("warnOut").textContent.includes("不作为物理不可行判据"));
+  // 10e 有损但 L₁=L₂=K=0：按零实际损失表述
+  applyPreset("DEF"); $("L1").value = "0"; $("L2").value = "0"; $("K").value = "0"; update();
+  t("V1.1.1 零实际损失：判词含零实际损失且H1=H2", $("verdict").textContent.includes("零实际损失") && $("H1").textContent === $("H2").textContent);
+  // 10f 零损失且静压上升：判词不得写“总压头仍在下降”
+  applyPreset("D"); $("L1").value = "0"; $("L2").value = "0"; $("K").value = "0"; update();
+  t("V1.1.1 零损失+静压上升：不写总压头仍在下降", $("verdict").textContent.includes("零实际损失") && !$("verdict").textContent.includes("总压头仍在下降"));
+  applyPreset("DEF");
+  $("selftestOut").textContent = out.join("\n") + "\n自检 " + pass + "/" + total + " 通过";
+  return pass === total;
+}
+initDots();
+applyPreset("DEF");
+selftest();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
