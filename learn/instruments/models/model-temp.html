@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANI-TEMP-01 V1.1.1｜热电偶与热电阻测温教学</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"PingFang SC","Microsoft YaHei",sans-serif;background:#f4f6f8;color:#1c2733;line-height:1.6}
+header{background:#123a5c;color:#fff;padding:22px 18px}
+header h1{margin:0;font-size:22px}
+header p{margin:6px 0 0;color:#cfe0ee;font-size:14px}
+main{max-width:960px;margin:0 auto;padding:16px}
+section{background:#fff;border:1px solid #dbe3ea;border-radius:10px;padding:18px;margin:14px 0}
+h2{margin:0 0 8px;font-size:19px;color:#123a5c}
+h3{margin:14px 0 6px;font-size:16px;color:#123a5c}
+p{margin:8px 0}
+.warn{background:#fff7e6;border:1px solid #f0c36d;border-radius:8px;padding:12px;font-size:14px}
+.note{background:#eef6ff;border:1px solid #b7d3ee;border-radius:8px;padding:12px;font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:640px){.grid{grid-template-columns:1fr}}
+label{display:block;margin:12px 0 4px;font-weight:600}
+input[type=range]{width:100%}
+select,input[type=checkbox]{font-size:15px}
+.out{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;margin:12px 0}
+.out div{background:#f4f6f8;border-radius:6px;padding:8px 10px;font-size:14px}
+.out b{font-size:16px}
+.big{font-size:20px;color:#123a5c}
+button{padding:8px 16px;font-size:15px;border-radius:6px;border:1px solid #123a5c;background:#123a5c;color:#fff;cursor:pointer}
+button.ghost{background:#fff;color:#123a5c}
+svg{width:100%;height:auto;display:block}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid #dbe3ea;padding:6px 8px;text-align:left}
+th{background:#eef3f7}
+#selfcheck li{margin:4px 0;font-size:14px}
+footer{color:#5a6b7a;font-size:13px;padding:0 18px 24px}
+code{background:#eef1f4;padding:1px 5px;border-radius:4px}
+.potbar{position:relative;height:18px;background:#eef1f4;border:1px solid #dbe3ea;border-radius:9px;overflow:hidden;margin-top:10px}
+.potbar .zero{position:absolute;left:50%;top:0;bottom:0;width:2px;background:#5a6b7a}
+#potFill{position:absolute;top:0;bottom:0;background:#b3541e}
+#potFill.neg{background:#2f6fb2}
+</style>
+</head>
+<body>
+<header>
+<h1>ANI-TEMP-01 V1.1.1｜热电偶与热电阻测温教学</h1>
+<p>面向炼化／石化装置操作人员。单文件离线 HTML，零外部请求。全部数值为虚构教学值，不使用企业内部数据。</p>
+</header>
+<main>
+
+<section>
+<h2>先说明：本页用的近似，及不能拿它做什么</h2>
+<div class="warn">
+<ul>
+<li><b>热电偶用线性近似</b>：E ≈ 0.041 × (T<sub>测点</sub> − T<sub>参考端</sub>) mV，灵敏度 0.041 mV/°C 取 K 型在 100 °C 附近的约值（NIST ITS-90：100 °C 时 E = 4.096 mV，灵敏度约 41 µV/°C）。真实 K 型 E–T 关系是非线性的，500 °C 时线性近似比 NIST 参考值低 0.144 mV（约 −3.5 °C）。负温差同样适用：ΔT = −50 °C 时 E = −2.050 mV（测点 0 °C、参考端 50 °C）。<b>本页的线性公式不是标准曲线，不得作为选型或校准依据。</b></li>
+<li><b>热电阻用 Callendar–Van Dusen 二次式</b>（0–300 °C）：R = 100×[1 + 3.9083×10<sup>−3</sup>T − 5.775×10<sup>−7</sup>T²] Ω；线性式 R = 100×(1 + 0.00385T) 只作对照，显示它在高温段的偏差。0 °C 以下需另加 C 项，本页不建模。</li>
+<li><b>引线电阻</b>：每根引线电阻可调；三线制 2% 只是假想失配例——三根引线电阻完全相等时理想补偿无残差，失配符号不同残差符号也不同（见第 4 节）；四线制在本页理想模型中误差为 0，实际中不为零。是教学假设，不是某品牌仪表的指标。</li>
+<li><b>信号转换只讲概念</b>：4–20 mA 的量程 0–200 °C 是虚构教学设定；指示超出量程时本页明确显示超量程／不适用，不静默贴到 20 mA。量程端点判定带数值容差 1e-6 °C（见第 5 节）：只消除 CVD 反推的浮点往返误差，指示显示 200.00 °C 时不再误报超量程，真实超出端点仍报超量程。CVD 反推只在 0–300 °C 模型域内有效。不做现场组态、接线或整定指导。</li>
+<li><b>冷端误差恰为 −T<sub>参考端</sub>只在线性近似下成立</b>：真实分度（E–T 非线性）下，未补偿误差只是约等于 −T<sub>参考端</sub>，不恰好相等（见第 2 节）。</li>
+<li>本页不是仪表选型、校验或故障诊断软件；不预测真实传感器的漂移、允差与寿命。</li>
+</ul>
+</div>
+</section>
+
+<section>
+<h2>第 1 节　热电偶：温差产生热电势（塞贝克效应）</h2>
+<p>两根不同金属（K 型：镍铬 + / 镍铝 −）在测点接成回路，测点与参考端温度不同时，回路中出现热电势。热电偶测的是<b>两个接点的温差</b>，不是测点本身的绝对温度——这是理解第 2 节冷端补偿的关键。</p>
+<div class="grid">
+<div>
+<label>测点温度 T<sub>测点</sub>：<span id="vThot">200</span> °C</label>
+<input type="range" id="Thot" min="0" max="500" step="1" value="200">
+<label>参考端温度 T<sub>参考端</sub>：<span id="vTref">25</span> °C</label>
+<input type="range" id="Tref" min="0" max="50" step="1" value="25">
+<label><input type="checkbox" id="cjc" checked> 冷端补偿开启（仪表测得参考端温度并补回）</label>
+<p>
+<button id="btnPlay">▶ 播放电势示意</button>
+<button id="btnReset" class="ghost">复位</button>
+<span id="animX" style="display:none">0.00</span>
+</p>
+<p class="note">电势示意：下方色条表示热电势 E 的大小与极性（ΔT &gt; 0 时为正、向右；ΔT &lt; 0 时为负、向左；ΔT = 0 时无电势）。它表示两端电势差，不是载流子沿回路的运动轨迹。毫伏表为高阻抗电压测量：开路／高阻下无持续环流，测得的是电势差。播放时色条明暗呼吸，仅表示示意处于活动状态。</p>
+<div class="potbar" id="potBar" role="img" aria-label="热电势大小与极性示意条"><div class="zero"></div><div id="potFill"></div></div>
+<p style="font-size:13px;color:#5a6b7a" id="potLbl">电势示意：E = +7.175 mV（正）</p>
+</div>
+<div>
+<svg viewBox="0 0 420 210" id="tcSvg" role="img" aria-label="热电偶回路示意图">
+<rect x="8" y="8" width="404" height="194" rx="10" fill="#f8fafc" stroke="#dbe3ea"/>
+<path d="M70 170 L70 60 Q70 40 90 40 L210 40" fill="none" stroke="#b3541e" stroke-width="4"/>
+<path d="M210 40 L330 40 Q350 40 350 60 L350 170" fill="none" stroke="#2f6fb2" stroke-width="4"/>
+<text x="30" y="30" font-size="13" fill="#123a5c">K 型：镍铬 (+) / 镍铝 (−)</text>
+<text x="78" y="120" font-size="12" fill="#b3541e">镍铬腿</text>
+<text x="342" y="120" font-size="12" text-anchor="end" fill="#2f6fb2">镍铝腿</text>
+<circle cx="210" cy="40" r="12" fill="#e2574c"/>
+<text x="210" y="80" font-size="13" text-anchor="middle" fill="#123a5c">测点（热端）</text>
+<text x="210" y="94" font-size="11" text-anchor="middle" fill="#123a5c">两材料接点</text>
+<text id="svgThot" x="210" y="110" font-size="13" text-anchor="middle" fill="#b3541e">200 °C</text>
+<rect x="40" y="150" width="60" height="34" rx="5" fill="#123a5c"/>
+<rect x="320" y="150" width="60" height="34" rx="5" fill="#123a5c"/>
+<text id="polA" x="70" y="144" font-size="16" text-anchor="middle" fill="#b3541e" font-weight="bold">+</text>
+<text id="polB" x="350" y="144" font-size="16" text-anchor="middle" fill="#2f6fb2" font-weight="bold">−</text>
+<text x="70" y="205" font-size="12" text-anchor="middle" fill="#123a5c">参考端 A·镍铬</text>
+<text x="350" y="205" font-size="12" text-anchor="middle" fill="#123a5c">参考端 B·镍铝</text>
+<text id="svgTref" x="210" y="205" font-size="13" text-anchor="middle" fill="#123a5c">参考端 25 °C</text>
+<text x="210" y="130" font-size="14" text-anchor="middle" fill="#123a5c">毫伏表测得热电势 E</text>
+<text id="svgE" x="210" y="150" font-size="15" text-anchor="middle" fill="#b3541e">7.175 mV</text>
+</svg>
+</div>
+</div>
+<div class="out">
+<div>温差 ΔT = T<sub>测点</sub> − T<sub>参考端</sub><br><b class="big" id="outDT">175 °C</b></div>
+<div>热电势 E ≈ 0.041 × ΔT<br><b class="big" id="outE">7.175 mV</b></div>
+<div>不补偿指示（E / 0.041）<br><b class="big" id="outUncomp">175 °C</b></div>
+<div>补偿后指示<br><b class="big" id="outComp">200 °C</b></div>
+</div>
+<p id="tcMsg" class="note">冷端补偿开启：仪表把参考端 25 °C 补回，指示 200 °C，等于测点温度（在线性近似下）。</p>
+<h3>线性近似与 NIST 参考值的对照</h3>
+<p>下图是线性近似 E = 0.041·ΔT（直线）与 NIST ITS-90 参考值在 100 °C（4.096 mV）与 500 °C（20.644 mV）两点的对照。两点均以参考端 0 °C 为基准，且画在与当前点同一套坐标（同一 ΔT 轴、同一 mV 标尺）上；参考端不是 0 °C 时，当前点不能直接拿去与 NIST 点比——要先把参考端折回 0 °C。横轴已覆盖负温差：测点 0 °C、参考端 50 °C 时 ΔT = −50 °C，E = −2.050 mV。100 °C 处两者几乎重合（线性 4.100 mV，差 +0.004 mV）；500 °C 处线性值 20.500 mV，比参考值低 0.144 mV。越往高温走，线性近似的偏差越大——这就是“线性只是近似”的直观证据。</p>
+<svg viewBox="0 0 420 210" id="tcChart" role="img" aria-label="热电势随温差变化图">
+<rect x="8" y="8" width="404" height="194" rx="8" fill="#f8fafc" stroke="#dbe3ea"/>
+<line x1="50" y1="165" x2="400" y2="165" stroke="#888"/>
+<line x1="50" y1="165" x2="50" y2="20" stroke="#888"/>
+<text x="50" y="202" font-size="11" text-anchor="middle">−50</text><text x="82" y="202" font-size="11" text-anchor="middle">0</text><text x="400" y="202" font-size="11" text-anchor="middle">500 °C</text>
+<text x="400" y="188" font-size="11" text-anchor="end">ΔT（°C）</text>
+<text x="14" y="30" font-size="11">mV</text>
+<text x="14" y="168" font-size="11">0</text>
+<line x1="50" y1="177.30" x2="400" y2="42.00" stroke="#b3541e" stroke-width="2"/>
+<circle cx="145.45" cy="140.42" r="4" fill="#123a5c"/><text x="152" y="136" font-size="11">NIST 100 °C: 4.096 mV（参考端 0 °C）</text>
+<circle cx="400" cy="41.14" r="4" fill="#123a5c"/><text x="250" y="24" font-size="11">NIST 500 °C: 20.644 mV（参考端 0 °C）</text>
+<circle id="chartDot" cx="193.18" cy="121.95" r="6" fill="#e2574c"/>
+<text id="chartLbl" x="201" y="116" font-size="11">当前 ΔT=175 °C, E=7.175 mV</text>
+</svg>
+</section>
+
+<section>
+<h2>第 2 节　冷端补偿的意义</h2>
+<p>标准分度表都以参考端 0 °C 为基准。现场仪表端子处不可能是 0 °C——它就是环境温度。仪表必须先测出端子（参考端）温度，把它对应的热电势加回去，再查表换算；只加温度不加电压在严格意义上是不够的（E–T 非线性），本页在线性近似下两者等价，真实仪表是在电压域做补偿。</p>
+<p>试一试：保持测点 200 °C 不动，把参考端从 25 °C 滑到 40 °C，再关掉冷端补偿——不补偿指示会从 175 °C 掉到 160 °C；在线性近似下，误差恰为 −参考端温度。端子处每暖 1 °C，未补偿的读数就低约 1 °C（线性近似下的约数）；而且这个误差随环境温度漂移。本练习里测点温度是人为固定不动的，漂移只反映参考端变化；现场只凭读数漂移，不能断定过程没变，也不能断定过程变了——先核查参考端温度与补偿状态，再结合其他参数判断。真实分度下（E–T 非线性），“每暖 1 °C 就低约 1 °C”与“误差恰为 −参考端温度”都只是约等于，不恰好相等。</p>
+<div class="out">
+<div>参考端温度<br><b class="big" id="outTref2">25 °C</b></div>
+<div>未补偿误差（线性近似下 = −T<sub>参考端</sub>）<br><b class="big" id="outCjcErr">−25 °C</b></div>
+<div>补偿状态<br><b class="big" id="outCjcState">开启</b></div>
+<div>补偿后指示<br><b class="big" id="outComp2">200 °C</b></div>
+</div>
+<p class="note">“误差恰为 −T<sub>参考端</sub>”只在线性近似下成立：本页线性模型里 E = 0.041·ΔT，查表反推即得 ΔT，误差恰为 −T<sub>参考端</sub>；真实 K 型分度是非线性的，误差只是约等于 −T<sub>参考端</sub>。讲义第 2 节已按同一口径改写。</p>
+<p class="note">历史做法：把参考端放进 0 °C 冰水浴，T<sub>参考端</sub> = 0，补偿项自然为零；现代仪表改用端子处的温度传感器（热敏电阻或集成传感器）测出参考端温度后做补偿。两种做法的原理相同：让参考端温度已知。</p>
+</section>
+
+<section>
+<h2>第 3 节　热电阻：温度—电阻关系（Pt100）</h2>
+<p>铂热电阻的电阻随温度升高而增大。工业 Pt100 在 0 °C 时为 100 Ω，0–100 °C 的平均温度系数 α = 0.00385 /°C。精确的标称关系是 Callendar–Van Dusen 二次式（0 °C 以上）；线性式只是它的近似。下图两条曲线与当前点共用同一温度轴与同一电阻标尺，并回归 0 °C 与 100 °C 两个锚点。</p>
+<div class="grid">
+<div>
+<label>温度 T：<span id="vRtdT">100</span> °C（0–300 °C）</label>
+<input type="range" id="RtdT" min="0" max="300" step="1" value="100">
+<p class="note">灵敏度约 0.385 Ω/°C：温度变 1 °C，电阻只变约 0.39 Ω——所以测电阻要测得很准，1 Ω 的引线电阻就能造成几度的误差（第 4 节）。</p>
+</div>
+<div>
+<svg viewBox="0 0 420 200" role="img" aria-label="Pt100 电阻随温度变化图">
+<rect x="8" y="8" width="404" height="184" rx="8" fill="#f8fafc" stroke="#dbe3ea"/>
+<line x1="50" y1="170" x2="400" y2="170" stroke="#888"/>
+<line x1="50" y1="170" x2="50" y2="20" stroke="#888"/>
+<text x="50" y="188" font-size="11">0 °C</text><text x="390" y="188" font-size="11">300 °C</text>
+<text x="14" y="30" font-size="11">Ω</text>
+<path d="M50 170 L108.3 144.03 L166.7 118.45 L225 93.26 L283.3 68.45 L341.7 44.03 L400 20" fill="none" stroke="#123a5c" stroke-width="2"/>
+<path d="M50 170 L108.3 144.23 L166.7 118.46 L225 92.69 L283.3 66.92 L341.7 41.15 L400 15.38" fill="none" stroke="#b3541e" stroke-width="2" stroke-dasharray="5 4"/>
+<path d="M50 162 L58 170 L50 178 L42 170 Z" fill="#123a5c"/>
+<path d="M166.7 110.45 L174.7 118.45 L166.7 126.45 L158.7 118.45 Z" fill="#123a5c"/>
+<text x="230" y="60" font-size="11" fill="#123a5c">深色：CVD 二次式（标称）</text>
+<text x="230" y="76" font-size="11" fill="#b3541e">虚线：线性近似</text>
+<circle id="rtdDot" cx="190" cy="93" r="6" fill="#e2574c"/>
+<text id="rtdLbl" x="198" y="89" font-size="11">100 °C, 138.51 Ω</text>
+</svg>
+</div>
+</div>
+<p style="font-size:13px;color:#5a6b7a">两条曲线与当前红点共用同一温度轴与同一电阻标尺；菱形为回归点——曲线过 0 °C / 100 Ω 与 100 °C / 138.51 Ω，两点处线性与 CVD 几乎重合，300 °C 处分开。</p>
+<div class="out">
+<div>CVD 二次式电阻 R(T)<br><b class="big" id="outRcvd">138.5055 Ω</b></div>
+<div>线性近似电阻 R<sub>lin</sub>(T)<br><b class="big" id="outRlin">138.50 Ω</b></div>
+<div>两者偏差 R − R<sub>lin</sub><br><b class="big" id="outRdev">+0.0055 Ω</b></div>
+<div>若用线性反推温度<br><b class="big" id="outLinErr">100.01 °C（误差 +0.01 °C）</b></div>
+</div>
+<p id="rtdMsg" class="note">100 °C 时线性近似几乎没偏差；把滑块拖到 300 °C：CVD 电阻 212.05 Ω，线性近似 215.50 Ω，偏差 −3.45 Ω，用线性反推会得到 291.04 °C，低估约 8.96 °C。线性近似只在 0–100 °C 附近可用。</p>
+<table>
+<tr><th>温度</th><th>CVD 电阻</th><th>线性电阻</th><th>偏差</th></tr>
+<tr><td>0 °C</td><td>100.00 Ω</td><td>100.00 Ω</td><td>0.00 Ω</td></tr>
+<tr><td>50 °C</td><td>119.40 Ω</td><td>119.25 Ω</td><td>+0.15 Ω</td></tr>
+<tr><td>100 °C</td><td>138.51 Ω</td><td>138.50 Ω</td><td>+0.01 Ω</td></tr>
+<tr><td>150 °C</td><td>157.33 Ω</td><td>157.75 Ω</td><td>−0.42 Ω</td></tr>
+<tr><td>200 °C</td><td>175.86 Ω</td><td>177.00 Ω</td><td>−1.14 Ω</td></tr>
+<tr><td>300 °C</td><td>212.05 Ω</td><td>215.50 Ω</td><td>−3.45 Ω</td></tr>
+</table>
+<p style="font-size:13px;color:#5a6b7a">表中 CVD 值按 A = 3.9083×10<sup>−3</sup>、B = −5.775×10<sup>−7</sup> 计算，与 IEC 60751 标称表一致到小数点后两位；不是实测值，不得作为校准依据。</p>
+</section>
+
+<section>
+<h2>第 4 节　引线电阻造成的偏差：二线／三线／四线制</h2>
+<p>测热电阻的电阻要通电流，连接导线本身也有电阻。二线制下仪表看到的是“元件 + 两根引线”，引线电阻直接叠加成温度误差，而且随电缆环境温度漂移。三线制用第三根线测出一根引线的电阻再扣掉（前提是三根引线电阻相等）：三根相等时理想补偿无残差，不相等时只剩不匹配的残差，符号可正可负；本页用 ±2% 只作假想例。四线制用单独的电流线（激励）与电压线（测量），电压线几乎不流电流，引线电阻基本不进入测量——但只是“基本”，实际中并非严格零误差。</p>
+<div class="grid">
+<div>
+<label>每根引线电阻 R<sub>引线</sub>：<span id="vRlead">1.0</span> Ω</label>
+<input type="range" id="Rlead" min="0" max="5" step="0.1" value="1">
+<label>接线方式</label>
+<select id="wireSel">
+<option value="2">二线制</option>
+<option value="3">三线制（失配假想例，见下）</option>
+<option value="4">四线制</option>
+</select>
+<label>三线制引线失配（假想例，仅三线制时生效）</label>
+<select id="misSel">
+<option value="-0.02">−2%（一根偏小，残差为负）</option>
+<option value="0">0%（三根等阻，理想补偿无残差）</option>
+<option value="0.02" selected>＋2%（一根偏大，残差为正）</option>
+</select>
+<p class="note">本节的元件温度取第 3 节滑块的温度；改动第 3 节温度后，本节读数同步联动。</p>
+</div>
+<div>
+<svg viewBox="0 0 420 220" role="img" aria-label="热电阻接线示意图">
+<rect x="8" y="8" width="404" height="204" rx="8" fill="#f8fafc" stroke="#dbe3ea"/>
+<text x="210" y="30" font-size="13" text-anchor="middle" fill="#123a5c" id="wireTitle">二线制：仪表看到 R + 2×R引线</text>
+<rect x="170" y="55" width="80" height="40" rx="6" fill="#e8eef3" stroke="#123a5c"/>
+<text x="210" y="80" font-size="13" text-anchor="middle" fill="#123a5c">Pt100 元件</text>
+<g id="wireL1"><path d="M170 68 L120 68 L120 175" fill="none" stroke="#b3541e" stroke-width="3"/><text x="126" y="130" font-size="12" fill="#b3541e">I+</text></g>
+<g id="wireL3" style="display:none"><path d="M170 82 L150 82 L150 175" fill="none" stroke="#b3541e" stroke-width="3"/><text x="156" y="130" font-size="12" fill="#b3541e">V+</text></g>
+<g id="wireL2"><path d="M250 68 L300 68 L300 175" fill="none" stroke="#b3541e" stroke-width="3"/><text x="306" y="130" font-size="12" fill="#b3541e">I−</text></g>
+<g id="wireL4" style="display:none"><path d="M250 82 L270 82 L270 175" fill="none" stroke="#b3541e" stroke-width="3"/><text x="252" y="130" font-size="12" text-anchor="end" fill="#b3541e">V−</text></g>
+<rect x="30" y="175" width="360" height="28" rx="5" fill="#123a5c"/>
+<text x="210" y="193" font-size="12" text-anchor="middle" fill="#fff">仪表（恒流源 + 测电压 → 换算温度）</text>
+</svg>
+</div>
+</div>
+<div class="out">
+<div>元件真实电阻（CVD）<br><b class="big" id="outRtrue">138.5055 Ω</b></div>
+<div>仪表测得电阻 R<sub>测</sub><br><b class="big" id="outRmeas">140.5055 Ω</b></div>
+<div>指示温度（CVD 反推）<br><b class="big" id="outTind">105.28 °C</b></div>
+<div>引线造成的误差<br><b class="big" id="outLeadErr">+5.28 °C</b></div>
+</div>
+<p id="wireMsg" class="note">二线制、每根引线 1 Ω：仪表多看到 2 Ω，指示比真实高 5.28 °C。引线越长、越细，误差越大；而且铜引线电阻本身随环境温度变化，读数会跟着白天黑夜漂移。</p>
+<p class="note" id="invDomainMsg">模型反推域内。</p>
+<p style="font-size:13px;color:#5a6b7a">接线图例：I+ / I− 为激励电流线，V+ / V− 为电压测量线；三线制左端两根、右端一根，四线制每端两根；每根线均连到仪表端子与元件的正确节点。</p>
+</section>
+
+<section>
+<h2>第 5 节　信号转换（只讲概念）</h2>
+<p>现场变送器把传感器的毫伏或电阻信号转换成统一的 4–20 mA 电流信号远传：量程下限对应 4 mA，上限对应 20 mA，中间按比例换算。下面用第 4 节的指示温度演示这个换算关系——<b>只演示“量程—电流”的对应概念，不讲任何现场组态、接线、量程设定或参数整定</b>。量程 0–200 °C 是本页虚构的教学设定。若指示温度超出 0–200 °C，本页明确显示超量程／不适用，不输出电流值。</p>
+<div class="out">
+<div>输入（第 4 节指示温度）<br><b class="big" id="outMAIn">105.28 °C</b></div>
+<div>输出电流 I = 4 + 16 × T / 200<br><b class="big" id="outMA">12.42 mA</b></div>
+<div>量程下限 0 °C<br><b class="big">4.00 mA</b></div>
+<div>量程上限 200 °C<br><b class="big">20.00 mA</b></div>
+</div>
+<p class="note" id="maMsg">量程内。</p>
+<p class="note">端点容差（V1.1.1）：指示温度与量程端点 0 °C / 200 °C 的比较带 1e-6 °C 数值容差。依据：CVD 反推 invCvd(cvd(T)) 在 0–300 °C 内的浮点往返误差实测最大 5.7e-13 °C（T = 283 °C 处），容差约为其 10<sup>6</sup> 倍；同时容差比页面显示分辨率 0.01 °C 小 10<sup>4</sup> 倍。容差只处理“恰在端点上”的浮点噪声，不放宽实质超量程：T = 200 °C、二线各 0.01 Ω 时指示约 200.05 °C，超出端点 0.05 °C，仍显示超量程／不适用。反例见讲义例题 7 与 test-report.md。</p>
+<p class="note">为什么用电流不用电压远传？电流信号在回路中处处相等，不受线路电阻压降影响——这正是第 4 节引线电阻问题在信号传输环节的对应解法。概念到此为止；电流回路的接线与供电方式不在本页范围内。</p>
+<p class="note">边界：本页只演示量程—电流对应，不建模电流环供电。电流环能否正常工作还取决于供电电压余量（电源电压 − 回路负载与引线压降 − 变送器最低工作电压须大于 0）；余量不足即不适用，本页不作回路供电判断、不给接线与组态指导。指示温度若超出第 4 节 CVD 模型反推域（0–300 °C），同样为外推。</p>
+</section>
+
+<section>
+<h2>第 6 节　页面自检（加载时自动运行）</h2>
+<ul id="selfcheck"></ul>
+</section>
+
+<section>
+<h2>适用边界与不包括</h2>
+<ul>
+<li>热电偶：只讲 K 型线性近似与冷端补偿原理；不讲其他分度号、不讲补偿导线选型、不讲保护套管与安装深度。</li>
+<li>热电阻：只讲 Pt100 的 CVD 二次式、线性近似偏差与引线电阻；四线制“零误差”只是理想模型，实际不为零；不讲自热效应、绝缘电阻、允差等级（A/B 级）的具体数值判定。</li>
+<li>信号转换：只讲 4–20 mA 的量程—电流对应概念；超量程时显示不适用，不输出电流值；不讲 HART、接线、供电、组态与故障处理；不作电流环电压余量判断。</li>
+<li>全部曲线与数值均为教学近似与虚构数据；不得用于选型、校准、整定或现场操作决策。</li>
+</ul>
+<p style="font-size:13px;color:#5a6b7a">ANI-TEMP-01 V1.1.1，2026-12-08。来源见 references.md（NIST ITS-90 热电偶数据库、IEC 60584-1、IEC 60751 等公开来源；NIST Monograph 175 可通过 DOI 10.6028/NIST.MONO.175 在 NIST 官方渠道免费获取，访问说明见 references.md）。V1.1.1 仅改 07 复核指出的阻断点，V1.0/V1.1 原包不动。</p>
+</section>
+</main>
+<footer>单文件离线 HTML，零外部请求；双击即可在浏览器中打开（file://）。</footer>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const S_K=0.041, A_CVD=3.9083e-3, B_CVD=-5.775e-7;
+const EPS_T=1e-6; /* 量程端点数值容差（°C），仅消除浮点往返误差，见 maFor 注释 */
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const f2=v=>(Math.round(v*100)/100).toFixed(2);
+const f3=v=>(Math.round(v*1000)/1000).toFixed(3);
+const f4=v=>(Math.round(v*10000)/10000).toFixed(4);
+function cvd(T){return 100*(1+A_CVD*T+B_CVD*T*T);}
+function linR(T){return 100*(1+0.00385*T);}
+function invCvd(R){const a=100*B_CVD,b=100*A_CVD,c=100-R;const d=b*b-4*a*c;return (-b+Math.sqrt(d))/(2*a);}
+function leadExtra(wire,Rl){if(wire==="2")return 2*Rl;if(wire==="3")return parseFloat($("misSel").value)*Rl;return 0;}
+function tcE(dT){return S_K*dT;}
+function uncompInd(Thot,Tref){return Thot-Tref;}
+function compInd(Thot,Tref,cjc){return cjc?Thot:Thot-Tref;}
+function maFor(T){
+  /* V1.1.1 端点数值容差 EPS_T = 1e-6 °C：只用于“是否在量程端点上”的
+     边界判定。依据：CVD 反推 invCvd(cvd(T)) 在 0–300 °C 内的浮点往返
+     误差实测最大 5.7e-13 °C（T=283 °C 处）；1e-6 °C 约为其 10^6 倍，
+     留足余量，同时比显示分辨率 0.01 °C 小 10^4 倍。端点附近的浮点
+     噪声被当作“在端点上”处理并钳制到端点值；真实超出端点哪怕
+     0.001 °C（远大于 1e-6 °C）仍返回 null 报超量程。 */
+  if(T < -EPS_T || T > 200+EPS_T) return null;
+  return 4+16*clamp(T,0,200)/200;
+}
+function invDomainOk(R){return R>=100&&R<=212.0515;}
+
+let playing=false, rafId=null, phase=0, lastTs=null;
+function update(){
+  const Thot=+$("Thot").value, Tref=+$("Tref").value, cjc=$("cjc").checked;
+  const dT=uncompInd(Thot,Tref), E=tcE(dT);
+  const uncomp=dT, comp=compInd(Thot,Tref,cjc);
+  $("vThot").textContent=Thot; $("vTref").textContent=Tref;
+  $("outDT").textContent=f2(dT)+" °C";
+  $("outE").textContent=f3(E)+" mV";
+  $("outUncomp").textContent=f2(uncomp)+" °C";
+  $("outComp").textContent=f2(comp)+" °C";
+  $("outComp2").textContent=f2(comp)+" °C";
+  $("outTref2").textContent=Tref+" °C";
+  $("outCjcErr").textContent=f2(-Tref)+" °C";
+  $("outCjcState").textContent=cjc?"开启":"关闭";
+  $("svgThot").textContent=Thot+" °C";
+  $("svgTref").textContent="参考端 "+Tref+" °C";
+  $("svgE").textContent=f3(E)+" mV";
+  $("tcMsg").textContent=cjc
+    ?"冷端补偿开启：仪表把参考端 "+Tref+" °C 补回，指示 "+f2(comp)+" °C，等于测点温度（在线性近似下；真实分度下补偿在电压域做，见第 2 节）。"
+    :"冷端补偿关闭：仪表按参考端 0 °C 查表，指示 "+f2(uncomp)+" °C，比测点低 "+Tref+" °C——在线性近似下，误差恰为 −参考端温度；真实分度下只是约等于。";
+  const cx=50+350*(dT+50)/550, cy=165-6*E;
+  $("polA").textContent=dT>0?"+":dT<0?"−":"";
+  $("polB").textContent=dT>0?"−":dT<0?"+":"";
+  const pot=$("potFill"), pct=Math.abs(E)/20.644*50;
+  pot.style.left=E>=0?"50%":(50-pct)+"%";
+  pot.style.width=pct+"%";
+  pot.classList.toggle("neg",E<0);
+  $("potLbl").textContent="电势示意：E = "+(E>=0?"+":"")+f3(E)+" mV（"+(E>0?"正":E<0?"负":"零")+"）";
+  $("chartDot").setAttribute("cx",cx); $("chartDot").setAttribute("cy",cy);
+  $("chartLbl").setAttribute("x",Math.min(cx+8,250)); $("chartLbl").setAttribute("y",Math.max(cy-6,24));
+  $("chartLbl").textContent="当前 ΔT="+Math.round(dT)+" °C, E="+f3(E)+" mV";
+
+  const T=+$("RtdT").value, R=cvd(T), Rl2=linR(T), dev=R-Rl2;
+  const linT=(R-100)/0.385;
+  $("vRtdT").textContent=T;
+  $("outRcvd").textContent=f4(R)+" Ω";
+  $("outRlin").textContent=f2(Rl2)+" Ω";
+  $("outRdev").textContent=(dev>=0?"+":"")+f4(dev)+" Ω";
+  $("outLinErr").textContent=f2(linT)+" °C（误差 "+(linT-T>=0?"+":"")+f2(linT-T)+" °C）";
+  const rx=50+350*T/300, ry=170-150*(R-100)/(212.0515-100);
+  $("rtdDot").setAttribute("cx",rx); $("rtdDot").setAttribute("cy",ry);
+  $("rtdLbl").setAttribute("x",Math.min(rx+8,240)); $("rtdLbl").setAttribute("y",Math.max(ry-6,24));
+  $("rtdLbl").textContent=T+" °C, "+f2(R)+" Ω";
+  $("rtdMsg").textContent=T<=100
+    ?"当前 "+T+" °C：线性近似偏差 "+f2(dev)+" Ω，用线性反推得 "+f2(linT)+" °C，误差 "+f2(linT-T)+" °C，仍很小。把滑块拖到 300 °C 看偏差如何放大。"
+    :"当前 "+T+" °C：CVD 电阻 "+f2(R)+" Ω，线性近似 "+f2(Rl2)+" Ω，偏差 "+f2(dev)+" Ω；用线性反推会得到 "+f2(linT)+" °C，低估 "+f2(T-linT)+" °C。线性近似只在 0–100 °C 附近可用。";
+
+  const Rl=+$("Rlead").value, wire=$("wireSel").value;
+  const extra=leadExtra(wire,Rl), Rmeas=R+extra, Tind=invCvd(Rmeas), err=Tind-T;
+  $("vRlead").textContent=f2(Rl);
+  $("outRtrue").textContent=f4(R)+" Ω";
+  $("outRmeas").textContent=f4(Rmeas)+" Ω";
+  $("outTind").textContent=f2(Tind)+" °C";
+  $("outLeadErr").textContent=(err>=0?"+":"")+f2(err)+" °C";
+  const titles={"2":"二线制：仪表看到 R + 2×R引线","3":"三线制：左端两根、右端一根，扣掉一根引线","4":"四线制：每端两根，激励与电压测量分开"};
+  $("wireTitle").textContent=titles[wire];
+  $("wireL3").style.display=(wire==="3"||wire==="4")?"":"none";
+  $("wireL4").style.display=wire==="4"?"":"none";
+  const wireMsgs={
+    "2":"二线制、每根引线 "+f2(Rl)+" Ω：仪表多看到 "+f2(2*Rl)+" Ω，指示比真实高 "+f2(err)+" °C。两根线既走激励电流、仪表又在同一对线上测电压，引线压降全算进测量；引线越长、越细，误差越大；而且铜引线电阻本身随环境温度变化，读数会跟着白天黑夜漂移。",
+    "3":"三线制（假想失配 "+(parseFloat($("misSel").value)*100).toFixed(0)+"%）：仪表测出一根引线的电阻并扣掉，残差 "+(extra>=0?"+":"")+f2(extra)+" Ω，指示误差 "+(err>=0?"+":"")+f2(err)+" °C。三根引线电阻完全相等时理想补偿无残差；失配符号反转，误差符号也反转。2% 只是假想例，不是通用指标。",
+    "4":"四线制：激励电流走 I+ / I−，电压走 V+ / V− 单独测量，电压线几乎不流电流，引线电阻基本不进入测量；本页理想模型中指示误差 0.00 °C。实际中电压回路仍有极小电流、接触电阻与自热等因素，误差不为零，只是远小于二线制。代价是多两根线，实验室与长距离精密测量常用。"
+  };
+  $("wireMsg").textContent=wireMsgs[wire];
+  $("invDomainMsg").textContent=invDomainOk(Rmeas)
+    ?"模型反推域内：R测 "+f2(Rmeas)+" Ω 在 100–212.05 Ω（CVD 模型域 0–300 °C）内，指示温度为模型内反推。"
+    :"⚠ 超出模型反推域：R测 "+f2(Rmeas)+" Ω 超出 100–212.05 Ω，指示温度 "+f2(Tind)+" °C 为 CVD 二次式外推，不在本页 0–300 °C 模型域内。";
+
+  const mA=maFor(Tind);
+  $("outMAIn").textContent=f2(Tind)+" °C";
+  $("outMA").textContent=mA===null?"超量程（不适用）":f2(mA)+" mA";
+  $("outMA").style.color=mA===null?"#b3261e":"";
+  $("maMsg").textContent=mA===null
+    ?"⚠ 超出 0–200 °C 量程：指示 "+f2(Tind)+" °C，本页不输出电流值（不静默贴到 20 mA）。"
+    :"量程内：指示 "+f2(Tind)+" °C 对应 "+f2(mA)+" mA。";
+}
+["Thot","Tref","RtdT","Rlead"].forEach(id=>$(id).addEventListener("input",update));
+$("cjc").addEventListener("input",update);
+$("wireSel").addEventListener("input",update);
+$("misSel").addEventListener("input",update);
+$("btnReset").addEventListener("click",()=>{
+  playing=false; if(rafId)cancelAnimationFrame(rafId); rafId=null; lastTs=null; phase=0;
+  $("btnPlay").textContent="▶ 播放电势示意";
+  $("animX").textContent="0.00";
+  $("potFill").style.opacity="1";
+  $("Thot").value=200; $("Tref").value=25; $("cjc").checked=true;
+  $("RtdT").value=100; $("Rlead").value=1; $("wireSel").value="2"; $("misSel").value="0.02";
+  update();
+});
+
+/* 电势示意：色条明暗呼吸表示示意处于活动状态；不模拟载流子运动，不表示环流 */
+function tick(ts){
+  if(!playing)return;
+  if(lastTs===null)lastTs=ts;
+  const dt=Math.min((ts-lastTs)/1000,0.05); lastTs=ts;
+  phase=(phase+dt*0.25)%1;
+  $("animX").textContent=phase.toFixed(2);
+  $("potFill").style.opacity=(0.6+0.4*Math.sin(phase*Math.PI*2)).toFixed(2);
+  rafId=requestAnimationFrame(tick);
+}
+$("btnPlay").addEventListener("click",()=>{
+  playing=!playing;
+  $("btnPlay").textContent=playing?"⏸ 暂停示意":"▶ 播放电势示意";
+  if(playing){lastTs=null;rafId=requestAnimationFrame(tick);}
+  else{if(rafId)cancelAnimationFrame(rafId);rafId=null;$("potFill").style.opacity="1";}
+});
+
+/* 页面自检 */
+const checks=[
+ ["ΔT=0 时热电势为 0", ()=>Math.abs(tcE(0)-0)<1e-12],
+ ["线性 E(ΔT=100 °C)=4.100 mV", ()=>Math.abs(tcE(100)-4.100)<1e-9],
+ ["负温差：测点 0 °C、参考端 50 °C → ΔT=−50 °C，E=−2.050 mV", ()=>uncompInd(0,50)===-50&&Math.abs(tcE(-50)+2.050)<1e-9],
+ ["NIST 对照：100 °C 线性 4.100 vs NIST 4.096，偏差 +0.004 mV（参考端 0 °C）", ()=>Math.abs((tcE(100)-4.096)-0.004)<1e-9],
+ ["冷端补偿关闭（线性近似下）：测点 200、参考端 25 → 指示 175 °C，误差 −25 °C", ()=>compInd(200,25,false)===175&&compInd(200,25,false)-200===-25],
+ ["冷端补偿开启（线性近似下）：指示等于测点 200 °C", ()=>compInd(200,25,true)===200],
+ ["CVD R(0 °C)=100.00 Ω（回归点）", ()=>Math.abs(cvd(0)-100)<1e-9],
+ ["CVD R(100 °C)=138.5055 Ω（回归点）", ()=>Math.abs(cvd(100)-138.5055)<0.001],
+ ["CVD R(200 °C)=175.8560 Ω", ()=>Math.abs(cvd(200)-175.8560)<0.001],
+ ["线性 R(100 °C)=138.50 Ω，与 CVD 差 −0.0055 Ω", ()=>Math.abs(linR(100)-138.50)<1e-9&&Math.abs((cvd(100)-linR(100))-0.0055)<0.001],
+ ["线性反推偏差：CVD R(200 °C) 用线性反推得 197.03 °C，误差 −2.97 °C", ()=>Math.abs((cvd(200)-100)/0.385-197.03)<0.01],
+ ["二线制：T=100 °C、每根引线 1 Ω → R测=140.5055 Ω，指示 105.28 °C，误差 +5.28 °C", ()=>Math.abs(cvd(100)+2-140.5055)<0.001&&Math.abs(invCvd(140.5055)-105.28)<0.01],
+ ["三线制假想失配 +2%：指示 100.05 °C，误差 +0.05 °C", ()=>Math.abs(invCvd(cvd(100)+0.02)-100.05)<0.01],
+ ["三线制等阻理想补偿：失配 0% → 指示 100.00 °C，误差 0.00 °C", ()=>Math.abs(invCvd(cvd(100))-100)<0.01],
+ ["三线制假想失配 −2%：指示 99.95 °C，误差 −0.05 °C（符号可反）", ()=>Math.abs(invCvd(cvd(100)-0.02)-99.95)<0.01],
+ ["四线制（本页理想模型）：引线附加电阻 0，模型误差 0.00 °C；实际不为零，见正文", ()=>leadExtra("4",5)===0],
+ ["4–20 mA 量程内：0 °C→4.00，100 °C→12.00，200 °C→20.00 mA", ()=>maFor(0)===4&&maFor(100)===12&&maFor(200)===20],
+ ["4–20 mA 超量程：指示 300 °C 与 328.20 °C 均不输出电流值", ()=>maFor(300)===null&&maFor(328.20)===null],
+ ["复测 T=300 °C、二线各 5 Ω：R测=222.0515 Ω，指示 328.20 °C，误差 +28.20 °C", ()=>Math.abs(cvd(300)+10-222.0515)<0.001&&Math.abs(invCvd(222.0515)-328.20)<0.01],
+ ["模型反推域：R测 222.0515 Ω 超出 0–300 °C 域，R测 140.5055 Ω 在域内", ()=>!invDomainOk(222.0515)&&invDomainOk(140.5055)],
+ ["端点容差 V1.1.1：理想四线、T=200 °C、每根引线 0 Ω → 反推 200.00 °C 且 4–20 mA 输出 20.00 mA，不报超量程", ()=>{const T=invCvd(cvd(200));return Math.abs(T-200)<1e-6&&maFor(T)===20;}],
+ ["端点容差 V1.1.1：T=0 °C、理想四线、引线 0 Ω → 反推 0.00 °C 且输出 4.00 mA，不报超量程", ()=>{const T=invCvd(cvd(0));return Math.abs(T)<1e-6&&maFor(T)===4;}],
+ ["端点容差不放宽实质超量程 V1.1.1：T=200 °C、二线各 0.01 Ω → 指示约 200.05 °C，仍超量程、无电流值", ()=>{const T=invCvd(cvd(200)+0.02);return T>200.001&&maFor(T)===null;}]
+]
+const ul=$("selfcheck");
+let pass=0;
+checks.forEach(([name,fn])=>{
+  let ok=false; try{ok=!!fn();}catch(e){ok=false;}
+  if(ok)pass++;
+  const li=document.createElement("li");
+  li.textContent=(ok?"✅ 通过：":"❌ 失败：")+name;
+  ul.appendChild(li);
+});
+const sum=document.createElement("li");
+sum.textContent="合计：通过 "+pass+" / "+checks.length+" 项。";
+sum.style.fontWeight="bold";
+ul.appendChild(sum);
+update();
+</script>
+</body>
+</html>
