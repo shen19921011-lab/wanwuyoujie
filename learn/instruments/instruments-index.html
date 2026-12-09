@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>万物有解｜仪表学习路线</title><style>
+*{box-sizing:border-box}html{font:16px/1.6 system-ui,sans-serif;background:#f1f6fa;color:#17233b}body{max-width:55rem;margin:auto;padding:1rem;overflow-wrap:anywhere}h1,h2,h3{line-height:1.3}section,article{border:1px solid #cedae3;border-radius:.8rem;background:white;margin:1rem 0;padding:1rem}a,summary{color:#145681}a:focus-visible,summary:focus-visible{outline:2px solid #145681;outline-offset:3px}summary{cursor:pointer}.limit,.boundary,.meta{color:#3c5067}.meta{font-size:.875rem}.route{background:#e5eef3;padding:1rem;border-radius:8px}.route li{margin:.5rem 0}p.entry{margin:1rem 0}a{max-width:100%}details{padding:.5rem;border:1px solid #d6e0e6;border-radius:6px}nav a{display:inline-block;margin:.2rem .5rem .2rem 0}
+</style></head><body><main><p><a href="../../index.html#paths">← 返回首页学习路径</a></p><h1>仪表学习路线</h1><p>先认识测量基准，再区分不同信号，最后理解调节阀与系统的关系。下列顺序为学习建议，不是现场操作流程。</p><nav class="route" aria-label="课程顺序"><h2>压力、液位、流量与调节阀（五课）</h2><ol><li><a href="#pres">压力基准</a>：先分清零点。</li><li><a href="#dp">差压测量</a>：再比较流量和液位的换算关系。</li><li><a href="#level">非差压液位</a>：用浮力、往返时间和电容认识不同测量量。</li><li><a href="#ndflow">非差压流量</a>：区分体积量、质量量及各自的信号。</li><li><a href="#valve">调节阀</a>：从流量测量转向阀门与管路工作点。</li></ol><h2>温度支线</h2><p><a href="#temp">热电偶与热电阻</a>：先学习信号转换；测温响应滞后暂未接入。</p></nav><p>每课先预测，再打开原模型验证，用浏览器返回键回到本页，展开答案核对。原模型字节不改，不新增模型内返回控件。全部为虚构教学原理，不提供现场校验、选型、控制整定或操作指导。</p>
+<article id="pres"><p class="meta">02 · 仪表与控制 · 原理动画 · ANI-PRES-01 V1.1</p>
+<h2>绝压、表压与真空读数</h2><p><b>学习目标：</b>先识别压力零点，再判断同一压力读数为什么可以正、零或负。</p><p><b>先预测：</b>固定被测绝压 90 kPa，当教学大气压从 100 kPa 改为 95 kPa，绝压、表压和相对大气的真空差分别如何变？</p>
+<p><b>再观察：</b>在交互台先固定被测绝压，再只改变当地大气压，比较三项读数。</p>
+<p class="entry"><a href="models/pres.html">打开绝压、表压与真空读数原模块</a></p>
+<details><summary>做完再核对</summary><p>绝压仍为 90 kPa；表压由 −10 变为 −5 kPa，真空差从 10 降至 5 kPa。负表压不是负绝压。</p></details>
+<p class="boundary">不用于现场校准、换表、读数折算或选型；示例大气压是人为设定。</p></article>
+<article id="dp"><p class="meta">02 · 仪表与控制 · 原理动画 · ANI-DP-01 V1.0</p>
+<h2>差压流量与差压液位</h2><p><b>学习目标：</b>对照两种差压测量：同一仪表读数形式，不代表被测量的关系相同。</p><p><b>先预测：</b>节流件、流体密度不变，差压从 10 kPa 变成 40 kPa：相对流量会变成几倍？</p>
+<p><b>再观察：</b>在“差压是流动造成的”章对比 10、40 kPa 的相对流量。然后切换到液位章，保持高度和密度不变，只改变共同气相表压。</p>
+<p class="entry"><a href="models/dp.html">打开差压流量与差压液位原模块</a></p>
+<details><summary>做完再核对</summary><p>流量变成 2 倍。在液位章的模型中，共同气相表压同时作用于两侧而抵消；固定密度下，液柱差压随高度线性变化。</p></details>
+<p class="boundary">不用于量程配置、仪表选型或实际读数核算；湿腿以全满、定密度为假设。</p></article>
+<section id="level"><h2>非差压液位：同一液位，浮力可以不同吗？</h2><p>先预测：保持液位与浸没体积不变，只增大液体密度，浮力会怎样？</p><p>在原页浮力模式改变密度，记录浮力。再对照雷达、电容量的测量原理。</p><p><a href="models/level.html">打开原模型</a>（返回本页后再看答案）</p><details><summary>展开参考答案</summary><p>同一浸没体积下浮力增大。雷达用往返时间，电容与介质和几何有关，不套差压换算。</p></details><p class="limit">理想原理教学，非实际组态、操作或选型。</p></section>
+<section id="ndflow"><h2>非差压流量：质量不变，体积会变吗？</h2><p>先预测：科里奥利页将质量流量固定为 2 kg/s，密度从 800 增至 1000 kg/m³，体积流量会怎样？</p><p>用该页的质量流量与密度，对照换算体积量；再看电磁、涡街页面各自测量量。</p><p><a href="models/ndflow.html">打开原模型</a>（返回本页后再看答案）</p><details><summary>展开参考答案</summary><p>质量量不变；教学换算的体积量从 9 降到 7.2 m³/h。电磁与涡街页的主量是体积流量。</p></details><p class="limit">理想单相及给定条件，非两相测量或真实仪表选型。</p></section>
+<article id="valve"><p class="meta">03 · 仪表与控制 · 工程实验室 · ANI-VALVE-01 V1.1</p>
+<h2>调节阀固有与安装流量特性</h2><p><b>学习目标：</b>把阀门自身流量特性与接上管路后的特性分开，也把调节阀与止回阀分开。</p><p><b>先预测：</b>保持同一总压差、阀特性和 50% 行程，只增加系统阻力。预测实际工作点流量的变化。</p>
+<p><b>再观察：</b>记录当前工作点流量，再增加系统阻力；同图中的安装曲线用于看系统影响，固有曲线用于看阀本身的特性。</p>
+<p class="entry"><a href="models/valve.html">打开调节阀固有与安装流量特性原模块</a></p>
+<details><summary>做完再核对</summary><p>本定压源模型中，增加其他管路阻力会使同一开度的流量降低；不能由此推出实际装置的阀型或整定策略。</p></details>
+<p class="boundary">虚构单相模型；不预测实际动作、泄漏、选型和控制回路增益。</p></article>
+<h2>温度测量支线</h2>
+<p>温度转换误差与响应速度是两个概念。本课仅学习转换；暂不提供响应滞后模型入口。</p>
+<section id="temp"><h2>热电偶冷端补偿：参考端变暖会怎样？</h2><p>先预测：测点固定在 200 °C，关掉冷端补偿后提高参考端温度，显示会偏高还是偏低？</p><p>在原页固定测点，记录关闭补偿时的读数，再开补偿对照。</p><p><a href="models/temp.html">打开原模型</a>（返回本页后再看答案）</p><details><summary>展开参考答案</summary><p>在本算例，参考端升温使温差电势减小；按 0 °C 解读会偏低。理想补偿把参考端贡献补回。Pt100 则用电阻测温。</p></details><p class="limit">本课演示转换原理，不讲响应滞后或实际校准。</p></section>
+<p class="limit">原理参考：压力零点和单位（BIPM、NIST SP 330、Penn State 等）；差压测量（Emerson 两份参考手册）；浮力、雷达、电容（基础物理、Emerson 应用背景）；电磁、涡街、科里奥利（法拉第定律、Strouhal 关系及公开原理资料）；调节阀（IEC 60534、ISA、Fisher 手册及平方阻力关系）；温度测量（NIST ITS-90、IEC 60584-1、IEC 60751）。仅作原理出处，不附标准全文、厂商图表或选型资料。模型原有引用文字保留，主动打开外链需要联网，不是完成课程的必要步骤。</p><p><a href="../../index.html#paths">← 返回首页学习路径</a></p></main></body></html>
