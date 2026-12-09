@@ -1,0 +1,66 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>差压测量原理｜万物有解</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.6 system-ui,sans-serif;background:#101928;color:#eef3fa}main{max-width:920px;margin:auto;padding:18px}h1,h2,p{margin:.4em 0}h1{font-size:clamp(1.65rem,6vw,2.6rem)}section{padding:15px;border:1px solid #405273;border-radius:14px;background:#172338;margin-top:12px}nav,.actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}button{font:inherit;color:inherit;background:#243e62;border:1px solid #6786ad;border-radius:8px;padding:8px 12px;min-height:44px}button[aria-pressed=true]{background:#17644f}button:focus-visible,input:focus-visible{outline:3px solid #ffd283}svg{width:100%;display:block;background:#111c2c;border-radius:8px}svg text{fill:#eef3fa;font-size:16px}label{display:block}input[type=range]{width:100%;height:36px;accent-color:#53d6ab}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:12px}.value{font-weight:700;color:#8af2cc;overflow-wrap:anywhere}.note{color:#c7d4e5}.form{overflow-wrap:anywhere}footer{margin-top:12px;color:#c7d4e5}a{color:#8dd7ff} [hidden]{display:none!important}
+</style>
+<main><header><p>万物有解 · 仪表原理 · ANI-DP-01 V1.0</p><h1>同样是差压，为什么一个开平方，一个不？</h1><p class="note">虚构教学模型。只解释原理，不用于仪表选型、量程组态、校验或现场操作。</p></header>
+<nav aria-label="章节"><button id="flowTab" aria-pressed="true">01 节流测流量</button><button id="levelTab" aria-pressed="false">02 静压测液位</button></nav>
+<div class="actions"><button id="play">播放</button><button id="step">单步</button><button id="reset">重置</button><span id="status">已暂停</span></div>
+<section id="flow"><h2>差压是流动造成的</h2><p>固定节流件、正向流、均质不可压液体，系数视为常数。差压取上游减下游；模型不把负差压当成可直接开方的读数。</p>
+<svg viewBox="0 0 460 116" role="img" aria-label="节流管中粒子穿过缩口，两个取压点分别位于上游及下游">
+<path d="M20 34H190Q213 34 222 47H238Q247 34 270 34H440V83H270Q247 83 238 70H222Q213 83 190 83H20Z" fill="#243d5a" stroke="#aac6e1" stroke-width="2"/>
+<path d="M126 34V17M334 34V17" stroke="#ffd283" stroke-width="3"/><text x="66" y="107">上游</text><text x="332" y="107">下游</text><g id="dots" fill="#64ebbe"></g></svg>
+<div class="grid"><div><label for="dp">差压：<span id="dpText"></span> kPa</label><input id="dp" type="range" min="0" max="40" value="10" step="0.5"></div><div><label for="df">流体密度：<span id="dfText"></span> kg/m³</label><input id="df" type="range" min="600" max="1400" value="1000" step="10"></div></div>
+<p class="form">Q / Q₀ = √[(Δp / Δp₀) × (ρ₀ / ρ)]。参考点：40 kPa、1000 kg/m³、100 相对流量单位；相对读数可以超过参考点，不代表超量程许可。</p>
+<p class="value" id="flowResult"></p><p>密度不变时，25% 参考差压对应 50% 参考流量。差压固定时，密度越大，模型体积流量越小。粒子不是读数；不描述气体可压缩性、流出系数变化或双向流。</p></section>
+<section id="level" hidden><h2>差压是液柱重量造成的</h2><p>密闭容器，上侧气相压力同时作用于两侧而抵消。取变送器与下取压口同高；略去气柱重量，过程液均匀，湿腿定高定密度。</p>
+<svg viewBox="0 0 460 215" role="img" aria-label="容器液位、上下取压引管和独立低压侧湿腿">
+<rect x="130" y="23" width="130" height="155" rx="7" fill="#263d5b"/><rect id="liquid" x="131" width="128" fill="#309d8c"/><rect x="130" y="23" width="130" height="155" rx="7" fill="none" stroke="#a2c2e4" stroke-width="2"/>
+<path d="M131 167H301" fill="none" stroke="#64ebbe" stroke-width="4"/>
+<path id="leg" d="M260 36H348V167H326" fill="none" stroke="#9eafc6" stroke-width="4" stroke-dasharray="5 5"/>
+<circle cx="314" cy="167" r="13" fill="#ffd283"/><text x="294" y="193">H－L</text><text x="278" y="24">气相参考</text><text x="18" y="158">下取压</text></svg>
+<div class="grid"><div><label for="h">液位：<span id="hText"></span> m</label><input id="h" type="range" min="0" max="2" value="1" step="0.01"></div><div><label for="dl">过程液密度：<span id="dlText"></span> kg/m³</label><input id="dl" type="range" min="600" max="1400" value="900" step="10"></div><div><label for="pg">共同气相表压：<span id="pgText"></span> kPa</label><input id="pg" type="range" min="0" max="160" value="60" step="1"></div><div><label><input id="wet" type="checkbox"> 使用固定湿腿（2.2 m，1000 kg/m³）</label></div></div>
+<p class="form">Δp = (ρ液·g·h − ρ参考·g·H) / 1000，单位 kPa。干腿参考项近似为零。负差压也可以对应正液位；同一密度与参考腿状态下，液位与差压是线性关系，不开方。</p>
+<p class="value" id="levelResult"></p><p id="sideResult"></p><p id="rangeResult"></p><p>这里重算的是当前假设下 0–2 m 的理论端点；真实仪表不会随过程液密度自动改量程，液柱状态或密度变化会产生读数偏差。不是组态或校验步骤。</p></section>
+<footer>来源可读 <a href="https://www.emerson.com/is/content/emerson/en/measurement-instrumentation/technical/products/dp-flow/documents/dl-rmt-00821-0100-4810.pdf#page=9">Emerson 节流手册 §2.1</a> 与 <a href="https://www.emerson.com/is/content/emerson/en/measurement-instrumentation/technical/products/level/documents/manual-rosemount-3095-multivariable-level-controller.pdf#page=23">Emerson 干腿/湿腿 §2</a>，正常运行无需网络。示意图不按比例；播放液位章节时走虚构的往复演示。</footer>
+</main>
+<script id="model">
+'use strict';
+const G=9.80665;
+function qFlow(dp,rho){return Number.isFinite(dp)&&dp>=0&&Number.isFinite(rho)&&rho>0?100*Math.sqrt((dp/40)*(1000/rho)):null}
+function level(h,rho,p,wet){
+ if(![h,rho,p].every(Number.isFinite)||h<0||h>2||rho<=0)return null;
+ const off=wet?2.2*1000*G/1000:0, span=2*rho*G/1000, hi=p+rho*G*h/1000;
+ const lo=p+off, dp=rho*G*h/1000-off;
+ return {hi,lo,dp,minimum:-off,maximum:span-off,fraction:(dp+off)/span};
+}
+</script>
+<script id="ui">
+'use strict';
+const $=id=>document.getElementById(id), num=id=>Number($(id).value), out=(id,t)=>{$(id).textContent=t}, fmt=(n,d=2)=>Math.abs(n)<0.5*10**(-d)?(0).toFixed(d):n.toFixed(d);
+let mode='flow',t=0,prev=null,frame=null,gen=0;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const particles=Array.from({length:10},()=>{const n=document.createElementNS('http://www.w3.org/2000/svg','circle');n.setAttribute('r','3');$('dots').append(n);return n});
+function render(){
+ for(const id of ['dp','df','h','dl','pg'])out(id+'Text',num(id));
+ const q=qFlow(num('dp'),num('df'));
+ out('flowResult','体积流量：参考流量的 '+fmt(q,1)+'%');
+ particles.forEach((n,i)=>{const x=26+(i*41+t*q*.65)%406,y=58+((i%3)-1)*(x>191&&x<270?5:14);n.setAttribute('cx',x);n.setAttribute('cy',y)});
+ const s=level(num('h'),num('dl'),num('pg'),$('wet').checked);
+ $('liquid').setAttribute('y',167-61*num('h'));$('liquid').setAttribute('height',61*num('h'));
+ $('leg').setAttribute('stroke',$('wet').checked?'#ffbf72':'#9eafc6');
+ $('leg').setAttribute('stroke-dasharray',$('wet').checked?'0':'5 5');
+ out('levelResult','Δp = '+fmt(s.dp)+' kPa；相对液位 '+fmt(s.fraction*100,1)+'%');
+ out('sideResult','H 侧 '+fmt(s.hi)+' kPa(g)，L 侧 '+fmt(s.lo)+' kPa(g)。改变共同气相压力，不改变差压。');
+ out('rangeResult','当前理论端点：0 m 对应 '+fmt(s.minimum)+' kPa；2 m 对应 '+fmt(s.maximum)+' kPa。');
+}
+function advance(dt){t+=dt;if(mode==='level')$('h').value=(1+Math.sin(t*1.15)).toFixed(2);render()}
+function pause(){gen++;if(frame!==null)cancelAnimationFrame(frame);frame=null;prev=null;out('play','播放');out('status','已暂停')}
+function play(){if(frame!==null){pause();return}const epoch=++gen;out('play','暂停');out('status','播放中');const tick=now=>{if(epoch!==gen)return;const dt=prev===null?0:Math.min(.1,(now-prev)/1000);prev=now;advance(dt);if(epoch===gen)frame=requestAnimationFrame(tick)};frame=requestAnimationFrame(tick)}
+function select(m){pause();t=0;mode=m;$('flow').hidden=m!=='flow';$('level').hidden=m!=='level';$('flowTab').setAttribute('aria-pressed',m==='flow');$('levelTab').setAttribute('aria-pressed',m==='level');render()}
+$('play').onclick=play;if(reduced)$('play').title='已默认暂停；可用单步避免连续动画';
+$('step').onclick=()=>{pause();advance(.25)};
+$('reset').onclick=()=>{pause();t=0;for(const [id,v] of Object.entries({dp:10,df:1000,h:1,dl:900,pg:60}))$(id).value=v;$('wet').checked=false;render()};
+$('flowTab').onclick=()=>select('flow');$('levelTab').onclick=()=>select('level');
+for(const id of ['dp','df','h','dl','pg','wet'])$(id).oninput=()=>{if(id==='h'&&frame!==null)pause();render()};
+render();
+</script></html>

@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANI-VALVE-01 V1.1｜调节阀固有特性与安装特性</title>
+<style>
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+         background: #f4f6f8; color: #1c2733; line-height: 1.6; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 16px 14px 48px; }
+  header { background: #12324f; color: #fff; border-radius: 10px; padding: 20px 22px; }
+  header h1 { margin: 0 0 6px; font-size: 22px; line-height: 1.35; }
+  header p { margin: 4px 0; font-size: 14px; color: #cfe0ee; }
+  .badge { display: inline-block; background: #e8a13a; color: #231a06; border-radius: 4px;
+           padding: 1px 8px; font-size: 12px; font-weight: 700; margin-right: 6px; }
+  section { background: #fff; border: 1px solid #dbe3ea; border-radius: 10px;
+            padding: 18px 20px; margin-top: 14px; }
+  h2 { font-size: 18px; margin: 0 0 10px; color: #12324f; border-left: 4px solid #2b7bbb;
+       padding-left: 10px; }
+  h3 { font-size: 15px; margin: 16px 0 6px; color: #12324f; }
+  p, li { font-size: 14.5px; }
+  .warn { background: #fff4e0; border: 1px solid #e8b25a; border-radius: 8px;
+          padding: 12px 14px; font-size: 14px; }
+  .warn strong { color: #8a5a00; }
+  .model { background: #eef5fb; border: 1px solid #b7d3e8; border-radius: 8px; padding: 12px 14px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 8px 0; }
+  .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .table-scroll table { min-width: 520px; }
+  th, td { border: 1px solid #ccd6df; padding: 7px 9px; text-align: left; }
+  th { background: #eef3f7; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  code, .mono { font-family: "Consolas", "SF Mono", monospace; font-size: 13px; }
+  .formula { background: #f2f4f6; border-radius: 6px; padding: 10px 12px; overflow-x: auto;
+             font-size: 14px; white-space: nowrap; }
+  .controls { display: grid; grid-template-columns: 1fr; gap: 14px; }
+  .ctl label { display: block; font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+  .ctl .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .ctl input[type="range"] { flex: 1 1 220px; min-width: 180px; accent-color: #2b7bbb; }
+  .ctl input[type="number"], .ctl input[type="text"] { width: 110px; padding: 6px 8px;
+          font-size: 14px; border: 1px solid #9fb2c1; border-radius: 6px; }
+  .ctl .val { font-weight: 700; color: #12324f; min-width: 96px; }
+  .seg { display: flex; gap: 8px; flex-wrap: wrap; }
+  .seg button { padding: 7px 14px; font-size: 14px; border: 1px solid #2b7bbb; background: #fff;
+                color: #12324f; border-radius: 6px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: #2b7bbb; color: #fff; }
+  .err { color: #b3261e; font-size: 13.5px; font-weight: 700; min-height: 1.4em; }
+  .okmsg { color: #1d7a3d; font-size: 13.5px; font-weight: 700; min-height: 1.4em; }
+  .readout { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .card { background: #f7fafc; border: 1px solid #d5e0e8; border-radius: 8px; padding: 10px 12px; }
+  .card .k { font-size: 13px; color: #51606e; }
+  .card .v { font-size: 22px; font-weight: 700; color: #12324f; font-variant-numeric: tabular-nums; }
+  .card .u { font-size: 13px; color: #51606e; font-weight: 400; }
+  .splitbar { display: flex; height: 30px; border-radius: 6px; overflow: hidden;
+              border: 1px solid #9fb2c1; margin: 8px 0 4px; }
+  .splitbar .seg-v { background: #2b7bbb; color: #fff; display: flex; align-items: center;
+                     justify-content: center; font-size: 12.5px; white-space: nowrap; overflow: hidden; }
+  .splitbar .seg-s { background: #e8a13a; color: #231a06; display: flex; align-items: center;
+                     justify-content: center; font-size: 12.5px; white-space: nowrap; overflow: hidden; }
+  .legend { font-size: 13.5px; color: #33424f; }
+  .legend .sw { display: inline-block; width: 22px; height: 0; border-top: 3px solid #2b7bbb;
+                vertical-align: middle; margin: 0 4px 0 12px; }
+  .legend .sw.dash { border-top-style: dashed; }
+  .legend .sw.eq { border-top-color: #d95f02; }
+  .legend .sw.eq.dash { border-top-color: #d95f02; border-top-style: dashed; }
+  svg.chart { width: 100%; height: auto; display: block; }
+  svg.schem { width: 100%; height: auto; display: block; }
+  #selfcheck li { font-size: 14px; }
+  #selfcheck .pass { color: #1d7a3d; font-weight: 700; }
+  #selfcheck .fail { color: #b3261e; font-weight: 700; }
+  .foot { font-size: 13px; color: #5a6b7a; }
+  button.action { padding: 8px 16px; font-size: 14px; border-radius: 6px; cursor: pointer;
+                  border: 1px solid #2b7bbb; background: #2b7bbb; color: #fff; }
+  button.action.secondary { background: #fff; color: #12324f; }
+  @media (max-width: 560px) {
+    header h1 { font-size: 19px; }
+    section { padding: 14px 14px; }
+    .readout { grid-template-columns: 1fr 1fr; }
+    .card .v { font-size: 19px; }
+    table { font-size: 13px; }
+    th, td { padding: 6px 6px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>ANI-VALVE-01 V1.1｜调节阀：固有特性与安装特性</h1>
+  <p><span class="badge">离线教学</span><span class="badge">虚构参数</span>炼油／石化操作人员交互教学 · 仅讲“阀压差固定时的固有曲线”与“阀压差随系统变化时的安装曲线”</p>
+  <p>本页不联网、不加载任何外部资源；所有数字均为虚构教学值，不是厂家数据。</p>
+</header>
+
+<section>
+  <h2>1 · 本课只讲一件事</h2>
+  <p><strong>固有特性</strong>：阀两端压差 Δp<sub>阀</sub> 被固定不变时，流量 Q 随阀门行程 x 变化的曲线——这是阀在试验台上测得的“自身本领”。</p>
+  <p><strong>安装特性</strong>：阀装进真实系统后，阀压差不再固定——流量越大，管道、设备吃掉的压差越多，留给阀的压差越少，流量曲线随之变形——这是控制器实际看到的曲线。</p>
+  <p>同一只阀、同一个行程，两种曲线给出的流量不一样。曲线形状取决于阀和系统，不能据此得出普适选型结论。</p>
+  <div class="warn"><strong>边界声明：</strong>本页不是现场阀门选型、整定或操作指导；不涉及汽蚀、闪蒸、噪声、泄漏等级与执行机构／定位器；所有参数均为虚构教学值，不得用于真实工程计算。</div>
+</section>
+
+<section>
+  <h2>2 · 闭合模型（全部假设写在明处）</h2>
+  <div class="model">
+    <p>单相不可压缩液体，定压源（总压差 Δp<sub>总</sub> 固定），系统阻力服从平方律。每一个工作点都满足：</p>
+    <p class="formula">Δp<sub>总</sub> ＝ Δp<sub>阀</sub> ＋ Δp<sub>系统</sub>　；　Δp<sub>系统</sub> ＝ R<sub>系统</sub> · Q²　；　Q ＝ K*(x) · √Δp<sub>阀</sub></p>
+    <p class="formula">K*(x) ＝ K*<sub>max</sub> · f(x)　；　线性：f(x) ＝ x　；　等百分比：f(x) ＝ R<sup>(x−1)</sup></p>
+    <p>闭式解（由上面三式联立得到，页面与复算脚本共用同一公式）：</p>
+    <p class="formula">Q ＝ K*<sub>max</sub> · f(x) · √[ Δp<sub>总</sub> ／ ( 1 ＋ K*<sub>max</sub>² · f(x)² · R<sub>系统</sub> ) ]</p>
+  </div>
+  <div class="table-scroll"><table>
+    <tr><th>参数</th><th class="num">本课取值（虚构）</th><th>说明</th></tr>
+    <tr><td>总压差 Δp<sub>总</sub></td><td class="num">100 kPa（可调 20～200）</td><td>定压源，整个试验中不变</td></tr>
+    <tr><td>教学系数 K*<sub>max</sub></td><td class="num">10 m³/h / √kPa</td><td>满行程虚构系数，固定物性折算；非标准额定 Kv</td></tr>
+    <tr><td>等百分比可调比 R</td><td class="num">50</td><td>即 f(x)＝50<sup>(x−1)</sup>；仅在可调比内有效</td></tr>
+    <tr><td>系统阻力 R<sub>系统</sub></td><td class="num">0.005 kPa/(m³/h)²（可调 0～0.020）</td><td>平方阻力系数；为 0 时安装曲线＝固有曲线</td></tr>
+    <tr><td>行程 x</td><td class="num">0～100%</td><td>相对行程（分数 0～1）</td></tr>
+  </table></div>
+  <h3>关断单独处理（重要）</h3>
+  <p>行程 x＝0 时，模型单独定义 Q＝0；等百分比正开度理想段 f＝50^(x−1) 在 x→0⁺ 时趋于 1/50，与关断点不连续。图中用空心点标记右极限，实心点表示关断，不连接这两点。不是实际小开度能力、泄漏或可调范围预测。真实阀门的关断泄漏按泄漏等级（如 ANSI/FCI 70-2）另行考核，与本课无关。</p>
+  <h3>即时压差份额与设计参考</h3>
+  <p>α(x)＝Δp<sub>阀</sub>／Δp<sub>总</sub> 是本模型当前点的压差份额；关断时 α(0)＝1 只是无流量、系统损失为零，不是设计阀权度。设计阀权度需声明参考流量与分母定义，常以最大设计流量处阀压差除以关断阀压差。本定压模型以满行程（仅教学参考，非设计选型）计算 α<sub>ref</sub>＝1/(1＋K*<sub>max</sub>²R<sub>系统</sub>)。R<sub>系统</sub>＝0 时两曲线重合。</p>
+</section>
+
+<section>
+  <h2>3 · 系统示意（当前工作点）</h2>
+  <svg class="schem" viewBox="0 0 640 150" role="img" aria-label="定压源、调节阀与系统阻力串联示意图">
+    <rect x="10" y="55" width="90" height="44" rx="6" fill="#12324f"/>
+    <text x="55" y="72" fill="#fff" font-size="13" text-anchor="middle">定压源</text>
+    <text x="55" y="90" fill="#cfe0ee" font-size="12" text-anchor="middle">Δp总 固定</text>
+    <line x1="100" y1="77" x2="180" y2="77" stroke="#33424f" stroke-width="3"/>
+    <rect x="180" y="45" width="120" height="64" rx="6" fill="#2b7bbb"/>
+    <text x="240" y="66" fill="#fff" font-size="13" text-anchor="middle">调节阀</text>
+    <text x="240" y="86" fill="#dcebf7" font-size="12" text-anchor="middle" id="schem-travel">行程 50%</text>
+    <text x="240" y="102" fill="#dcebf7" font-size="12" text-anchor="middle" id="schem-dpv">Δp阀 — kPa</text>
+    <line x1="300" y1="77" x2="380" y2="77" stroke="#33424f" stroke-width="3"/>
+    <rect x="380" y="45" width="150" height="64" rx="6" fill="#e8a13a"/>
+    <text x="455" y="66" fill="#231a06" font-size="13" text-anchor="middle">管道＋设备阻力</text>
+    <text x="455" y="86" fill="#231a06" font-size="12" text-anchor="middle" id="schem-rsys">R系统 —</text>
+    <text x="455" y="102" fill="#231a06" font-size="12" text-anchor="middle" id="schem-dps">Δp系统 — kPa</text>
+    <line x1="530" y1="77" x2="600" y2="77" stroke="#33424f" stroke-width="3"/>
+    <polygon points="600,67 620,77 600,87" fill="#33424f"/>
+    <text x="315" y="135" font-size="13" fill="#33424f" text-anchor="middle" id="schem-flow">流量 Q — m³/h（当前特性：线性）</text>
+  </svg>
+  <p>压差分配（总压差 Δp<sub>总</sub>＝<span id="dp-total-label">100</span> kPa）：</p>
+  <div class="splitbar" id="splitbar" aria-label="压差分配条">
+    <div class="seg-v" id="split-v">阀 —%</div>
+    <div class="seg-s" id="split-s">系统 —%</div>
+  </div>
+  <p class="legend">蓝色＝阀分到的压差；橙色＝系统阻力吃掉的压差。R系统>0 时，行程开大 → 流量上升 → 系统压差按 Q² 增长 → 阀压差减少。</p>
+</section>
+
+<section>
+  <h2>4 · 交互试验</h2>
+  <div class="controls">
+    <div class="ctl">
+      <label for="travel">阀门行程 x：<span class="val" id="travel-val">50%</span></label>
+      <div class="row">
+        <input type="range" id="travel" min="0" max="100" step="1" value="50">
+        <input type="number" id="travel-num" min="0" max="100" step="1" value="50" aria-label="行程百分比输入">
+        <span>%</span>
+      </div>
+    </div>
+    <div class="ctl">
+      <label for="rsys">系统阻力 R<sub>系统</sub>：<span class="val" id="rsys-val">0.0050 kPa/(m³/h)²</span></label>
+      <div class="row">
+        <input type="range" id="rsys" min="0" max="0.02" step="0.0005" value="0.005">
+        <input type="number" id="rsys-num" min="0" max="0.02" step="0.0005" value="0.005" aria-label="系统阻力输入">
+        <span>kPa/(m³/h)²</span>
+      </div>
+      <p style="margin:4px 0 0;font-size:13px;color:#51606e;">输入须为十进制、行程整数百分比、R系统为 0.0005 的整数倍、总压差为 0.1 kPa 的整数倍。非法值恢复上次有效值，不静默取整。把 R<sub>系统</sub> 拉到 0：安装曲线与固有曲线完全重合（见下图与自检）。</p>
+    </div>
+    <div class="ctl">
+      <label for="dpsrc">总压差 Δp<sub>总</sub>（定压源）：</label>
+      <div class="row">
+        <input type="number" id="dpsrc" min="20" max="200" step="0.1" value="100" aria-label="总压差输入">
+        <span>kPa（20～200，步长 0.1）</span>
+        <button class="action secondary" id="dp-reset" type="button">恢复 100 kPa</button>
+      </div>
+      <p class="err" id="dp-err" role="alert"></p>
+    </div>
+    <div class="ctl">
+      <label>当前特性（读数与工作点标记用哪一条安装曲线）：</label>
+      <div class="seg" role="group" aria-label="特性选择">
+        <button type="button" id="btn-linear" aria-pressed="true">线性</button>
+        <button type="button" id="btn-equal" aria-pressed="false">等百分比</button>
+      </div>
+    </div>
+  </div>
+
+  <h3>当前工作点读数（<span id="char-name">线性</span>，行程 <span id="ro-travel">50</span>%）</h3>
+  <div class="readout">
+    <div class="card"><div class="k">流量 Q（安装）</div><div class="v"><span id="ro-q">—</span> <span class="u">m³/h</span></div></div>
+    <div class="card"><div class="k">流量 Q（固有，Δp<sub>阀</sub>＝Δp<sub>总</sub>时）</div><div class="v"><span id="ro-qinh">—</span> <span class="u">m³/h</span></div></div>
+    <div class="card"><div class="k">阀压差 Δp<sub>阀</sub></div><div class="v"><span id="ro-dpv">—</span> <span class="u">kPa</span></div></div>
+    <div class="card"><div class="k">系统压差 Δp<sub>系统</sub></div><div class="v"><span id="ro-dps">—</span> <span class="u">kPa</span></div></div>
+    <div class="card"><div class="k">闭合校验 Δp<sub>阀</sub>＋Δp<sub>系统</sub></div><div class="v"><span id="ro-sum">—</span> <span class="u">kPa</span></div></div>
+    <div class="card"><div class="k">即时压差份额 α(x)＝Δp<sub>阀</sub>/Δp<sub>总</sub></div><div class="v"><span id="ro-alpha">—</span></div></div>
+    <div class="card"><div class="k">相对流通能力 f(x)</div><div class="v"><span id="ro-f">—</span></div></div>
+    <div class="card"><div class="k">安装／固有流量比</div><div class="v"><span id="ro-ratio">—</span></div></div>
+  </div>
+  <p class="okmsg" id="balance-msg"></p>
+  <p id="reference-msg" class="foot"></p>
+
+  <h3>同一行程、同一系统下两种特性对比</h3>
+  <div class="table-scroll"><table id="compare-table">
+    <tr><th>特性</th><th class="num">f(x)</th><th class="num">Q 安装 (m³/h)</th><th class="num">Q 固有 (m³/h)</th><th class="num">Δp<sub>阀</sub> (kPa)</th><th class="num">Δp<sub>系统</sub> (kPa)</th><th class="num">α</th></tr>
+    <tr><td>线性</td><td class="num" id="ct-lin-f">—</td><td class="num" id="ct-lin-q">—</td><td class="num" id="ct-lin-qinh">—</td><td class="num" id="ct-lin-dpv">—</td><td class="num" id="ct-lin-dps">—</td><td class="num" id="ct-lin-a">—</td></tr>
+    <tr><td>等百分比 (R=50)</td><td class="num" id="ct-eq-f">—</td><td class="num" id="ct-eq-q">—</td><td class="num" id="ct-eq-qinh">—</td><td class="num" id="ct-eq-dpv">—</td><td class="num" id="ct-eq-dps">—</td><td class="num" id="ct-eq-a">—</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <h2>5 · 四条曲线同图对比</h2>
+  <p class="legend">实线＝安装曲线（阀压差随系统变化）；虚线＝固有曲线（阀压差固定＝Δp<sub>总</sub>）。
+    <span class="sw"></span>线性·安装 <span class="sw dash"></span>线性·固有
+    <span class="sw eq"></span>等百分比·安装 <span class="sw eq dash"></span>等百分比·固有</p>
+  <svg class="chart" id="chart" viewBox="0 0 640 380" role="img" aria-label="固有与安装流量特性曲线图"></svg>
+  <p style="font-size:13.5px;color:#51606e;">读图要点：① R<sub>系统</sub>＝0 时实线与同色虚线重合；② 系统阻力越大，安装流量越低；等百分比可能补偿部分曲线变形，但不保证安装线性或均匀增益。反例：R系统＝0.0005、Δp总＝100 kPa，50%行程的 Q/Q(100%)：线性约0.509175、等百分比约0.144841。空心点为等百分比正开度右极限，不是泄漏；③ 在相同固定阀压差和物性下，固有曲线不随系统阻力变化。</p>
+</section>
+
+<section>
+  <h2>6 · 自检（页面加载与每次改动后自动运行）</h2>
+  <p id="selfcheck-summary">自检运行中……</p>
+  <ul id="selfcheck"></ul>
+  <p class="foot">自检与讲义例题共用同一组公式；独立复算见配套 verify_model.py（Python，第二实现，504 个工作点网格复算）。</p>
+</section>
+
+<section>
+  <h2>7 · 常见误解</h2>
+  <ul>
+    <li><strong>“等百分比阀在小开度流量很小，所以不灵敏。”</strong>仅凭固有曲线不能判断安装增益，更不能判断整个控制回路的灵敏度。不同系统可能产生不同形状，见上面的反例。</li>
+    <li><strong>“把阀选大一点更保险。”</strong>实际选型和回路稳定性还取决于工艺、阀及控制器特性，本课不作此类判断。</li>
+    <li><strong>“安装曲线是阀本身的毛病。”</strong>不是。安装曲线是“阀＋系统”共同决定的；换一套阻力不同的系统，同一只阀的安装曲线就变了，固有曲线不变。</li>
+    <li><strong>“x＝0 时等百分比公式给出 1/50，所以阀漏 2%。”</strong>错。本课在 x＝0 时按定义取 Q＝0，公式不延伸到关断泄漏；真实泄漏按泄漏等级考核。</li>
+  </ul>
+  <p class="foot">版本：ANI-VALVE-01 V1.1 · 单文件离线 HTML，无外部请求 · 参数均为虚构教学值 · 仅供教学，不作选型、整定与操作依据。</p>
+</section>
+</div>
+
+<script>
+"use strict";
+/* ANI-VALVE-01 V1.1 模型（虚构教学参数） */
+var KV_MAX = 10.0;        /* 兼容原脚本变量名；实际表示虚构 K*max，m3/h 每 sqrt(kPa)，非标准额定 Kv */
+var RANGEABILITY = 50.0;  /* 等百分比可调比 R */
+var DP_MIN = 20, DP_MAX = 200, DP_DEFAULT = 100;
+var RSYS_MIN = 0, RSYS_MAX = 0.02;
+
+var state = { travel: 50, rSys: 0.005, dp: 100, char: "linear", lastValidDp: 100 };
+
+function fRel(x, ch) {
+  if (x <= 0) return 0;
+  if (ch === "linear") return x;
+  return Math.pow(RANGEABILITY, x - 1); /* 等百分比，x>0 才用 */
+}
+function operatingPoint(x, ch, rSys, dp) {
+  if (x <= 0) return { q: 0, dpValve: dp, dpSys: 0, f: 0 };
+  var f = fRel(x, ch);
+  var q = KV_MAX * f * Math.sqrt(dp / (1 + KV_MAX * KV_MAX * f * f * rSys));
+  var dpSys = rSys * q * q;
+  return { q: q, dpValve: dp - dpSys, dpSys: dpSys, f: f };
+}
+function fmt(n, d) { return (Math.round(n * Math.pow(10, d)) / Math.pow(10, d)).toFixed(d); }
+
+function $(id) { return document.getElementById(id); }
+
+function drawChart() {
+  var svg = $("chart");
+  var W = 640, H = 380, L = 56, R = 14, T = 16, B = 40;
+  var qMaxInh = KV_MAX * Math.sqrt(state.dp);           /* 固有最大流量 */
+  var yMax = Math.ceil(qMaxInh * 1.1 / 10) * 10;         /* 纵轴上限取整 */
+  var X = function (pct) { return L + (pct / 100) * (W - L - R); };
+  var Y = function (q) { return T + (1 - q / yMax) * (H - T - B); };
+  var s = "";
+  s += '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="#ffffff"/>';
+  /* 网格与刻度 */
+  var gi;
+  for (gi = 0; gi <= 10; gi++) {
+    var gx = X(gi * 10);
+    s += '<line x1="' + gx + '" y1="' + T + '" x2="' + gx + '" y2="' + (H - B) + '" stroke="#e3e9ee" stroke-width="1"/>';
+    s += '<text x="' + gx + '" y="' + (H - B + 18) + '" font-size="12" fill="#51606e" text-anchor="middle">' + (gi * 10) + '</text>';
+  }
+  for (gi = 0; gi <= 5; gi++) {
+    var qv = yMax * gi / 5, gy = Y(qv);
+    s += '<line x1="' + L + '" y1="' + gy + '" x2="' + (W - R) + '" y2="' + gy + '" stroke="#e3e9ee" stroke-width="1"/>';
+    s += '<text x="' + (L - 6) + '" y="' + (gy + 4) + '" font-size="12" fill="#51606e" text-anchor="end">' + fmt(qv, 0) + '</text>';
+  }
+  s += '<text x="' + ((L + W - R) / 2) + '" y="' + (H - 4) + '" font-size="13" fill="#33424f" text-anchor="middle">阀门行程 x（%）</text>';
+  s += '<text x="14" y="' + ((T + H - B) / 2) + '" font-size="13" fill="#33424f" text-anchor="middle" transform="rotate(-90 14 ' + ((T + H - B) / 2) + ')">流量 Q（m³/h）</text>';
+  /* 四条曲线 */
+  function path(ch, installed) {
+    var d = "", pct;
+    if (ch === "equal") {
+      var f0 = 1 / RANGEABILITY;
+      var qr = KV_MAX * f0 * Math.sqrt(state.dp / (installed ? 1 + KV_MAX * KV_MAX * f0 * f0 * state.rSys : 1));
+      d = "M" + fmt(X(0), 1) + " " + fmt(Y(qr), 1);
+    }
+    for (pct = ch === "equal" ? 1 : 0; pct <= 100; pct += 1) {
+      var x = pct / 100, q;
+      if (installed) q = operatingPoint(x, ch, state.rSys, state.dp).q;
+      else q = (x <= 0) ? 0 : KV_MAX * fRel(x, ch) * Math.sqrt(state.dp);
+      d += (pct === 0 ? "M" : "L") + fmt(X(pct), 1) + " " + fmt(Y(q), 1);
+    }
+    return d;
+  }
+  s += '<path d="' + path("linear", true) + '" fill="none" stroke="#2b7bbb" stroke-width="2.5"/>';
+  s += '<path d="' + path("linear", false) + '" fill="none" stroke="#2b7bbb" stroke-width="2" stroke-dasharray="7 5"/>';
+  s += '<path d="' + path("equal", true) + '" fill="none" stroke="#d95f02" stroke-width="2.5"/>';
+  s += '<path d="' + path("equal", false) + '" fill="none" stroke="#d95f02" stroke-width="2" stroke-dasharray="7 5"/>';
+  /* 等百分比正开度右极限：空心点；关断：实心点。 */
+  var f0 = 1 / RANGEABILITY;
+  [true,false].forEach(function(installed) {
+    var qr = KV_MAX*f0*Math.sqrt(state.dp/(installed ? 1+KV_MAX*KV_MAX*f0*f0*state.rSys : 1));
+    s += '<circle cx="' + fmt(X(0),1) + '" cy="' + fmt(Y(qr),1) + '" r="3" fill="white" stroke="#d95f02"/>';
+  });
+  s += '<circle cx="'+fmt(X(0),1)+'" cy="'+fmt(Y(0),1)+'" r="3" fill="#d95f02"/>';
+  /* 当前工作点：竖线 + 两条安装曲线上的标记 */
+  var cx = X(state.travel);
+  s += '<line x1="' + cx + '" y1="' + T + '" x2="' + cx + '" y2="' + (H - B) + '" stroke="#8a97a3" stroke-width="1" stroke-dasharray="3 4"/>';
+  ["linear", "equal"].forEach(function (ch) {
+    var p = operatingPoint(state.travel / 100, ch, state.rSys, state.dp);
+    var col = (ch === "linear") ? "#2b7bbb" : "#d95f02";
+    s += '<circle cx="' + fmt(cx, 1) + '" cy="' + fmt(Y(p.q), 1) + '" r="5.5" fill="' + col + '" stroke="#fff" stroke-width="1.5"/>';
+    if (ch === state.char) {
+      s += '<text x="' + fmt(Math.min(cx + 10, W - 130), 1) + '" y="' + fmt(Math.max(Y(p.q) - 10, T + 12), 1) + '" font-size="12.5" fill="' + col + '" font-weight="bold">当前：' + fmt(p.q, 2) + ' m³/h</text>';
+    }
+  });
+  svg.innerHTML = s;
+}
+
+function render() {
+  var x = state.travel / 100;
+  var p = operatingPoint(x, state.char, state.rSys, state.dp);
+  var qInh = (x <= 0) ? 0 : KV_MAX * fRel(x, state.char) * Math.sqrt(state.dp);
+  $("travel-val").textContent = state.travel + "%";
+  $("rsys-val").textContent = fmt(state.rSys, 4) + " kPa/(m³/h)²";
+  $("dp-total-label").textContent = fmt(state.dp, 2);
+  $("char-name").textContent = (state.char === "linear") ? "线性" : "等百分比";
+  $("ro-travel").textContent = state.travel;
+  $("ro-q").textContent = fmt(p.q, 2);
+  $("ro-qinh").textContent = fmt(qInh, 2);
+  $("ro-dpv").textContent = fmt(p.dpValve, 2);
+  $("ro-dps").textContent = fmt(p.dpSys, 2);
+  $("ro-sum").textContent = fmt(p.dpValve + p.dpSys, 2);
+  $("ro-alpha").textContent = fmt(p.dpValve / state.dp, 3);
+  $("ro-f").textContent = fmt(p.f, 4);
+  $("ro-ratio").textContent = (qInh > 0) ? fmt(p.q / qInh, 3) : "—";
+  var residual = Math.abs(p.dpValve + state.rSys*p.q*p.q - state.dp);
+  $("balance-msg").textContent = "闭合校验（全精度）：Δp阀＋Δp系统 ≈ " + fmt(p.dpValve+p.dpSys,2) + " kPa，Δp总 " + fmt(state.dp,2) + " kPa；残差 " + residual.toExponential(2) + " kPa。各分项独立舍入至0.01 kPa，显示和可能有0.01 kPa差异。";
+  $("reference-msg").textContent = "满行程教学参考份额 αref = " + fmt(1/(1+KV_MAX*KV_MAX*state.rSys),3) + "（非实际设计阀权度）。" + (x===0 ? " 当前关断份额1.000不作为设计参考；流量比未定义。" : " 当前份额随行程变化。");
+  /* 对比表 */
+  ["linear", "equal"].forEach(function (ch) {
+    var pp = operatingPoint(x, ch, state.rSys, state.dp);
+    var qi = (x <= 0) ? 0 : KV_MAX * fRel(x, ch) * Math.sqrt(state.dp);
+    var pre = (ch === "linear") ? "ct-lin-" : "ct-eq-";
+    $(pre + "f").textContent = fmt(pp.f, 4);
+    $(pre + "q").textContent = fmt(pp.q, 2);
+    $(pre + "qinh").textContent = fmt(qi, 2);
+    $(pre + "dpv").textContent = fmt(pp.dpValve, 2);
+    $(pre + "dps").textContent = fmt(pp.dpSys, 2);
+    $(pre + "a").textContent = fmt(pp.dpValve / state.dp, 3);
+  });
+  /* 示意与压差分配条 */
+  $("schem-travel").textContent = "行程 " + state.travel + "%";
+  $("schem-dpv").textContent = "Δp阀 " + fmt(p.dpValve, 2) + " kPa";
+  $("schem-rsys").textContent = "R系统 " + fmt(state.rSys, 4);
+  $("schem-dps").textContent = "Δp系统 " + fmt(p.dpSys, 2) + " kPa";
+  $("schem-flow").textContent = "流量 Q " + fmt(p.q, 2) + " m³/h（当前特性：" +
+    ((state.char === "linear") ? "线性" : "等百分比") + "）";
+  var pctV = 100 * p.dpValve / state.dp, pctS = 100 - pctV;
+  $("split-v").style.width = pctV + "%";
+  $("split-s").style.width = pctS + "%";
+  $("split-v").textContent = "阀 " + fmt(pctV, 1) + "%（" + fmt(p.dpValve, 2) + " kPa）";
+  $("split-s").textContent = "系统 " + fmt(pctS, 1) + "%（" + fmt(p.dpSys, 2) + " kPa）";
+  drawChart();
+  runSelfChecks();
+}
+
+function runSelfChecks() {
+  var checks = [];
+  function add(name, ok) { checks.push({ name: name, ok: !!ok }); }
+  var tol = 1e-9, i, pct, ch;
+  /* 1 闭合平衡：多工况 */
+  var ok = true;
+  [0, 0.005, 0.02].forEach(function (rs) {
+    [20, 100, 200].forEach(function (dp) {
+      ["linear", "equal"].forEach(function (c) {
+        for (pct = 0; pct <= 100; pct += 10) {
+          var p = operatingPoint(pct / 100, c, rs, dp);
+          if (Math.abs(p.dpValve + p.dpSys - dp) > 1e-6) ok = false;
+          if (pct > 0) {
+            var q2 = KV_MAX * fRel(pct / 100, c) * Math.sqrt(p.dpValve);
+            if (Math.abs(q2 - p.q) > 1e-6 * Math.max(1, p.q)) ok = false;
+          }
+        }
+      });
+    });
+  });
+  add("闭合平衡：Δp阀＋Δp系统＝Δp总，且与阀公式 Q＝K*·√Δp阀 一致（3 阻力 × 3 总压差 × 2 特性 × 11 行程）", ok);
+  /* 2 R_sys=0 时安装＝固有 */
+  ok = true;
+  ["linear", "equal"].forEach(function (c) {
+    for (pct = 10; pct <= 100; pct += 10) {
+      var qi = operatingPoint(pct / 100, c, 0, 100).q;
+      var qh = KV_MAX * fRel(pct / 100, c) * Math.sqrt(100);
+      if (Math.abs(qi - qh) > tol) ok = false;
+    }
+  });
+  add("零系统阻力（R系统＝0）时安装曲线与固有曲线重合（两种特性）", ok);
+  /* 3 关断 */
+  add("行程 0% 时两种特性流量均为 0（关断单独处理）",
+    operatingPoint(0, "linear", 0.005, 100).q === 0 && operatingPoint(0, "equal", 0.005, 100).q === 0);
+  /* 4 满行程线性、零阻力：Q＝K*·√Δp总＝100 */
+  add("满行程线性、零阻力、Δp总＝100 kPa 时 Q＝100.00 m³/h",
+    Math.abs(operatingPoint(1, "linear", 0, 100).q - 100) < tol);
+  /* 5 等百分比定义点 */
+  add("等百分比 f(100%)＝1，f(50%)＝1/√50≈0.1414",
+    Math.abs(fRel(1, "equal") - 1) < tol && Math.abs(fRel(0.5, "equal") - 1 / Math.sqrt(50)) < tol);
+  /* 6 单调性 */
+  ok = true;
+  ["linear", "equal"].forEach(function (c) {
+    var prev = -1;
+    for (pct = 0; pct <= 100; pct += 5) {
+      var q = operatingPoint(pct / 100, c, 0.005, 100).q;
+      if (q < prev - tol) ok = false;
+      prev = q;
+    }
+  });
+  add("流量随行程单调不减（两种特性，R系统＝0.005）", ok);
+  /* 7 极大阻力仍闭合 */
+  var pe = operatingPoint(1, "linear", 0.02, 200);
+  add("极端输入（R系统＝0.020、Δp总＝200 kPa）仍闭合且流量有界",
+    Math.abs(pe.dpValve + pe.dpSys - 200) < 1e-6 && pe.q > 0 && pe.q < 141.5);
+  /* 8 当前页面状态与模型一致（读数校验） */
+  var cur = operatingPoint(state.travel / 100, state.char, state.rSys, state.dp);
+  add("当前页面读数与模型公式一致",
+    Math.abs(parseFloat($("ro-q").textContent) - cur.q) < 0.011);
+  var norm = function(ch) { return operatingPoint(0.5,ch,0.0005,100).q/operatingPoint(1,ch,0.0005,100).q; };
+  add("弱阻力反例：50%归一流量线性约0.509175，等百分比约0.144841", Math.abs(norm("linear")-0.509175)<1e-6 && Math.abs(norm("equal")-0.144841)<1e-6);
+  add("网格输入：20.4合法、20.44拒绝；0.0005合法、0.0006拒绝",gridValue("20.4",20,200,.1)===20.4 && gridValue("20.44",20,200,.1)===null && gridValue("0.0005",0,.02,.0005)===.0005 && gridValue("0.0006",0,.02,.0005)===null);
+  var passed = checks.filter(function (c) { return c.ok; }).length;
+  $("selfcheck-summary").innerHTML = "自检 <strong>" + passed + "/" + checks.length + " 通过</strong>" +
+    (passed === checks.length ? "（全部通过）" : "（有失败项，请勿使用本页数据）");
+  $("selfcheck").innerHTML = checks.map(function (c) {
+    return '<li><span class="' + (c.ok ? "pass" : "fail") + '">' + (c.ok ? "✓ 通过" : "✗ 失败") +
+      "</span>　" + c.name + "</li>";
+  }).join("");
+  window.__VALVE_SELFCHECK__ = { passed: passed, total: checks.length, checks: checks };
+  return passed === checks.length;
+}
+
+/* ---- 输入绑定与非法输入处理 ---- */
+function gridValue(raw,min,max,step) {
+  raw=String(raw).trim();
+  if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw)) return null;
+  var digits=(raw.split(".")[1]||"").replace(/0+$/, "");
+  var places=(String(step).split(".")[1]||"").length;
+  if(digits.length>places) return null;
+  var v=Number(raw), k=Math.round(v/step);
+  if (!Number.isFinite(v)||v<min||v>max||Math.abs(v/step-k)>1e-9) return null;
+  return Number((k*step).toFixed(8));
+}
+function syncInputs() {
+  $("travel").value=String(state.travel); $("travel-num").value=String(state.travel);
+  $("rsys").value=fmt(state.rSys,4); $("rsys-num").value=fmt(state.rSys,4);
+  $("dpsrc").value=fmt(state.dp,1);
+}
+function bindGrid(id,evt,key,min,max,step,label) {
+  $(id).addEventListener(evt,function() {
+    var v=gridValue($(id).value,min,max,step);
+    if(v===null) { syncInputs(); $("dp-err").textContent=label+"输入非法：须为范围内十进制且符合步长 "+step+"，已恢复上次有效值。"; return; }
+    state[key]=v; if(key==="dp") state.lastValidDp=v;
+    syncInputs(); $("dp-err").textContent=""; render();
+  });
+}
+bindGrid("travel","input","travel",0,100,1,"行程");
+bindGrid("travel-num","change","travel",0,100,1,"行程");
+bindGrid("rsys","input","rSys",0,0.02,0.0005,"系统阻力");
+bindGrid("rsys-num","change","rSys",0,0.02,0.0005,"系统阻力");
+bindGrid("dpsrc","change","dp",20,200,0.1,"总压差");
+$("dp-reset").addEventListener("click", function () {
+  state.dp = DP_DEFAULT; state.lastValidDp = DP_DEFAULT;
+  syncInputs();
+  $("dp-err").textContent = "已恢复总压差 100 kPa。";
+  render();
+});
+$("btn-linear").addEventListener("click", function () {
+  state.char = "linear";
+  $("btn-linear").setAttribute("aria-pressed", "true");
+  $("btn-equal").setAttribute("aria-pressed", "false");
+  render();
+});
+$("btn-equal").addEventListener("click", function () {
+  state.char = "equal";
+  $("btn-equal").setAttribute("aria-pressed", "true");
+  $("btn-linear").setAttribute("aria-pressed", "false");
+  render();
+});
+
+/* 供外部（浏览器测试）调用的模型接口 */
+window.__VALVE_MODEL__ = {
+  KV_MAX: KV_MAX, RANGEABILITY: RANGEABILITY,
+  fRel: fRel, operatingPoint: operatingPoint,
+  getState: function () { return { travel: state.travel, rSys: state.rSys, dp: state.dp, char: state.char }; },
+  setState: function (s) {
+    var spec={travel:[0,100,1],rSys:[0,0.02,0.0005],dp:[20,200,0.1]}, next={};
+    Object.keys(spec).forEach(function(k){ if(Object.prototype.hasOwnProperty.call(s,k)){ var a=spec[k],v=gridValue(s[k],a[0],a[1],a[2]); if(v===null) throw new RangeError(k+" 非法网格值"); next[k]=v; }});
+    if(Object.prototype.hasOwnProperty.call(s,"char") && s.char!=="linear" && s.char!=="equal") throw new RangeError("char 非法");
+    Object.assign(state,next); state.lastValidDp=state.dp;
+    if(s.char) state.char=s.char;
+    syncInputs(); $("dp-err").textContent="";
+    $("btn-linear").setAttribute("aria-pressed", state.char === "linear" ? "true" : "false");
+    $("btn-equal").setAttribute("aria-pressed", state.char === "equal" ? "true" : "false");
+    render();
+    return window.__VALVE_MODEL__.getState();
+  },
+  runSelfChecks: runSelfChecks
+};
+
+syncInputs(); render();
+</script>
+</body>
+</html>

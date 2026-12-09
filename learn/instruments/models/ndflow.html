@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANI-NDFLOW-01 V1.1｜非差压流量：电磁·涡街·科里奥利</title>
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif; background: #f4f6f8; color: #1c2733; line-height: 1.6; }
+.wrap { max-width: 960px; margin: 0 auto; padding: 16px 14px 48px; }
+h1 { font-size: 22px; margin: 8px 0 4px; }
+h2 { font-size: 18px; margin: 22px 0 8px; border-left: 4px solid #0b6fa4; padding-left: 8px; }
+h3 { font-size: 16px; margin: 16px 0 6px; }
+p { margin: 6px 0; }
+.scope { background: #fff8e1; border: 1px solid #e6c87a; border-radius: 8px; padding: 10px 12px; }
+.warn { background: #fdecea; border: 1px solid #e0a49c; border-radius: 8px; padding: 10px 12px; }
+.note { background: #e8f4fd; border: 1px solid #9cc8e8; border-radius: 8px; padding: 10px 12px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 4px; }
+.tabs button { flex: 1 1 auto; min-width: 110px; padding: 9px 6px; font-size: 15px; border: 1px solid #0b6fa4; background: #fff; color: #0b6fa4; border-radius: 8px; cursor: pointer; }
+.tabs button.active { background: #0b6fa4; color: #fff; }
+.panel { display: none; background: #fff; border: 1px solid #d5dde3; border-radius: 10px; padding: 14px; margin-top: 10px; }
+.panel.active { display: block; }
+.formula { background: #f0f3f5; border-radius: 6px; padding: 8px 10px; font-family: "Consolas", monospace; overflow-wrap: anywhere; }
+.readouts { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.card { flex: 1 1 140px; background: #f0f7fb; border: 1px solid #bcd8e8; border-radius: 8px; padding: 8px 10px; }
+.card b { display: block; font-size: 20px; color: #0b4d70; overflow-wrap: anywhere; }
+.card span { font-size: 13px; color: #44586a; }
+label { display: block; margin: 10px 0 2px; font-weight: bold; }
+input[type="range"] { width: 100%; }
+input[type="number"], input[type="text"] { width: 120px; padding: 6px; font-size: 15px; }
+.err { color: #b3261e; font-size: 13px; min-height: 18px; }
+svg { width: 100%; height: auto; display: block; overflow: hidden; }
+table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 14px; }
+th, td { border: 1px solid #c8d2da; padding: 6px 8px; text-align: left; vertical-align: top; }
+th { background: #eef3f6; }
+.btnrow { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.btnrow button { padding: 8px 14px; font-size: 15px; border-radius: 8px; border: 1px solid #0b6fa4; background: #fff; color: #0b6fa4; cursor: pointer; }
+.btnrow button.primary { background: #0b6fa4; color: #fff; }
+.quiz button { display: block; width: 100%; text-align: left; margin: 6px 0; padding: 8px 10px; font-size: 15px; border-radius: 8px; border: 1px solid #c8d2da; background: #fff; cursor: pointer; }
+.quiz .ans { display: none; margin: 4px 0 10px; background: #eef7ee; border: 1px solid #a8d5a8; border-radius: 6px; padding: 8px 10px; }
+#selfcheck li.pass { color: #1e7d32; }
+#selfcheck li.fail { color: #b3261e; font-weight: bold; }
+.refs p { overflow-wrap: anywhere; }
+.small { font-size: 13px; color: #55677a; }
+@media (max-width: 480px) {
+  h1 { font-size: 19px; }
+  .card b { font-size: 18px; }
+  .tabs button { min-width: 44%; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>ANI-NDFLOW-01 V1.1｜非差压流量：电磁 · 涡街 · 科里奥利</h1>
+<p class="small">单文件离线交互教学页（简体中文）。只讲三种非差压流量信号“为什么与流量相关”，以及体积流量与质量流量的区分与换算。</p>
+<div class="scope"><b>范围（只讲这些）：</b>① 电磁感应：感应电压为什么正比于平均流速；② 涡街：脱落频率为什么正比于流速；③ 科里奥利：管子扭转时差为什么正比于质量流量、振动频率为什么给出密度。④ 体积流量 Q<sub>v</sub> 与质量流量 ṁ 的区分与换算 ṁ = ρ·Q<sub>v</sub>。<b>不讲：</b>差压流量（见 ANI-DP-01）、选型、安装、真实标定与现场操作。</div>
+<div class="warn"><b>全部数值为虚构教学值。</b>管径、磁场、斯特劳哈尔数、时差系数等均为教学模型参数，不是任何真实仪表的规格或标定值。本页不用于选型、组态、校验或现场依据。</div>
+
+<div class="note"><b>V1.1 定向修订（只改三处边界，核心算式不变）：</b>① 数值输入与滑块共用同一网格（Q<sub>v</sub> 步长 0.5 m³/h、ṁ 步长 0.1 kg/s、ρ 步长 10 kg/m³），输入 1.999 会归一到 2.00，显示值与涡街适用判据一致，不再出现“显示 2.00 却低于 2”；② 只有活动标签页的粒子在动，非活动页粒子静止，流量为 0 时粒子静止；③ 科里奥利两相开关只表示本单相教学模型不适用，不概括实际所有仪表。</div>
+
+<div class="tabs" role="tablist">
+  <button class="active" data-tab="em" role="tab">① 电磁感应</button>
+  <button data-tab="vx" role="tab">② 涡街频率</button>
+  <button data-tab="co" role="tab">③ 科里奥利</button>
+  <button data-tab="cv" role="tab">④ 体积 ↔ 质量</button>
+  <button data-tab="cmp" role="tab">对比与自测</button>
+</div>
+
+<!-- ============ 电磁 ============ -->
+<div class="panel active" id="panel-em">
+  <h2>① 电磁感应：液体自己就是运动的导体</h2>
+  <p>导电液体流过磁场时，相当于一段导体在切割磁感线：法拉第电磁感应定律给出感应电动势 <b>U = B·D·v</b>。B 是磁通密度，D 是电极间距（≈管内径），v 是平均流速。同一只表内 B 与 D 不变，所以 <b>U 只随 v 变</b>；再乘管截面积 A，就得到体积流量 <b>Q<sub>v</sub> = A·v = (πD/4B)·U</b>。信号与流量之间只差两个固定常数——这就是“电压能当流量用”的原因。</p>
+  <svg viewBox="0 0 640 190" role="img" aria-label="电磁流量计示意图">
+    <rect x="10" y="70" width="620" height="50" fill="#dceef7" stroke="#0b6fa4" stroke-width="2"/>
+    <text x="320" y="62" text-anchor="middle" font-size="15">导电液体 → 平均流速 v</text>
+    <g id="em-dots"></g>
+    <rect x="270" y="8" width="100" height="28" fill="#fff3c4" stroke="#8a6d00"/><text x="320" y="27" text-anchor="middle" font-size="14">磁场 B（向下）</text>
+    <line x1="320" y1="36" x2="320" y2="68" stroke="#8a6d00" stroke-width="2"/>
+    <circle cx="320" cy="130" r="10" fill="#fff" stroke="#b3261e" stroke-width="2"/><text x="338" y="135" font-size="13" fill="#b3261e">电极</text>
+    <text x="320" y="168" text-anchor="middle" font-size="14">电极间感应电压 U = B·D·v（mV 级）</text>
+  </svg>
+  <label>体积流量 Q<sub>v</sub>（m³/h，0–20）：<span id="em-q-lab">10.00</span></label>
+  <input type="range" id="em-q" min="0" max="20" step="0.5" value="10">
+  <label>直接输入 Q<sub>v</sub>（m³/h）：</label>
+  <input type="number" id="em-q-num" value="10" step="0.5"> <span class="err" id="em-q-err"></span>
+  <label>介质（教学边界）：</label>
+  <div class="btnrow">
+    <button id="em-med-ok" class="primary">导电连续液体</button>
+    <button id="em-med-bad">非导电液体 / 气体 / 断续流</button>
+  </div>
+  <div class="readouts">
+    <div class="card"><span>平均流速 v</span><b id="em-v">1.41 m/s</b></div>
+    <div class="card"><span>感应电压 U</span><b id="em-u">7.07 mV</b></div>
+    <div class="card"><span>体积流量 Q<sub>v</sub></span><b id="em-qv">10.00 m³/h</b></div>
+  </div>
+  <div class="note" id="em-bound">边界：本表只对<b>导电的连续液体</b>有信号。流体不导电（或不连续、有大气泡/断流），就没有可测量的感应电压——不是“读数不准”，而是“没有信号”。本页不给电导率数值门槛，真实仪表的适用下限以厂家资料为准。</div>
+  <p class="small">教学参数：D = 50 mm，A = πD²/4 = 0.001963 m²，B = 0.10 T（固定）。Q<sub>v</sub> = 10 m³/h 时 v = 1.41 m/s，U = 7.07 mV。</p>
+</div>
+
+<!-- ============ 涡街 ============ -->
+<div class="panel" id="panel-vx">
+  <h2>② 涡街：数漩涡就是数流速</h2>
+  <p>流体绕过管道里的钝体（阻流体）时，两侧交替脱落漩涡，形成卡门涡街。脱落频率 f 与流速 v 成正比：<b>f = St·v / d</b>，St 是斯特劳哈尔数（本页教学值 0.20，近似不变），d 是钝体迎流宽度。数出每秒脱落几个漩涡，就知道流速；再乘截面积就是体积流量 <b>Q<sub>v</sub> = A·v = A·f·d / St</b>。频率信号与密度、温度没有直接关系——这是它与差压式不同的关键。</p>
+  <svg viewBox="0 0 640 190" role="img" aria-label="涡街流量计示意图">
+    <rect x="10" y="70" width="620" height="50" fill="#dceef7" stroke="#0b6fa4" stroke-width="2"/>
+    <text x="150" y="62" text-anchor="middle" font-size="15">流体 → v</text>
+    <rect x="250" y="55" width="26" height="80" fill="#8a6d00"/><text x="263" y="150" text-anchor="middle" font-size="13">钝体 d</text>
+    <g id="vx-dots"></g>
+    <text x="470" y="62" text-anchor="middle" font-size="15">交替脱落的漩涡</text>
+    <text x="470" y="168" text-anchor="middle" font-size="14">脱落频率 f = St·v / d</text>
+  </svg>
+  <label>体积流量 Q<sub>v</sub>（m³/h，0–20）：<span id="vx-q-lab">10.00</span></label>
+  <input type="range" id="vx-q" min="0" max="20" step="0.5" value="10">
+  <label>直接输入 Q<sub>v</sub>（m³/h）：</label>
+  <input type="number" id="vx-q-num" value="10" step="0.5"> <span class="err" id="vx-q-err"></span>
+  <div class="readouts">
+    <div class="card"><span>平均流速 v</span><b id="vx-v">1.41 m/s</b></div>
+    <div class="card"><span>脱落频率 f</span><b id="vx-f">28.29 Hz</b></div>
+    <div class="card"><span>体积流量 Q<sub>v</sub></span><b id="vx-qv">10.00 m³/h</b></div>
+  </div>
+  <div class="note" id="vx-bound">适用范围（教学边界）：涡街只在<b>一定流动范围内</b>稳定形成。流量过低时漩涡脱落不稳定、信号不可用（本页教学边界：Q<sub>v</sub> &lt; 2 m³/h 时不给出可信频率，仅为模型示意，不是真实仪表的量程下限）；流量过高时真实仪表也有上限，本页线性模型不预测上限。St 近似不变只在该适用范围内成立。</div>
+  <p class="small">教学参数：d = 10 mm，St = 0.20（教学值）。Q<sub>v</sub> = 10 m³/h 时 v = 1.41 m/s，f = 28.29 Hz；Q<sub>v</sub> = 20 m³/h 时 f = 56.59 Hz。</p>
+</div>
+
+<!-- ============ 科里奥利 ============ -->
+<div class="panel" id="panel-co">
+  <h2>③ 科里奥利：直接称“每秒流过多少质量”</h2>
+  <p>振动的 U 形管里流过流体时，流体质量在振动中受到科里奥利力：入口侧的管子被“拖后”、出口侧被“推前”，管子发生微小扭转。两端检测器信号的<b>时间差 Δt 正比于质量流量</b>：<b>Δt = K·ṁ</b>（K 为教学系数）。它测的是质量本身，不经过“流速 × 面积 × 密度”的间接换算，所以是三种方法里唯一直接给质量流量的。</p>
+  <p>同一根振动管还给出密度：振动频率取决于“管子质量 + 管内流体质量”，流体越重频率越低：<b>f = f<sub>空</sub> / √(1 + ρ·V<sub>管</sub>/m<sub>管</sub>)</b>。测出频率就能反推密度 ρ，再由 <b>Q<sub>v</sub> = ṁ / ρ</b> 得到体积流量。</p>
+  <svg viewBox="0 0 640 190" role="img" aria-label="科里奥利流量计示意图">
+    <path d="M120 160 V60 Q120 30 160 30 H480 Q520 30 520 60 V160" fill="none" stroke="#0b6fa4" stroke-width="6"/>
+    <text x="320" y="20" text-anchor="middle" font-size="15">振动的 U 形管（上下振动）</text>
+    <text x="120" y="180" text-anchor="middle" font-size="14">入口：滞后</text>
+    <text x="520" y="180" text-anchor="middle" font-size="14">出口：超前</text>
+    <text x="320" y="180" text-anchor="middle" font-size="14">两端时差 Δt ∝ 质量流量 ṁ</text>
+  </svg>
+  <label>质量流量 ṁ（kg/s，0–5）：<span id="co-m-lab">2.00</span></label>
+  <input type="range" id="co-m" min="0" max="5" step="0.1" value="2">
+  <label>直接输入 ṁ（kg/s）：</label>
+  <input type="number" id="co-m-num" value="2" step="0.1"> <span class="err" id="co-m-err"></span>
+  <label>流体密度 ρ（kg/m³，600–1200）：<span id="co-r-lab">850</span></label>
+  <input type="range" id="co-r" min="600" max="1200" step="10" value="850">
+  <div class="btnrow">
+    <button id="co-phase-ok" class="primary">单相液体</button>
+    <button id="co-phase-bad">两相 / 含气</button>
+  </div>
+  <div class="readouts">
+    <div class="card"><span>两端时差 Δt</span><b id="co-dt">80.0 μs</b></div>
+    <div class="card"><span>振动频率 f</span><b id="co-f">88.23 Hz</b></div>
+    <div class="card"><span>换算体积流量 Q<sub>v</sub></span><b id="co-qv">8.47 m³/h</b></div>
+  </div>
+  <div class="note" id="co-bound">边界：<b>两相（含气泡、气液混合）时本单相教学模型不适用</b>：本页按单相液体建模，管内流体质量不再均匀时，模型里的振动与时差关系不再成立，故不输出可信读数。这只是本教学模型的适用范围，<b>不代表所有实际科里奥利仪表在两相下都失效</b>；实际仪表的两相表现以厂家资料为准。页内开关切到“两相 / 含气”时，Δt 与密度读数均标为不可信。</div>
+  <p class="small">教学参数：Δt = 40·ṁ μs（K = 40 μs/(kg/s)）；f<sub>空</sub> = 120 Hz，m<sub>管</sub> = 2.0 kg，V<sub>管</sub> = 0.002 m³。ṁ = 2 kg/s、ρ = 850 kg/m³ 时 Δt = 80.0 μs，f = 88.23 Hz，Q<sub>v</sub> = 8.47 m³/h。</p>
+</div>
+
+<!-- ============ 换算 ============ -->
+<div class="panel" id="panel-cv">
+  <h2>④ 体积流量 ↔ 质量流量：只差一个密度</h2>
+  <p>电磁与涡街直接给的是<b>体积流量</b> Q<sub>v</sub>（m³/h）；科里奥利直接给的是<b>质量流量</b> ṁ（kg/s）。两者换算只用密度 ρ：</p>
+  <div class="formula">ṁ (kg/s) = ρ (kg/m³) · Q<sub>v</sub> (m³/h) / 3600　　；　　Q<sub>v</sub> (m³/h) = ṁ (kg/s) · 3600 / ρ (kg/m³)</div>
+  <p>密度变了，同一体积流量对应的质量流量就变了；同一质量流量对应的体积流量也变了。<b>只报 Q<sub>v</sub> 不报 ρ，质量是多少是算不出来的</b>——这是最常见的混淆点。</p>
+  <label>体积流量 Q<sub>v</sub>（m³/h，0–20）：</label>
+  <input type="number" id="cv-q" value="10" step="0.5"> <span class="err" id="cv-q-err"></span>
+  <label>质量流量 ṁ（kg/s，0–5）：</label>
+  <input type="number" id="cv-m" value="2.361" step="0.01"> <span class="err" id="cv-m-err"></span>
+  <label>密度 ρ（kg/m³，600–1200）：</label>
+  <input type="number" id="cv-r" value="850" step="10"> <span class="err" id="cv-r-err"></span>
+  <div class="readouts">
+    <div class="card"><span>由 Q<sub>v</sub> 与 ρ 算得 ṁ</span><b id="cv-m-out">2.361 kg/s</b></div>
+    <div class="card"><span>由 ṁ 与 ρ 算得 Q<sub>v</sub></span><b id="cv-q-out">10.00 m³/h</b></div>
+  </div>
+  <p>算例：Q<sub>v</sub> = 10 m³/h、ρ = 850 kg/m³ → ṁ = 2.361 kg/s；若 ρ 升到 1000 kg/m³，同一 Q<sub>v</sub> 对应 ṁ = 2.778 kg/s（体积没变，质量变了）。</p>
+</div>
+
+<!-- ============ 对比与自测 ============ -->
+<div class="panel" id="panel-cmp">
+  <h2>对比：三种信号各量什么</h2>
+  <table>
+    <tr><th>方法</th><th>原始信号</th><th>与流量的关系</th><th>直接得到</th><th>关键边界</th></tr>
+    <tr><td>电磁感应</td><td>感应电压 U（mV）</td><td>U = B·D·v，正比于平均流速</td><td>体积流量 Q<sub>v</sub></td><td>只适用于导电连续液体</td></tr>
+    <tr><td>涡街</td><td>脱落频率 f（Hz）</td><td>f = St·v/d，正比于流速</td><td>体积流量 Q<sub>v</sub></td><td>只在一定流动范围内稳定</td></tr>
+    <tr><td>科里奥利</td><td>两端时差 Δt（μs）+ 振动频率 f</td><td>Δt ∝ ṁ；频率反推密度</td><td>质量流量 ṁ（+ 密度、Q<sub>v</sub>）</td><td>两相/含气时本单相模型不适用（不概括实际仪表）</td></tr>
+  </table>
+  <p>与 ANI-DP-01 的分工：差压式用“节流前后的压差平方根”推流量；本页三种方法<b>都不用差压</b>——电压、频率、时差就是各自的信号。不要把“涡街频率”或“科里奥利时差”当成差压信号来理解。</p>
+  <h3>自测题（点击选项显示答案）</h3>
+  <div class="quiz">
+    <p><b>Q1.</b> 电磁流量计的感应电压翻倍，说明什么？</p>
+    <button data-ans="a1">A. 平均流速翻倍（B、D 不变时），体积流量也翻倍</button>
+    <button data-ans="a1">B. 密度翻倍</button>
+    <button data-ans="a1">C. 管径翻倍</button>
+    <p class="ans" id="a1">A 正确：U = B·D·v，B、D 固定时 U ∝ v，v 翻倍则 Q<sub>v</sub> = A·v 翻倍。电压与密度没有直接关系。</p>
+    <p><b>Q2.</b> 涡街流量计测得的频率不变，但流体密度变了，体积流量变吗？</p>
+    <button data-ans="a2">A. 不变：f 只取决于流速，与密度无关</button>
+    <button data-ans="a2">B. 变：密度越大流量越大</button>
+    <p class="ans" id="a2">A 正确：f = St·v/d，频率只跟流速有关。密度变化影响的是质量流量 ṁ = ρ·Q<sub>v</sub>，不是体积流量。</p>
+    <p><b>Q3.</b> 科里奥利表报 ṁ = 2 kg/s、ρ = 850 kg/m³，体积流量是多少？为什么它能直接报质量？</p>
+    <button data-ans="a3">A. Q<sub>v</sub> = 8.47 m³/h；因为时差直接正比于流过的质量，不经过流速换算</button>
+    <button data-ans="a3">B. Q<sub>v</sub> = 2 m³/h；因为它测的是体积</button>
+    <p class="ans" id="a3">A 正确：Q<sub>v</sub> = 2×3600/850 = 8.47 m³/h。科里奥利力取决于运动质量本身，所以时差直接对应质量流量。</p>
+  </div>
+  <h3>页内自检</h3>
+  <p><button id="btn-self" class="primary" style="padding:8px 14px;font-size:15px;border-radius:8px;border:1px solid #0b6fa4;background:#0b6fa4;color:#fff;cursor:pointer;">重新运行自检</button></p>
+  <ul id="selfcheck"></ul>
+</div>
+
+<div class="refs">
+  <h2>来源（公开普适，2026-12-08 实际打开确认）</h2>
+  <p>1. 东芝 Electromagnetic Flowmeter Principle and Feature：电磁流量计用法拉第电磁感应定律，电极电压正比于平均流速。https://www.global.toshiba/ww/products-solutions/smart-manufacturing/field-intelligent-device/product/magmeter/principle-and-feature.html</p>
+  <p>2. Wikipedia “Vortex flowmeter”：在一定雷诺数范围内 f = St·V/d，脉冲频率正比于流量。https://en.wikipedia.org/wiki/Vortex_flowmeter</p>
+  <p>3. Wikipedia “Coriolis flow meter”（Mass flow meter）：质量流量计直接测质量流量；两端振动的相位差是流量的量度；振动固有频率取决于管与管内流体的总质量，由此可得密度，体积流量 = 质量流量 / 密度。https://en.wikipedia.org/wiki/Coriolis_flow_meter</p>
+  <p>4. 其余关系（Q<sub>v</sub> = A·v、ṁ = ρ·Q<sub>v</sub>）为通用定义，无需外部来源。本页全部参数为虚构教学值；St = 0.20、K = 40 μs/(kg/s)、f<sub>空</sub> = 120 Hz 等均为教学模型取值，不是真实仪表参数。</p>
+</div>
+<p class="small">ANI-NDFLOW-01 V1.1 · 2026-12-08 · 离线单文件，零外部请求。动画：只有活动标签页的粒子随本页流量移动，非活动页粒子静止；流量为 0 时粒子静止。V1.1 定向修订：数值输入与滑块共用网格、活动页粒子独动、科里奥利两相开关仅限本单相教学模型。</p>
+</div>
+<script>
+"use strict";
+var D = 0.05, A = Math.PI * D * D / 4, B = 0.10;
+var ST = 0.20, DBODY = 0.010, VX_MIN_Q = 2.0;
+var CO_K = 40.0, F_EMPTY = 120.0, M_TUBE = 2.0, V_TUBE = 0.002;
+var state = { emQ: 10, emMedOk: true, vxQ: 10, coM: 2, coR: 850, coPhaseOk: true, cvQ: 10, cvM: 2.361, cvR: 850, playing: true };
+
+function $(id) { return document.getElementById(id); }
+function fmt(x, n) { return x.toFixed(n); }
+function velocity(qv) { return qv / 3600 / A; }
+function emU(qv) { return 1000 * B * D * velocity(qv); }
+function vxF(qv) { return ST * velocity(qv) / DBODY; }
+function coDt(m) { return CO_K * m; }
+function coFreq(rho) { return F_EMPTY / Math.sqrt(1 + rho * V_TUBE / M_TUBE); }
+function mFromQv(qv, rho) { return rho * qv / 3600; }
+function qvFromM(m, rho) { return m * 3600 / rho; }
+function validNum(x, lo, hi) { return typeof x === "number" && isFinite(x) && x >= lo && x <= hi; }
+/* V1.1：数值输入与滑块共用同一网格——把输入归一到最近的网格点（与 JS Math.round 口径一致） */
+function snapToGrid(x, step) { return Number((Math.round(x / step) * step).toFixed(10)); }
+
+function renderEm() {
+  var v = velocity(state.emQ);
+  $("em-q-lab").textContent = fmt(state.emQ, 2);
+  $("em-v").textContent = fmt(v, 2) + " m/s";
+  $("em-qv").textContent = fmt(state.emQ, 2) + " m³/h";
+  if (state.emMedOk) {
+    $("em-u").textContent = fmt(emU(state.emQ), 2) + " mV";
+    $("em-bound").innerHTML = "边界：本表只对<b>导电的连续液体</b>有信号。流体不导电（或不连续、有大气泡/断流），就没有可测量的感应电压——不是“读数不准”，而是“没有信号”。本页不给电导率数值门槛，真实仪表的适用下限以厂家资料为准。";
+  } else {
+    $("em-u").textContent = "无有效信号";
+    $("em-bound").innerHTML = "边界：当前介质为<b>非导电液体 / 气体 / 断续流</b>——电磁表无有效信号。U 的公式仍成立，但前提（导电连续液体）已不存在，所以不输出流量读数。";
+  }
+}
+function renderVx() {
+  var v = velocity(state.vxQ);
+  $("vx-q-lab").textContent = fmt(state.vxQ, 2);
+  $("vx-v").textContent = fmt(v, 2) + " m/s";
+  $("vx-qv").textContent = fmt(state.vxQ, 2) + " m³/h";
+  if (state.vxQ >= VX_MIN_Q) {
+    $("vx-f").textContent = fmt(vxF(state.vxQ), 2) + " Hz";
+    $("vx-bound").innerHTML = "适用范围（教学边界）：涡街只在<b>一定流动范围内</b>稳定形成。流量过低时漩涡脱落不稳定、信号不可用（本页教学边界：Q<sub>v</sub> &lt; 2 m³/h 时不给出可信频率，仅为模型示意，不是真实仪表的量程下限）；流量过高时真实仪表也有上限，本页线性模型不预测上限。St 近似不变只在该适用范围内成立。";
+  } else {
+    $("vx-f").textContent = "无稳定涡街";
+    $("vx-bound").innerHTML = "适用范围（教学边界）：当前 Q<sub>v</sub> = " + fmt(state.vxQ, 2) + " m³/h，<b>低于教学适用下限 2 m³/h</b>：漩涡脱落不稳定，本页不给出可信频率。把流量调到 2 m³/h 以上再看频率。";
+  }
+}
+function renderCo() {
+  $("co-m-lab").textContent = fmt(state.coM, 2);
+  $("co-r-lab").textContent = fmt(state.coR, 0);
+  if (state.coPhaseOk) {
+    $("co-dt").textContent = fmt(coDt(state.coM), 1) + " μs";
+    $("co-f").textContent = fmt(coFreq(state.coR), 2) + " Hz";
+    $("co-qv").textContent = fmt(qvFromM(state.coM, state.coR), 2) + " m³/h";
+    $("co-bound").innerHTML = "边界：本页按<b>单相液体</b>建模。两相 / 含气时<b>本单相教学模型不适用</b>（切到开关看提示），该结论只限本教学模型，<b>不代表所有实际科里奥利仪表在两相下都失效</b>；实际仪表的两相表现以厂家资料为准。";
+  } else {
+    $("co-dt").textContent = "不稳定，不可信";
+    $("co-f").textContent = "密度不可信";
+    $("co-qv").textContent = "—";
+    $("co-bound").innerHTML = "边界：当前为<b>两相 / 含气</b>——管内流体质量不均匀，本单相教学模型的时差与密度关系不再成立，本页不输出流量读数。切回“单相液体”恢复读数。此处“不适用”只限本教学模型，<b>不代表所有实际科里奥利仪表在两相下都失效</b>。";
+  }
+}
+function renderCv() {
+  $("cv-m-out").textContent = fmt(mFromQv(state.cvQ, state.cvR), 3) + " kg/s";
+  $("cv-q-out").textContent = fmt(qvFromM(state.cvM, state.cvR), 2) + " m³/h";
+}
+function renderAll() { renderEm(); renderVx(); renderCo(); renderCv(); }
+
+/* 轻量动画：管道内圆点随流量移动；速度与流速成正比，流量为 0 时静止 */
+var dots = [];
+function initDots() {
+  var g1 = $("em-dots"), g2 = $("vx-dots");
+  for (var i = 0; i < 8; i++) {
+    var c1 = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    c1.setAttribute("r", "5"); c1.setAttribute("fill", "#0b6fa4"); g1.appendChild(c1);
+    var c2 = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    c2.setAttribute("r", "5"); c2.setAttribute("fill", "#0b6fa4"); g2.appendChild(c2);
+    dots.push({ e: c1, x: 30 + i * 75, y: 95, panel: "panel-em" });
+    dots.push({ e: c2, x: 30 + i * 75, y: 95, panel: "panel-vx" });
+  }
+  /* V1.1：只动活动页的粒子；非活动页粒子静止，不与活动页共速；Q=0 时步长为 0，粒子静止 */
+  setInterval(function () {
+    if (!state.playing) return;
+    var active = document.querySelector(".panel.active").id;
+    if (active !== "panel-em" && active !== "panel-vx") return;
+    var q = active === "panel-vx" ? state.vxQ : state.emQ;
+    var step = q * 0.9;
+    dots.forEach(function (d) {
+      if (d.panel !== active) return;
+      d.x += step; if (d.x > 625) d.x = 15;
+      d.e.setAttribute("cx", d.x); d.e.setAttribute("cy", d.y);
+    });
+  }, 100);
+}
+
+function bindNum(inputId, errId, lo, hi, apply, grid) {
+  $(inputId).addEventListener("change", function () {
+    var raw = $(inputId).value.trim();
+    var x = Number(raw);
+    if (raw === "" || !validNum(x, lo, hi)) {
+      $(errId).textContent = "非法输入：请输入 " + lo + "–" + hi + " 之间的数字，已保留上一次有效值。";
+      return;
+    }
+    $(errId).textContent = "";
+    /* V1.1：先归一到与滑块共用的网格，再应用；输入框回填归一后的值，显示与判据一致 */
+    if (grid) { x = snapToGrid(x, grid); if (x < lo) x = lo; if (x > hi) x = hi; $(inputId).value = x; }
+    apply(x);
+    renderAll();
+  });
+}
+
+function runSelfChecks() {
+  var list = [];
+  function ck(name, ok) { list.push({ name: name, ok: !!ok }); }
+  ck("E1 电磁：Qv=10 时 v=1.41 m/s", Math.abs(velocity(10) - 1.4147) < 0.005);
+  ck("E1 电磁：Qv=10 时 U=7.07 mV", Math.abs(emU(10) - 7.07) < 0.01);
+  ck("E2 电磁：Qv=20 时 U=14.15 mV", Math.abs(emU(20) - 14.15) < 0.01);
+  ck("E3 电磁：U=3.54 mV 反推 Qv=5.00 m³/h", Math.abs((3.54 / 1000 / B / D) * A * 3600 - 5.0) < 0.02);
+  ck("E4 涡街：Qv=10 时 f=28.29 Hz", Math.abs(vxF(10) - 28.29) < 0.01);
+  ck("E5 涡街：f=56.59 Hz 反推 Qv=20.00 m³/h", Math.abs((56.59 / ST * DBODY) * A * 3600 - 20.0) < 0.02);
+  ck("E6 涡街：Qv=0 时 f=0、v=0", vxF(0) === 0 && velocity(0) === 0);
+  ck("E7 科里奥利：ṁ=2 时 Δt=80.0 μs", Math.abs(coDt(2) - 80.0) < 0.01);
+  ck("E8 科里奥利：ρ=850 时 f=88.23 Hz；ρ=1000 时 f=84.85 Hz", Math.abs(coFreq(850) - 88.23) < 0.01 && Math.abs(coFreq(1000) - 84.85) < 0.01);
+  ck("E9 换算：Qv=10、ρ=850 时 ṁ=2.361 kg/s", Math.abs(mFromQv(10, 850) - 2.361) < 0.001);
+  ck("E10 换算：ṁ=2.361、ρ=850 时 Qv=10.00 m³/h", Math.abs(qvFromM(2.361, 850) - 10.0) < 0.01);
+  ck("边界：密度越大同一 Qv 的 ṁ 越大", mFromQv(10, 1000) > mFromQv(10, 850));
+  ck("R1 回归：输入 1.999 归一到 2.00，涡街可用", snapToGrid(1.999, 0.5) === 2 && 2 >= VX_MIN_Q);
+  ck("R2 回归：输入 1.74 归一到 1.50，涡街不可用", snapToGrid(1.74, 0.5) === 1.5 && !(1.5 >= VX_MIN_Q));
+  ck("R3 回归：输入 1.999 归一后涡街频率 5.66 Hz", Math.abs(vxF(snapToGrid(1.999, 0.5)) - 5.66) < 0.01);
+  ck("R4 回归：科里奥利 ṁ 输入 1.99 归一到 2.00，Δt=80.0 μs", snapToGrid(1.99, 0.1) === 2 && Math.abs(coDt(2) - 80.0) < 0.01);
+  var ul = $("selfcheck"); ul.innerHTML = "";
+  list.forEach(function (c) {
+    var li = document.createElement("li");
+    li.textContent = (c.ok ? "通过 " : "失败 ") + c.name;
+    li.className = c.ok ? "pass" : "fail";
+    ul.appendChild(li);
+  });
+  var passed = list.filter(function (c) { return c.ok; }).length;
+  window.__NDFLOW_SELFCHECK__ = { passed: passed, total: list.length };
+  return passed === list.length;
+}
+
+window.__NDFLOW_MODEL__ = {
+  compute: function (o) {
+    var out = {};
+    if (o.qv !== undefined) { out.v = velocity(o.qv); out.U = emU(o.qv); out.f = vxF(o.qv); }
+    if (o.mdot !== undefined) out.dt = coDt(o.mdot);
+    if (o.rho !== undefined) out.freq = coFreq(o.rho);
+    if (o.qv !== undefined && o.rho !== undefined) out.mdot = mFromQv(o.qv, o.rho);
+    if (o.mdot !== undefined && o.rho !== undefined) out.qv = qvFromM(o.mdot, o.rho);
+    return out;
+  },
+  runSelfChecks: runSelfChecks,
+  snap: snapToGrid,
+  vxUsable: function (q) { return q >= VX_MIN_Q; }
+};
+
+document.querySelectorAll(".tabs button").forEach(function (b) {
+  b.addEventListener("click", function () {
+    document.querySelectorAll(".tabs button").forEach(function (x) { x.classList.remove("active"); });
+    document.querySelectorAll(".panel").forEach(function (x) { x.classList.remove("active"); });
+    b.classList.add("active");
+    $("panel-" + b.getAttribute("data-tab")).classList.add("active");
+  });
+});
+$("em-q").addEventListener("input", function () { state.emQ = Number(this.value); $("em-q-num").value = this.value; $("em-q-err").textContent = ""; renderEm(); });
+$("vx-q").addEventListener("input", function () { state.vxQ = Number(this.value); $("vx-q-num").value = this.value; $("vx-q-err").textContent = ""; renderVx(); });
+$("co-m").addEventListener("input", function () { state.coM = Number(this.value); $("co-m-num").value = this.value; $("co-m-err").textContent = ""; renderCo(); });
+$("co-r").addEventListener("input", function () { state.coR = Number(this.value); renderCo(); });
+bindNum("em-q-num", "em-q-err", 0, 20, function (x) { state.emQ = x; $("em-q").value = x; }, 0.5);
+bindNum("vx-q-num", "vx-q-err", 0, 20, function (x) { state.vxQ = x; $("vx-q").value = x; }, 0.5);
+bindNum("co-m-num", "co-m-err", 0, 5, function (x) { state.coM = x; $("co-m").value = x; }, 0.1);
+bindNum("cv-q", "cv-q-err", 0, 20, function (x) { state.cvQ = x; }, 0.5);
+bindNum("cv-m", "cv-m-err", 0, 5, function (x) { state.cvM = x; }, 0.001);
+bindNum("cv-r", "cv-r-err", 600, 1200, function (x) { state.cvR = x; }, 10);
+$("em-med-ok").addEventListener("click", function () { state.emMedOk = true; this.classList.add("primary"); $("em-med-bad").classList.remove("primary"); renderEm(); });
+$("em-med-bad").addEventListener("click", function () { state.emMedOk = false; this.classList.add("primary"); $("em-med-ok").classList.remove("primary"); renderEm(); });
+$("co-phase-ok").addEventListener("click", function () { state.coPhaseOk = true; this.classList.add("primary"); $("co-phase-bad").classList.remove("primary"); renderCo(); });
+$("co-phase-bad").addEventListener("click", function () { state.coPhaseOk = false; this.classList.add("primary"); $("co-phase-ok").classList.remove("primary"); renderCo(); });
+document.querySelectorAll(".quiz button").forEach(function (b) {
+  b.addEventListener("click", function () { $(b.getAttribute("data-ans")).style.display = "block"; });
+});
+$("btn-self").addEventListener("click", runSelfChecks);
+initDots();
+renderAll();
+runSelfChecks();
+</script>
+</body>
+</html>

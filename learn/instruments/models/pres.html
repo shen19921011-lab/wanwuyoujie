@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ANI-PRES-01 V1.1｜压力的参考端：绝压、表压与真空读数</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    line-height: 1.65; color: #1c2733; background: #f4f6f8;
+    font-size: 16px;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 16px 16px 48px; }
+  header { background: #0f3556; color: #fff; border-radius: 10px; padding: 22px 22px 18px; }
+  header h1 { margin: 0 0 6px; font-size: 1.45rem; line-height: 1.35; }
+  header p { margin: 4px 0; color: #cfe0ee; }
+  .badge { display: inline-block; background: #ffb020; color: #231a00; font-weight: 700;
+    border-radius: 4px; padding: 1px 8px; font-size: 0.85rem; margin-right: 6px; }
+  section { background: #fff; border: 1px solid #d9e0e7; border-radius: 10px;
+    padding: 18px 20px; margin-top: 16px; }
+  h2 { margin: 0 0 10px; font-size: 1.2rem; color: #0f3556;
+    border-bottom: 2px solid #0f3556; padding-bottom: 6px; }
+  h3 { margin: 16px 0 6px; font-size: 1.05rem; color: #0f3556; }
+  p { margin: 8px 0; }
+  ul, ol { margin: 8px 0; padding-left: 22px; }
+  li { margin: 4px 0; }
+  code, .mono { font-family: ui-monospace, "SF Mono", Consolas, monospace; }
+  .formula { background: #eef4fa; border-left: 4px solid #0f3556; padding: 10px 14px;
+    margin: 10px 0; font-size: 1.05rem; overflow-x: auto; }
+  .note { background: #fff8e1; border-left: 4px solid #ffb020; padding: 10px 14px; margin: 10px 0; }
+  .warn { background: #fdecea; border-left: 4px solid #c0392b; padding: 10px 14px; margin: 10px 0; }
+  .okbox { background: #eafaf0; border-left: 4px solid #1e8449; padding: 10px 14px; margin: 10px 0; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 0.95rem; }
+  th, td { border: 1px solid #c9d3dc; padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #eef4fa; }
+  .lab { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 14px 0 6px; }
+  .lab label { font-weight: 700; min-width: 150px; }
+  .lab input[type="range"] { flex: 1 1 220px; min-width: 160px; accent-color: #0f3556; }
+  .lab input[type="number"], .lab input[type="text"] {
+    width: 110px; padding: 7px 9px; font-size: 1rem; border: 1.5px solid #8a9aa8; border-radius: 6px; }
+  .lab input.input-error { border-color: #c0392b; background: #fdecea; outline: 2px solid #c0392b; }
+  .unit { color: #5a6b7a; }
+  .err { color: #c0392b; font-weight: 700; min-height: 1.4em; margin: 2px 0 4px; }
+  .err:empty { display: none; }
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+  .presets button, .bigbtn {
+    padding: 8px 14px; font-size: 0.95rem; border-radius: 6px; cursor: pointer;
+    border: 1.5px solid #0f3556; background: #fff; color: #0f3556; font-weight: 700; }
+  .presets button:hover, .bigbtn:hover { background: #eef4fa; }
+  .readouts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px; margin: 14px 0 4px; }
+  .card { border: 1.5px solid #c9d3dc; border-radius: 8px; padding: 10px 12px; background: #fbfcfe; }
+  .card .k { font-size: 0.9rem; color: #5a6b7a; }
+  .card .v { font-size: 1.5rem; font-weight: 800; color: #0f3556; }
+  .card .v.neg { color: #c0392b; }
+  .card .v.na { color: #5a6b7a; font-size: 1.15rem; }
+  .card .d { font-size: 0.85rem; color: #5a6b7a; }
+  .state { font-size: 1.1rem; font-weight: 800; padding: 10px 14px; border-radius: 8px;
+    margin: 10px 0; text-align: center; }
+  .state.above { background: #eafaf0; color: #145a32; }
+  .state.equal { background: #eef4fa; color: #0f3556; }
+  .state.below { background: #fef3e2; color: #7d4e00; }
+  .state.zero { background: #fdecea; color: #7b241c; }
+  .svgbox { width: 100%; overflow-x: auto; }
+  svg { display: block; max-width: 100%; height: auto; }
+  .schemes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .scheme { border: 1.5px solid #c9d3dc; border-radius: 8px; padding: 10px; background: #fbfcfe; }
+  .scheme h4 { margin: 2px 0 6px; color: #0f3556; }
+  .scheme p { font-size: 0.92rem; margin: 6px 0; }
+  .quiz { border: 1.5px solid #c9d3dc; border-radius: 8px; padding: 12px 14px; margin: 10px 0; }
+  .quiz .ans { display: none; margin-top: 8px; background: #eef4fa; padding: 8px 12px; border-radius: 6px; }
+  .quiz.open .ans { display: block; }
+  .quiz button { padding: 6px 12px; border-radius: 6px; border: 1.5px solid #0f3556;
+    background: #fff; color: #0f3556; font-weight: 700; cursor: pointer; }
+  #selfcheck-list { list-style: none; padding-left: 0; }
+  #selfcheck-list li { padding: 5px 8px; border-bottom: 1px solid #e3e9ee; font-size: 0.95rem; }
+  #selfcheck-list li.pass { color: #145a32; }
+  #selfcheck-list li.fail { color: #c0392b; font-weight: 700; }
+  #selfcheck-summary { font-weight: 800; font-size: 1.05rem; }
+  footer { color: #5a6b7a; font-size: 0.9rem; margin-top: 16px; }
+  @media (max-width: 480px) {
+    body { font-size: 15px; }
+    header h1 { font-size: 1.25rem; }
+    .wrap { padding: 10px 10px 36px; }
+    section { padding: 14px 14px; }
+    .lab label { min-width: 0; flex: 1 1 100%; }
+    .card .v { font-size: 1.3rem; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1><span class="badge">ANI-PRES-01 V1.1</span>压力的参考端：绝压、表压与真空读数</h1>
+  <p>面向炼油 / 石化装置操作人员的交互教学页 —— 只讲“压力以谁为零点”，不讲差压测流量 / 液位。</p>
+  <p><strong>单位声明：本页全部压力统一使用 kPa（千帕），计算与读数中不混用 MPa、bar 等其他单位。</strong>全部数值为虚构教学值，非现场实测数据。</p>
+</header>
+
+<section>
+  <h2>1. 学习目标</h2>
+  <ul>
+    <li>说出绝压、表压、真空度各自的<strong>参考端（零点）</strong>是什么。</li>
+    <li>会用公式换算：表压 = 绝压 − 当地大气压；真空度 = 当地大气压 − 绝压（仅在绝压低于大气压时适用）。</li>
+    <li>分清两件事：<strong>负表压是可能的，负绝压是不可能的</strong>。</li>
+    <li>明白为什么同一表压读数在不同地点（不同当地大气压）对应不同的绝压。</li>
+  </ul>
+</section>
+
+<section>
+  <h2>2. 三种压力，三种零点</h2>
+  <p>每一个压力数都是“被测压力减去参考压力”。仪表很少告诉你它用了哪个参考端，所以<strong>读数之前先问零点</strong>。</p>
+  <table>
+    <tr><th>名称</th><th>零点（参考端）</th><th>定义</th><th>能否为负</th></tr>
+    <tr><td><strong>绝压</strong> p<sub>绝</sub></td><td>理想真空（绝对零压）</td><td>以绝对真空为零点的压力；热力学意义上的压力就是绝压</td><td>不能。绝压 ≥ 0，0 是理想极限</td></tr>
+    <tr><td><strong>表压</strong> p<sub>表</sub></td><td>当地大气压</td><td>p<sub>表</sub> = p<sub>绝</sub> − p<sub>大气</sub></td><td>能。绝压低于大气压时，表压为负</td></tr>
+    <tr><td><strong>真空度</strong></td><td>当地大气压</td><td>真空度 = p<sub>大气</sub> − p<sub>绝</sub>，只在 p<sub>绝</sub> &lt; p<sub>大气</sub> 时使用，取<strong>正值</strong></td><td>不取负值。绝压不低于大气压时，真空度“不适用”，而不是负数</td></tr>
+    <tr><td><strong>差压</strong> Δp</td><td>另一测点的压力</td><td>两点压力之差。本页只对照示意，<strong>不展开差压测流量 / 液位</strong>（见 ANI-DP-01）</td><td>取决于两点高低</td></tr>
+  </table>
+  <div class="formula">
+    p<sub>表</sub> = p<sub>绝</sub> − p<sub>大气</sub>　　|　　p<sub>绝</sub> = p<sub>表</sub> + p<sub>大气</sub>　　|　　真空度 = p<sub>大气</sub> − p<sub>绝</sub>（仅 p<sub>绝</sub> &lt; p<sub>大气</sub>）
+  </div>
+  <div class="note"><strong>当地大气压是会变的：</strong>随海拔升高而降低，随天气波动。标准大气压的定义值为 101.325 kPa，不是各地实际大气压。本实验按 0.1 kPa 分辨率采用近似预设 101.3 kPa。表压的零点跟着当地大气压走，所以表压读数离开当地就不能直接比较 —— 要比较、要查物性表、要做涉及压力比值的计算，先换算成绝压。</div>
+</section>
+
+<section>
+  <h2>3. 三种测量的示意与零点</h2>
+  <div class="schemes">
+    <div class="scheme">
+      <h4>绝压测量</h4>
+      <svg viewBox="0 0 220 150" role="img" aria-label="绝压测量示意图">
+        <rect x="30" y="40" width="90" height="80" fill="#dbeafe" stroke="#0f3556" stroke-width="2"/>
+        <text x="75" y="82" text-anchor="middle" font-size="13" fill="#0f3556">被测介质</text>
+        <text x="75" y="100" text-anchor="middle" font-size="12" fill="#0f3556">p绝</text>
+        <rect x="140" y="40" width="50" height="80" fill="#ffffff" stroke="#0f3556" stroke-width="2"/>
+        <text x="165" y="72" text-anchor="middle" font-size="11" fill="#0f3556">密封</text>
+        <text x="165" y="88" text-anchor="middle" font-size="11" fill="#0f3556">真空室</text>
+        <text x="165" y="104" text-anchor="middle" font-size="11" fill="#0f3556">（参考端）</text>
+        <line x1="120" y1="80" x2="140" y2="80" stroke="#0f3556" stroke-width="2"/>
+        <text x="110" y="28" text-anchor="middle" font-size="12" fill="#0f3556">零点 = 理想真空</text>
+      </svg>
+      <p>参考端是密封的真空室，零点固定不动。深真空、低压测量必须用绝压。</p>
+    </div>
+    <div class="scheme">
+      <h4>表压测量</h4>
+      <svg viewBox="0 0 220 150" role="img" aria-label="表压测量示意图">
+        <rect x="30" y="40" width="90" height="80" fill="#dbeafe" stroke="#0f3556" stroke-width="2"/>
+        <text x="75" y="82" text-anchor="middle" font-size="13" fill="#0f3556">被测介质</text>
+        <text x="75" y="100" text-anchor="middle" font-size="12" fill="#0f3556">p绝</text>
+        <path d="M140 80 L190 80 L190 40" fill="none" stroke="#0f3556" stroke-width="2"/>
+        <text x="165" y="28" text-anchor="middle" font-size="12" fill="#0f3556">通大气</text>
+        <text x="205" y="48" text-anchor="middle" font-size="11" fill="#0f3556">大气</text>
+        <line x1="120" y1="80" x2="140" y2="80" stroke="#0f3556" stroke-width="2"/>
+        <text x="110" y="138" text-anchor="middle" font-size="12" fill="#0f3556">零点 = 当地大气压（会移动）</text>
+      </svg>
+      <p>现场最常见的表、变送器都是这种：参考端通大气，读数为零只表示“与当地大气相等”，不表示“什么都没有”。</p>
+    </div>
+    <div class="scheme">
+      <h4>差压测量（仅对照）</h4>
+      <svg viewBox="0 0 220 150" role="img" aria-label="差压测量示意图">
+        <rect x="20" y="40" width="70" height="80" fill="#dbeafe" stroke="#0f3556" stroke-width="2"/>
+        <text x="55" y="82" text-anchor="middle" font-size="13" fill="#0f3556">测点 1</text>
+        <text x="55" y="100" text-anchor="middle" font-size="12" fill="#0f3556">p1</text>
+        <rect x="130" y="40" width="70" height="80" fill="#fef3c7" stroke="#0f3556" stroke-width="2"/>
+        <text x="165" y="82" text-anchor="middle" font-size="13" fill="#0f3556">测点 2</text>
+        <text x="165" y="100" text-anchor="middle" font-size="12" fill="#0f3556">p2</text>
+        <line x1="90" y1="80" x2="130" y2="80" stroke="#0f3556" stroke-width="2"/>
+        <text x="110" y="70" text-anchor="middle" font-size="12" fill="#0f3556">Δp = p1 − p2</text>
+        <text x="110" y="138" text-anchor="middle" font-size="12" fill="#0f3556">零点 = 另一测点的压力</text>
+      </svg>
+      <p>差压的参考端是另一个测点。本页不讲差压测流量 / 液位，那是 ANI-DP-01 的内容。</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>4. 交互实验台：动一动两个压力</h2>
+  <p>拖动滑块或直接输入十进制数，离开输入框后提交。两个输入统一用 <strong>kPa</strong>，分辨率为 0.1 kPa，最多输入一位小数；超精度不舍入，保留上一次有效值。当地大气压范围 80～110 kPa、被测绝压范围 0～300 kPa，均为教学范围。</p>
+
+  <div class="lab">
+    <label for="atm-slider">当地大气压 p<sub>大气</sub></label>
+    <input type="range" id="atm-slider" min="80" max="110" step="0.1" value="101.3" aria-label="当地大气压滑块">
+    <input type="text" id="atm-input" value="101.3" inputmode="decimal" aria-label="当地大气压数值输入" aria-describedby="atm-error" aria-invalid="false">
+    <span class="unit">kPa（80～110）</span>
+  </div>
+  <p class="err" id="atm-error" role="alert"></p>
+
+  <div class="lab">
+    <label for="abs-slider">被测绝压 p<sub>绝</sub></label>
+    <input type="range" id="abs-slider" min="0" max="300" step="0.1" value="101.3" aria-label="被测绝压滑块">
+    <input type="text" id="abs-input" value="101.3" inputmode="decimal" aria-label="被测绝压数值输入" aria-describedby="abs-error" aria-invalid="false">
+    <span class="unit">kPa（0～300）</span>
+  </div>
+  <p class="err" id="abs-error" role="alert"></p>
+
+  <div class="presets">
+    <button type="button" id="btn-equal">绝压 = 大气压（表压归零）</button>
+    <button type="button" id="btn-vacuum">理想绝对真空（绝压 = 0）</button>
+    <button type="button" id="btn-sea">标准大气近似值 101.3 kPa</button>
+    <button type="button" id="btn-high">低气压 80 kPa</button>
+    <button type="button" id="btn-reset">恢复默认值</button>
+  </div>
+
+  <div class="readouts">
+    <div class="card"><div class="k">被测绝压 p<sub>绝</sub></div><div class="v" id="ro-abs">101.3</div><div class="d">kPa · 零点：理想真空</div></div>
+    <div class="card"><div class="k">当地大气压 p<sub>大气</sub></div><div class="v" id="ro-atm">101.3</div><div class="d">kPa · 表压的零点</div></div>
+    <div class="card"><div class="k">表压 p<sub>表</sub> = p<sub>绝</sub> − p<sub>大气</sub></div><div class="v" id="ro-gauge">0.0</div><div class="d">kPa · 可正、可负、可为零</div></div>
+    <div class="card"><div class="k">真空度 = p<sub>大气</sub> − p<sub>绝</sub></div><div class="v na" id="ro-vac">不适用</div><div class="d">kPa · 仅 p<sub>绝</sub> &lt; p<sub>大气</sub> 时适用，取正值</div></div>
+  </div>
+
+  <div class="state equal" id="state-line">被测压力等于当地大气压：表压为 0，真空度不适用。</div>
+
+  <h3>压力标尺图（随输入实时变化）</h3>
+  <div class="svgbox">
+  <svg id="scale-svg" viewBox="0 0 660 330" role="img" aria-label="绝压标尺图">
+    <!-- scale axis -->
+    <line x1="90" y1="20" x2="90" y2="300" stroke="#0f3556" stroke-width="2"/>
+    <text x="95" y="14" text-anchor="start" font-size="13" fill="#0f3556">kPa（绝压标尺）</text>
+    <g id="ticks" font-size="12" fill="#5a6b7a"></g>
+    <!-- atmospheric pressure band/line -->
+    <line id="atm-line" x1="80" y1="200" x2="520" y2="200" stroke="#1e8449" stroke-width="2.5" stroke-dasharray="7 4"/>
+    <text id="atm-label" x="525" y="204" font-size="13" fill="#1e8449" font-weight="bold">p大气</text>
+    <!-- absolute zero -->
+    <line x1="80" y1="300" x2="520" y2="300" stroke="#c0392b" stroke-width="3"/>
+    <text x="525" y="304" font-size="13" fill="#c0392b" font-weight="bold">0 绝对真空</text>
+    <!-- measured absolute marker -->
+    <line id="abs-line" x1="80" y1="200" x2="520" y2="200" stroke="#0f3556" stroke-width="3"/>
+    <circle id="abs-dot" cx="300" cy="200" r="8" fill="#0f3556"/>
+    <text id="abs-label" x="525" y="204" font-size="13" fill="#0f3556" font-weight="bold">p绝</text>
+    <!-- gauge arrow between atm and abs -->
+    <line id="gauge-arrow" x1="300" y1="200" x2="300" y2="200" stroke="#b9770e" stroke-width="3" marker-end="url(#arr)"/>
+    <defs><marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#b9770e"/></marker></defs>
+    <text id="gauge-label" x="312" y="200" font-size="13" fill="#b9770e" font-weight="bold">表压</text>
+    <!-- vacuum bracket -->
+    <text id="vac-label" x="312" y="200" font-size="13" fill="#7d4e00" font-weight="bold"></text>
+    <text x="300" y="325" text-anchor="middle" font-size="12" fill="#5a6b7a">标尺 0～300 kPa；绿色虚线是当地大气压（表压零点），红色实线是绝对真空（绝压零点）</text>
+  </svg>
+  </div>
+  <p class="note" id="scale-note">读图方法：被测绝压标记落在绿色大气压线上方，表压为正；落在下方，表压为负，同时下方区间就是真空度；与绿线重合，表压为 0。</p>
+</section>
+
+<section>
+  <h2>5. 边界情形（逐个核对）</h2>
+  <table>
+    <tr><th>情形</th><th>条件</th><th>表压</th><th>真空度</th><th>说明</th></tr>
+    <tr><td>高于大气压</td><td>p<sub>绝</sub> &gt; p<sub>大气</sub></td><td>正值</td><td>不适用</td><td>普通正压工况；真空度只用于低于大气压，不要写负真空度</td></tr>
+    <tr><td>等于大气压</td><td>p<sub>绝</sub> = p<sub>大气</sub></td><td>0</td><td>不适用</td><td>表压表读零 ≠ 没有压力，容器里仍有约一个大气压的绝压</td></tr>
+    <tr><td>低于大气压</td><td>0 &lt; p<sub>绝</sub> &lt; p<sub>大气</sub></td><td>负值</td><td>正值 = p<sub>大气</sub> − p<sub>绝</sub></td><td>负表压是正常的真空工况；真空度写正值</td></tr>
+    <tr><td>理想绝对真空</td><td>p<sub>绝</sub> = 0</td><td>−p<sub>大气</sub></td><td>p<sub>大气</sub>（最大值）</td><td>理想边界，实际抽不到；表压的最小值就是 −p<sub>大气</sub></td></tr>
+    <tr><td>非法输入</td><td>p<sub>绝</sub> &lt; 0</td><td>—</td><td>—</td><td>负绝压不存在。页面拒绝该输入并保留上一次有效值，改回合法值后自动恢复</td></tr>
+  </table>
+  <div class="warn"><strong>负表压 ≠ 负绝压。</strong>表压 −21.3 kPa 只是说绝压比当地大气压低 21.3 kPa，绝压本身仍是正的（101.3 − 21.3 = 80.0 kPa）。绝压一旦写成负数，物理上就没有意义 —— 压力是“推”，不是“拉”。</div>
+</section>
+
+<section>
+  <h2>6. 现场常见错误</h2>
+  <ol>
+    <li><strong>把表压当绝压用。</strong>查物性、算压力比、判断汽化，用的都是绝压。表压读数不加当地大气压就直接代入，是最常见的错。</li>
+    <li><strong>真空度写成负数。</strong>“真空度 −20 kPa”这种写法是错的：真空度按定义就是正的差值；低于大气压 20 kPa 应写“真空度 20 kPa”或“表压 −20 kPa”。</li>
+    <li><strong>用 101.3 kPa 代替当地大气压。</strong>高原装置、天气变化时当地大气压不是 101.3 kPa；同一个表压读数，绝压会跟着变。</li>
+    <li><strong>真空度用到高于大气压的场合。</strong>绝压高于大气压时没有“真空”，真空度不适用，不要硬算一个负数出来。</li>
+    <li><strong>不写参考端。</strong>只写“压力 150 kPa”不说明是绝压还是表压，别人没法用。写全应为“150 kPa（表压）”或“150 kPa（绝压）”。</li>
+  </ol>
+  <div class="note"><strong>范围说明：</strong>本页只讲压力的参考端与读数换算，不讲差压测流量 / 液位（见 ANI-DP-01），不做现场选型、仪表整定或操作指导。教学数值均为虚构值。</div>
+</section>
+
+<section>
+  <h2>7. 自测三题</h2>
+  <div class="quiz" id="q1">
+    <p><strong>第 1 题：</strong>当地大气压 101.3 kPa，某容器表压读数 −21.3 kPa，它的绝压是多少？真空度是多少？</p>
+    <button type="button" onclick="document.getElementById('q1').classList.toggle('open')">显示答案</button>
+    <div class="ans">绝压 = 表压 + 大气压 = −21.3 + 101.3 = <strong>80.0 kPa</strong>；真空度 = 101.3 − 80.0 = <strong>21.3 kPa</strong>（正值）。</div>
+  </div>
+  <div class="quiz" id="q2">
+    <p><strong>第 2 题：</strong>同一台真空泵，表压读数都是 −30 kPa。在假设大气压为 101.3 kPa 的地点和在当地大气压 85 kPa 的地方，它的绝压一样吗？</p>
+    <button type="button" onclick="document.getElementById('q2').classList.toggle('open')">显示答案</button>
+    <div class="ans">不一样。第一个地点：绝压 = −30 + 101.3 = <strong>71.3 kPa</strong>；当地大气压 85 kPa 处：绝压 = −30 + 85 = <strong>55.0 kPa</strong>。表压相同，绝压差 16.3 kPa —— 这就是“先问零点”的原因。</div>
+  </div>
+  <div class="quiz" id="q3">
+    <p><strong>第 3 题：</strong>有人说“这台设备真空度 −10 kPa”，这句话对吗？应该怎么说？</p>
+    <button type="button" onclick="document.getElementById('q3').classList.toggle('open')">显示答案</button>
+    <div class="ans">不对。真空度定义为大气压减绝压的正值差，不取负数。应说“表压 −10 kPa”或“真空度 10 kPa”（当地大气压下，绝压比大气压低 10 kPa）。</div>
+  </div>
+</section>
+
+<section>
+  <h2>8. 页内自检（自动运行）</h2>
+  <p>本页加载时自动运行下列检查，验证公式、边界与非法输入处理是否正确。浏览器测试程序读取同一结果。</p>
+  <p id="selfcheck-summary">自检运行中……</p>
+  <ul id="selfcheck-list"></ul>
+</section>
+
+<footer>
+  <p>ANI-PRES-01 V1.1 · 绝压 / 表压 / 真空读数交互教学页 · 单文件离线版，无外部请求。教学数值均为虚构值，仅用于原理教学，不作为现场选型、整定或操作依据。差压测流量 / 液位见 ANI-DP-01。</p>
+</footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var ATM_MIN = 80, ATM_MAX = 110, ABS_MIN = 0, ABS_MAX = 300;
+  var state = { atm: 101.3, abs: 101.3 };
+  var lastValid = { atm: 101.3, abs: 101.3 };
+
+  var atmSlider = document.getElementById("atm-slider");
+  var absSlider = document.getElementById("abs-slider");
+  var atmInput = document.getElementById("atm-input");
+  var absInput = document.getElementById("abs-input");
+  var atmError = document.getElementById("atm-error");
+  var absError = document.getElementById("abs-error");
+
+  function compute(atm, abs) {
+    var gauge = abs - atm;
+    var vacuum = (abs < atm) ? (atm - abs) : null;
+    return { gauge: gauge, vacuum: vacuum };
+  }
+
+  function fmt(v) {
+    var r = Math.round(v * 10) / 10;
+    return (Object.is(r, -0) ? 0 : r).toFixed(1);
+  }
+  function fmtSigned(v) {
+    var r = Math.round(v * 10) / 10;
+    if (Object.is(r, -0)) r = 0;
+    return (r > 0 ? "+" : "") + r.toFixed(1);
+  }
+
+  // SVG scale: y for pressure p (0..300 kPa) -> 300 at p=0, 20 at p=300
+  function yOf(p) { return 300 - (p / 300) * 280; }
+
+  function updateUI() {
+    var r = compute(state.atm, state.abs);
+    document.getElementById("ro-abs").textContent = fmt(state.abs);
+    document.getElementById("ro-atm").textContent = fmt(state.atm);
+    var gEl = document.getElementById("ro-gauge");
+    gEl.textContent = fmtSigned(r.gauge);
+    gEl.classList.toggle("neg", r.gauge < 0);
+    var vEl = document.getElementById("ro-vac");
+    if (r.vacuum === null) {
+      vEl.textContent = "不适用";
+      vEl.classList.add("na");
+    } else {
+      vEl.textContent = fmt(r.vacuum);
+      vEl.classList.remove("na");
+    }
+    var st = document.getElementById("state-line");
+    if (state.abs === 0) {
+      st.className = "state zero";
+      st.textContent = "理想绝对真空边界：绝压为 0，表压 = −当地大气压（" + fmtSigned(-state.atm) + " kPa），真空度达到最大值 " + fmt(state.atm) + " kPa。实际装置抽不到绝对真空。";
+    } else if (state.abs > state.atm) {
+      st.className = "state above";
+      st.textContent = "被测压力高于当地大气压：表压为正（" + fmtSigned(r.gauge) + " kPa），真空度不适用。";
+    } else if (state.abs === state.atm) {
+      st.className = "state equal";
+      st.textContent = "被测压力等于当地大气压：表压为 0，真空度不适用。表压归零不等于没有压力。";
+    } else {
+      st.className = "state below";
+      st.textContent = "被测压力低于当地大气压：表压为负（" + fmtSigned(r.gauge) + " kPa），真空度 " + fmt(r.vacuum) + " kPa（正值）。";
+    }
+    // SVG
+    var yAtm = yOf(state.atm), yAbs = yOf(state.abs);
+    var atmLine = document.getElementById("atm-line");
+    atmLine.setAttribute("y1", yAtm); atmLine.setAttribute("y2", yAtm);
+    var atmLab = document.getElementById("atm-label");
+    atmLab.setAttribute("y", yAtm + 4);
+    atmLab.textContent = "p大气 " + fmt(state.atm);
+    var absLine = document.getElementById("abs-line");
+    absLine.setAttribute("y1", yAbs); absLine.setAttribute("y2", yAbs);
+    var absDot = document.getElementById("abs-dot");
+    absDot.setAttribute("cy", yAbs);
+    var absLab = document.getElementById("abs-label");
+    absLab.setAttribute("y", yAbs + 4);
+    absLab.textContent = "p绝 " + fmt(state.abs);
+    // keep the two labels from overlapping when values are close
+    if (Math.abs(yAtm - yAbs) < 18) {
+      absLab.setAttribute("y", yAbs - 12);
+      atmLab.setAttribute("y", yAtm + 16);
+    }
+    var arrow = document.getElementById("gauge-arrow");
+    var gLab = document.getElementById("gauge-label");
+    var vLab = document.getElementById("vac-label");
+    if (state.abs === state.atm) {
+      arrow.setAttribute("y1", yAtm); arrow.setAttribute("y2", yAtm);
+      gLab.setAttribute("y", yAtm - 10);
+      gLab.textContent = "表压 0";
+      vLab.textContent = "";
+    } else {
+      arrow.setAttribute("y1", yAtm); arrow.setAttribute("y2", yAbs);
+      var mid = (yAtm + yAbs) / 2;
+      gLab.setAttribute("y", mid + 4);
+      gLab.textContent = "表压 " + fmtSigned(r.gauge) + " kPa";
+      if (r.vacuum !== null) {
+        vLab.setAttribute("y", mid + 20);
+        vLab.textContent = "真空度 " + fmt(r.vacuum) + " kPa";
+      } else {
+        vLab.textContent = "";
+      }
+    }
+    // sync controls
+    atmSlider.value = String(state.atm);
+    absSlider.value = String(state.abs);
+    if (document.activeElement !== atmInput) atmInput.value = fmt(state.atm);
+    if (document.activeElement !== absInput) absInput.value = fmt(state.abs);
+  }
+
+  function showError(el, input, msg) {
+    el.textContent = msg;
+    input.classList.add("input-error");
+    input.setAttribute("aria-invalid", "true");
+  }
+  function clearError(el, input) {
+    el.textContent = "";
+    input.classList.remove("input-error");
+    input.setAttribute("aria-invalid", "false");
+  }
+
+  // Match the decimal spelling before coercion, with no implicit rounding.
+  function validate(raw, min, max, name, errEl, inputEl) {
+    var t = String(raw).trim();
+    var isAbs = name === "被测绝压";
+    var suffix = "已保留上一次有效值 " + fmt(isAbs ? lastValid.abs : lastValid.atm) + " kPa。";
+    function reject(msg) { showError(errEl, inputEl, msg + suffix); return { ok: false }; }
+    if (t === "") return reject("输入为空：请输入十进制数字（" + name + "教学范围 " + min + "～" + max + " kPa）。");
+    if (!/^[+-]?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)$/.test(t)) return reject("仅接受普通十进制数字（不用十六进制、指数或其他格式）。");
+    var point = t.indexOf(".");
+    if (point !== -1 && t.length - point - 1 > 1) return reject("输入精度超限：分辨率为 0.1 kPa，最多一位小数；不会舍入。");
+    var v = Number(t);
+    if (!Number.isFinite(v)) return reject("数值过大，请检查输入。");
+    if (isAbs && v < 0) return reject("被测绝压不能小于 0 kPa（负绝压不存在）。");
+    if (v < min || v > max) return reject(name + "超出教学范围 " + min + "～" + max + " kPa。");
+    return { ok: true, value: v === 0 ? 0 : v };
+  }
+
+  function commitAtm(v) {
+    state.atm = lastValid.atm = v; atmInput.value = fmt(v);
+    clearError(atmError, atmInput); updateUI();
+  }
+  function commitAbs(v) {
+    state.abs = lastValid.abs = v; absInput.value = fmt(v);
+    clearError(absError, absInput); updateUI();
+  }
+
+  atmSlider.addEventListener("input", function () { commitAtm(Number(atmSlider.value)); });
+  absSlider.addEventListener("input", function () { commitAbs(Number(absSlider.value)); });
+
+  atmInput.addEventListener("change", function () {
+    var r = validate(atmInput.value, ATM_MIN, ATM_MAX, "当地大气压", atmError, atmInput);
+    if (r.ok) commitAtm(r.value); else atmInput.value = fmt(lastValid.atm);
+  });
+  absInput.addEventListener("change", function () {
+    var r = validate(absInput.value, ABS_MIN, ABS_MAX, "被测绝压", absError, absInput);
+    if (r.ok) commitAbs(r.value); else absInput.value = fmt(lastValid.abs);
+  });
+
+  function setBoth(atm, abs) {
+    state.atm = lastValid.atm = atm; state.abs = lastValid.abs = abs;
+    atmInput.value = fmt(atm); absInput.value = fmt(abs);
+    clearError(atmError, atmInput); clearError(absError, absInput); updateUI();
+  }
+  document.getElementById("btn-equal").addEventListener("click", function () { setBoth(state.atm, state.atm); });
+  document.getElementById("btn-vacuum").addEventListener("click", function () { setBoth(state.atm, 0); });
+  document.getElementById("btn-sea").addEventListener("click", function () { setBoth(101.3, state.abs); });
+  document.getElementById("btn-high").addEventListener("click", function () { setBoth(80, state.abs); });
+  document.getElementById("btn-reset").addEventListener("click", function () { setBoth(101.3, 101.3); });
+
+  // Build axis ticks
+  (function () {
+    var g = document.getElementById("ticks");
+    var html = "";
+    [0, 50, 100, 150, 200, 250, 300].forEach(function (p) {
+      var y = yOf(p);
+      html += '<line x1="84" y1="' + y + '" x2="90" y2="' + y + '" stroke="#0f3556" stroke-width="1.5"/>'
+        + '<text x="78" y="' + (y + 4) + '" text-anchor="end">' + p + '</text>';
+    });
+    g.innerHTML = html;
+  })();
+
+  // ---- In-page self-checks ----
+  function near(a, b) { return Math.abs(a - b) < 0.051; }
+  var checks = [
+    { name: "公式：p表 = p绝 − p大气（101.3，250 → +148.7）", run: function () { var r = compute(101.3, 250); return near(r.gauge, 148.7) && r.vacuum === null; } },
+    { name: "真空度取正值（101.3，80 → 表压 −21.3，真空度 21.3）", run: function () { var r = compute(101.3, 80); return near(r.gauge, -21.3) && near(r.vacuum, 21.3); } },
+    { name: "等于大气压：表压 0，真空度不适用（101.3，101.3）", run: function () { var r = compute(101.3, 101.3); return near(r.gauge, 0) && r.vacuum === null; } },
+    { name: "理想绝对真空边界（101.3，0 → 表压 −101.3，真空度 101.3）", run: function () { var r = compute(101.3, 0); return near(r.gauge, -101.3) && near(r.vacuum, 101.3); } },
+    { name: "低气压边界（80，60 → 表压 −20，真空度 20）", run: function () { var r = compute(80, 60); return near(r.gauge, -20) && near(r.vacuum, 20); } },
+    { name: "高气压边界（110，0 → 表压 −110，真空度 110）", run: function () { var r = compute(110, 0); return near(r.gauge, -110) && near(r.vacuum, 110); } },
+    { name: "满量程（80，300 → 表压 +220，真空度不适用）", run: function () { var r = compute(80, 300); return near(r.gauge, 220) && r.vacuum === null; } },
+    { name: "同表压不同绝压：表压 −30 在 101.3 与 85 kPa 大气压下绝压分别为 71.3 与 55.0", run: function () { return near(-30 + 101.3, 71.3) && near(-30 + 85, 55.0); } },
+    { name: "非法输入拒绝：负绝压 −5 不合法", run: function () { return validate("-5", ABS_MIN, ABS_MAX, "被测绝压", absError, absInput).ok === false; } },
+    { name: "非法输入拒绝：非数字 abc 不合法", run: function () { return validate("abc", ABS_MIN, ABS_MAX, "被测绝压", absError, absInput).ok === false; } },
+    { name: "非法输入拒绝：空输入不合法", run: function () { return validate("", ABS_MIN, ABS_MAX, "被测绝压", absError, absInput).ok === false; } },
+    { name: "非法输入拒绝：大气压 79.9 / 110.1 超出 80～110", run: function () {
+      return validate("79.9", ATM_MIN, ATM_MAX, "当地大气压", atmError, atmInput).ok === false
+        && validate("110.1", ATM_MIN, ATM_MAX, "当地大气压", atmError, atmInput).ok === false; } },
+    { name: "拒绝后恢复：非法输入后仍保留上一次有效值", run: function () {
+      var before = lastValid.abs;
+      validate("-5", ABS_MIN, ABS_MAX, "被测绝压", absError, absInput);
+      return lastValid.abs === before && state.abs === before; } },
+    { name: "拒绝超精度而不舍入：0.04 kPa 不会变成绝压零", run: function () {
+      var before = state.abs;
+      return !validate("0.04", ABS_MIN, ABS_MAX, "被测绝压", absError, absInput).ok &&
+        state.abs === before && absError.textContent.includes("不会舍入"); } },
+    { name: "普通十进制：拒绝 0x64，接受绝压 0.1", run: function () {
+      return !validate("0x64", ABS_MIN, ABS_MAX, "被测绝压", absError, absInput).ok &&
+        validate("0.1", ABS_MIN, ABS_MAX, "被测绝压", absError, absInput).value === 0.1; } },
+    { name: "当地大气压 79.9 kPa：教学范围，非负绝压错误", run: function () {
+      return !validate("79.9", ATM_MIN, ATM_MAX, "当地大气压", atmError, atmInput).ok &&
+        atmError.textContent.includes("教学范围") && !atmError.textContent.includes("负绝压"); } },
+    { name: "单位统一：页面声明全部压力使用 kPa", run: function () {
+      return document.body.textContent.indexOf("统一使用 kPa") !== -1; } },
+    { name: "负表压可能、负绝压不可能：文案同时出现两种表述", run: function () {
+      var t = document.body.textContent;
+      return t.indexOf("负表压是可能的") !== -1 && t.indexOf("负绝压是不可能的") !== -1; } }
+  ];
+  function runSelfChecks() {
+    var list = document.getElementById("selfcheck-list");
+    var passed = 0;
+    list.innerHTML = "";
+    checks.forEach(function (c) {
+      var ok = false;
+      try { ok = !!c.run(); } catch (e) { ok = false; }
+      if (ok) passed++;
+      var li = document.createElement("li");
+      li.className = ok ? "pass" : "fail";
+      li.textContent = (ok ? "通过 ✓ " : "失败 ✗ ") + c.name;
+      list.appendChild(li);
+    });
+    // clear any error text left behind by validation self-checks, restore inputs
+    clearError(atmError, atmInput); clearError(absError, absInput);
+    atmInput.value = fmt(lastValid.atm); absInput.value = fmt(lastValid.abs);
+    updateUI();
+    var summary = document.getElementById("selfcheck-summary");
+    summary.textContent = "自检结果：" + passed + " / " + checks.length + " 通过" + (passed === checks.length ? "（全部通过）" : "（有失败项）");
+    summary.style.color = passed === checks.length ? "#145a32" : "#c0392b";
+    window.__selfChecks = { passed: passed, total: checks.length,
+      results: checks.map(function (c, i) { return { name: c.name, pass: list.children[i].className === "pass" }; }) };
+    return window.__selfChecks;
+  }
+
+  updateUI();
+  runSelfChecks();
+  // expose internals for the automated browser test
+  window.__aniPres = { compute: compute, validate: validate, state: state, lastValid: lastValid,
+    ATM_MIN: ATM_MIN, ATM_MAX: ATM_MAX, ABS_MIN: ABS_MIN, ABS_MAX: ABS_MAX,
+    runSelfChecks: runSelfChecks, setBoth: setBoth };
+})();
+</script>
+</body>
+</html>

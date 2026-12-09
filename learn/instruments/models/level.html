@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ANI-LEVEL-01｜非差压液位测量原理 V1.1.2</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+         background: #f4f6f8; color: #1f2937; line-height: 1.6; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 16px 14px 40px; }
+  h1 { font-size: 1.35rem; margin: 0 0 4px; }
+  h2 { font-size: 1.1rem; margin: 1.4em 0 .4em; border-left: 4px solid #2563eb; padding-left: 8px; }
+  h3 { font-size: 1rem; margin: 1em 0 .3em; }
+  .sub { color: #4b5563; font-size: .92rem; margin: 0 0 12px; }
+  .notice { background: #fef3c7; border: 1px solid #f59e0b; border-radius: 8px;
+            padding: 10px 12px; font-size: .95rem; margin: 12px 0; }
+  .card { background: #fff; border: 1px solid #d1d5db; border-radius: 10px;
+          padding: 14px; margin: 12px 0; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+  .tabbtn { flex: 1 1 30%; min-width: 110px; padding: 10px 6px; font-size: 1rem;
+            border: 2px solid #2563eb; background: #fff; color: #2563eb;
+            border-radius: 8px; cursor: pointer; }
+  .tabbtn.active { background: #2563eb; color: #fff; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .formula { background: #eef2ff; border-radius: 6px; padding: 8px 10px;
+             font-family: "Consolas", "Courier New", monospace; font-size: .95rem;
+             overflow-x: auto; white-space: nowrap; }
+  label.slider { display: block; margin: 12px 0 4px; font-weight: 600; }
+  input[type=range] { width: 100%; }
+  .readout { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 6px;
+             padding: 8px 10px; margin: 8px 0; font-size: .95rem;
+             overflow-wrap: anywhere; }
+  .readout b { color: #1d4ed8; }
+  .overrange { color: #b91c1c; background: #fee2e2; border: 1px solid #ef4444;
+               border-radius: 4px; padding: 0 4px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+  button.ctl { padding: 8px 14px; font-size: .95rem; border-radius: 6px;
+               border: 1px solid #2563eb; background: #fff; color: #2563eb; cursor: pointer; }
+  button.ctl.primary { background: #2563eb; color: #fff; }
+  .svgbox { width: 100%; max-width: 520px; margin: 8px auto; display: block; }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; margin: 8px 0; }
+  th, td { border: 1px solid #d1d5db; padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: #eef2ff; }
+  .example { background: #f0fdf4; border: 1px solid #86efac; border-radius: 8px;
+             padding: 10px 12px; margin: 10px 0; font-size: .95rem; }
+  .selfcheck { background: #f9fafb; border: 1px dashed #9ca3af; border-radius: 8px;
+               padding: 10px 12px; margin: 12px 0; }
+  #selfcheckResult { white-space: pre-wrap; font-family: monospace; font-size: .9rem; }
+  .footer { color: #6b7280; font-size: .85rem; margin-top: 24px; }
+  ul { padding-left: 1.2em; }
+  li { margin: 3px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>ANI-LEVEL-01｜非差压液位测量原理 V1.1.2</h1>
+  <p class="sub">浮力法 · 雷达法 · 电容法 —— 只讲测量原理与失真概念</p>
+  <div class="notice"><b>虚构教学模型，只讲原理，不用于选型、组态、校验或现场操作。</b><br>
+  本页全部参数均为虚构教学值，与任何真实设备、介质或工况无关；不含差压式液位内容。</div>
+
+  <div class="tabs" role="tablist">
+    <button class="tabbtn active" data-tab="buoy" role="tab">① 浮力法</button>
+    <button class="tabbtn" data-tab="radar" role="tab">② 雷达法</button>
+    <button class="tabbtn" data-tab="cap" role="tab">③ 电容法</button>
+  </div>
+
+  <!-- ============ 浮力法 ============ -->
+  <section class="panel active" id="panel-buoy">
+    <div class="card">
+      <h2>① 浮力法（浮筒 / 沉筒式）</h2>
+      <p><b>原理：</b>沉筒部分浸入液体时受到阿基米德浮力，浮力大小随浸入深度（即液位）变化；测得浮力即可推算液位。</p>
+      <div class="formula">F = ρ · g · V&nbsp;&nbsp;&nbsp;V = A · h<sub>浸</sub></div>
+      <p>F 为浮力（N），ρ 为液体密度（kg/m³），g = 9.81 m/s²，V 为沉筒浸入体积（m³），A 为沉筒横截面积，h<sub>浸</sub> 为浸入深度。</p>
+      <p><b>它实际感知的是：</b>浮力——也就是浸入体积与液体密度的乘积，而不是液位本身。液位是按“密度已知且不变”的假设计算出来的。</p>
+      <p><b>适用边界：</b>仅当液体密度已知且基本稳定、沉筒表面洁净、液面平静时，浮力与液位才一一对应。密度未知或变化时，方法本身无法区分“液位变了”还是“密度变了”。本页假设浮力随浸入深度<b>连续</b>变化（V = A·h）；沉筒跨过分层界面时，浮力仍随浸入体积连续变化，只是斜率随浸入层密度而变（dF/dh = ρ·g·A），不是台阶跳变；液面波动、气泡夹带等非连续情形不在本模型内。</p>
+      <p><b>挂料未建模：</b>本页不建立挂料分布、附着形态与测量误差的定量模型。下方的挂料滑块只做一种定性示意——按挂料重量计入等效偏移（<b>只模拟正向偏移</b>，即指示偏高）；实际挂料同时改变沉筒有效体积与重量，偏移可正可负，本页不模拟负向偏移与体积效应，结论不得外推为现场结果。</p>
+
+      <svg class="svgbox" viewBox="0 0 320 190" aria-label="浮力法示意图">
+        <rect x="40" y="20" width="120" height="160" fill="none" stroke="#374151" stroke-width="2"/>
+        <rect id="buoyLiquid" x="42" y="110" width="116" height="68" fill="#93c5fd"/>
+        <rect id="buoyDisplacer" x="88" y="55" width="24" height="110" fill="#f59e0b" stroke="#92400e"/>
+        <line x1="100" y1="55" x2="100" y2="30" stroke="#374151" stroke-width="2"/>
+        <text x="170" y="60" font-size="12" fill="#374151">沉筒（虚构）</text>
+        <text x="170" y="80" font-size="12" fill="#374151">A = 0.010 m²</text>
+        <text x="170" y="120" font-size="12" fill="#374151">液面</text>
+        <text x="170" y="145" font-size="12" fill="#374151">ρ = 密度滑块值</text>
+      </svg>
+
+      <label class="slider" for="buoyLevel">液位 h（0.00–1.00 m）</label>
+      <input type="range" id="buoyLevel" min="0" max="100" step="1" value="60">
+      <label class="slider" for="buoyRho">液体密度 ρ（600–1200 kg/m³）</label>
+      <input type="range" id="buoyRho" min="600" max="1200" step="10" value="850">
+      <label class="slider" for="buoyCoat">挂料/结垢附加质量（0–5.0 kg）—— 干扰量（定性示意，挂料未建模）</label>
+      <input type="range" id="buoyCoat" min="0" max="50" step="1" value="0">
+      <div class="readout" id="buoyOut"></div>
+
+      <div class="controls">
+        <button class="ctl primary" id="buoyPlay">▶ 播放</button>
+        <button class="ctl" id="buoyStep">单步 +0.05 m</button>
+        <button class="ctl" id="buoyReset">复位</button>
+      </div>
+
+      <h3>失真概念</h3>
+      <ul>
+        <li><b>密度变化：</b>液位不变、密度升高时浮力增大，仪表按原密度换算会把液位“读高”。</li>
+        <li><b>挂料/结垢：</b>沉筒表面附着物改变有效体积与重量，浮力基准漂移，读数系统性偏移。</li>
+        <li><b>跨分层界面斜率变化：</b>两种不互溶液体分层时，沉筒跨过界面处浮力仍随浸入体积连续变化，只是斜率随浸入层密度而变（上层密度小则斜率小，下层密度大则斜率大），不是台阶跳变；单点读数无法区分两层各自的液位与密度。</li>
+      </ul>
+      <div class="example"><b>算例（已用 Python 独立验算）：</b>沉筒 A = 0.010 m²，h = 0.60 m，ρ = 850 kg/m³，g = 9.81 m/s² →
+      F = 850 × 9.81 × 0.010 × 0.60 = <b>50.03 N</b>。若密度升至 1000 kg/m³ 而液位不变，F = 58.86 N；若仍按 ρ = 850 换算，指示液位 = 58.86 ÷ (850 × 9.81 × 0.010) = <b>0.706 m</b>，比真实 0.60 m 高出约 17.6%。</div>
+    </div>
+  </section>
+
+  <!-- ============ 雷达法 ============ -->
+  <section class="panel" id="panel-radar">
+    <div class="card">
+      <h2>② 雷达法（非接触雷达液位）</h2>
+      <p><b>原理：</b>天线向下发射微波脉冲，遇到液面反射后返回；测出往返时间 t，即可算出天线到液面的距离 d，再由罐高换算液位。</p>
+      <div class="formula">d = c · t / 2&nbsp;&nbsp;&nbsp;c ≈ 3.00×10⁸ m/s</div>
+      <p>d 为天线到液面的距离（m），t 为脉冲往返时间（s），c 为电磁波在空气中的传播速度。</p>
+      <p><b>它实际感知的是：</b>回波的往返时间与回波强度。界面反射强弱取决于液面上下两种介质的介电常数对比以及液面状态。</p>
+      <p><b>适用边界：</b>仅当液面能给出可识别的回波、且回波确实来自液面（而非罐内构件）时，时间换算的距离才等于液位。低介电常数液体、泡沫、湍动液面都会削弱或扰乱回波。</p>
+      <p><b>弱回波与盲区的假设限度：</b>回波强度公式为 Fresnel 简化式的定性示意，无噪声模型、不模拟假回波的误判过程；“回波过弱（&lt; 5%）可能丢波”是教学阈值，不是任何真实仪表的指标。盲区界限 d &lt; 0.30 m 为虚构教学值，采用硬截止（真实仪表盲区存在过渡区，本页不模拟）。<b>端点判定容差：</b>液位 5.70 m 对应 d = 0.30 m 恰为盲区边界，按本页数值容差 <b>1×10⁻⁹ m</b> 判定为<b>不计入盲区</b>；该容差只用于消除二进制浮点误差（如 6.00 − 5.70 在浮点中为 0.2999999999999998），不放宽实质盲区——d 真实小于 0.30 m（超出容差）时仍按盲区处理。</p>
+      <p><b>理想设定与有效测量：</b>滑块设定的液位与罐高 H = 6.00 m 是理想设定；页面按 d = c·t/2、L = H − d 换算显示的值是理想换算值，不是真实仪表的有效测量。</p>
+
+      <svg class="svgbox" viewBox="0 0 320 190" aria-label="雷达法示意图">
+        <rect x="40" y="20" width="120" height="160" fill="none" stroke="#374151" stroke-width="2"/>
+        <polygon points="100,20 88,45 112,45" fill="#2563eb"/>
+        <line id="radarBeam1" x1="100" y1="45" x2="70" y2="120" stroke="#2563eb" stroke-dasharray="4 3"/>
+        <line id="radarBeam2" x1="100" y1="45" x2="130" y2="120" stroke="#2563eb" stroke-dasharray="4 3"/>
+        <rect id="radarLiquid" x="42" y="120" width="116" height="58" fill="#93c5fd"/>
+        <text x="170" y="60" font-size="12" fill="#374151">天线（虚构）</text>
+        <text x="170" y="80" font-size="12" fill="#374151">罐高 H = 6.00 m</text>
+        <text x="170" y="120" font-size="12" fill="#374151">液面（反射面）</text>
+        <text x="170" y="145" font-size="12" fill="#374151">d = c·t / 2</text>
+      </svg>
+
+      <label class="slider" for="radarLevel">液位 L（0.00–6.00 m）</label>
+      <input type="range" id="radarLevel" min="0" max="600" step="5" value="100">
+      <label class="slider" for="radarEps">液体相对介电常数 εr（1.4–80）</label>
+      <input type="range" id="radarEps" min="14" max="800" step="1" value="22">
+      <label class="slider" for="radarFoam">泡沫/湍动扰动（0–100%）—— 干扰量</label>
+      <input type="range" id="radarFoam" min="0" max="100" step="5" value="0">
+      <div class="readout" id="radarOut"></div>
+
+      <div class="controls">
+        <button class="ctl primary" id="radarPlay">▶ 播放</button>
+        <button class="ctl" id="radarStep">单步 +0.10 m</button>
+        <button class="ctl" id="radarReset">复位</button>
+      </div>
+
+      <h3>失真概念</h3>
+      <ul>
+        <li><b>低介电常数弱反射：</b>εr 接近 1 的液体与空气对比小，反射回波弱，仪表可能丢波或把噪声当回波。</li>
+        <li><b>泡沫/湍动液面散射：</b>泡沫层吸收并散射微波，湍动液面使反射方向杂乱，回波强度与时间都抖动。</li>
+        <li><b>假回波：</b>罐内搅拌器、加热盘管、加强筋等构件也会反射微波，可能被误判为液面。</li>
+        <li><b>天线附近盲区：</b>距天线很近的一段距离内，发射与接收无法分开，液面进入该区后读数不可信。</li>
+      </ul>
+      <div class="example"><b>算例（已用 Python 独立验算）：</b>罐高 H = 6.00 m，测得往返时间 t = 33.3 ns，c = 3.00×10⁸ m/s →
+      d = 3.00×10⁸ × 33.3×10⁻⁹ ÷ 2 = <b>4.995 m ≈ 5.00 m</b>，液位 L = 6.00 − 5.00 = <b>1.00 m</b>。时间每差 1 ns，距离差约 0.15 m。</div>
+    </div>
+  </section>
+
+  <!-- ============ 电容法 ============ -->
+  <section class="panel" id="panel-cap">
+    <div class="card">
+      <h2>③ 电容法（电容式液位）</h2>
+      <p><b>原理：</b>探极与罐壁（或同轴外筒）构成一个电容器；液位上升时，极间被高介电常数液体占据的部分增多，总电容增大；测电容即可推算液位。</p>
+      <div class="formula">C = ε₀ · εr · A / d&nbsp;&nbsp;&nbsp;ε₀ = 8.854×10⁻¹² F/m</div>
+      <p>平行板近似：C 为电容（F），εr 为极间介质相对介电常数，A 为极板面积，d 为极板间距。同轴探极用对数几何形式，但“电容随 εr 与几何尺寸线性变化”的关系相同。</p>
+      <p><b>它实际感知的是：</b>极间介质的平均介电常数与被液体润湿的几何比例，而不是液位本身。液位是按“介电常数已知且均匀”的假设计算出来的。</p>
+      <p><b>适用边界：</b>仅当液体介电常数已知且稳定、探极表面无挂料、液体不导电（或导电液体被绝缘层隔离在极板之外）时，电容与液位才一一对应。</p>
+      <p><b>挂料未建模：</b>本页不建立挂料层厚度、介电特性与电容误差的定量模型。下方的挂料滑块只做定性提示，<b>不改变电容计算</b>；实际挂料相当于在极间串联一层未知介质，其影响大小与符号取决于挂料材质与分布，本页不模拟，结论不得外推为现场结果。</p>
+
+      <svg class="svgbox" viewBox="0 0 320 190" aria-label="电容法示意图">
+        <rect x="40" y="20" width="120" height="160" fill="none" stroke="#374151" stroke-width="2"/>
+        <line x1="80" y1="25" x2="80" y2="175" stroke="#7c3aed" stroke-width="4"/>
+        <line x1="120" y1="25" x2="120" y2="175" stroke="#7c3aed" stroke-width="4"/>
+        <rect id="capLiquid" x="42" y="110" width="116" height="68" fill="#ddd6fe"/>
+        <text x="170" y="60" font-size="12" fill="#374151">探极（虚构）</text>
+        <text x="170" y="80" font-size="12" fill="#374151">A / d 为虚构几何</text>
+        <text x="170" y="120" font-size="12" fill="#374151">液面</text>
+        <text x="170" y="145" font-size="12" fill="#374151">C ∝ εr · 润湿比例</text>
+      </svg>
+
+      <label class="slider" for="capLevel">液位（润湿比例 0–100%）</label>
+      <input type="range" id="capLevel" min="0" max="100" step="1" value="60">
+      <label class="slider" for="capEps">液体相对介电常数 εr（1.5–80）</label>
+      <input type="range" id="capEps" min="15" max="800" step="1" value="22">
+      <label class="slider" for="capCoat">探极挂料厚度（0–5.0 mm）—— 干扰量（定性示意，挂料未建模，不改变电容计算）</label>
+      <input type="range" id="capCoat" min="0" max="50" step="1" value="0">
+      <div class="readout" id="capOut"></div>
+
+      <div class="controls">
+        <button class="ctl primary" id="capPlay">▶ 播放</button>
+        <button class="ctl" id="capStep">单步 +5%</button>
+        <button class="ctl" id="capReset">复位</button>
+      </div>
+
+      <h3>失真概念</h3>
+      <ul>
+        <li><b>介电常数随温度/组分变化：</b>εr 变化时，同一液位对应的电容也变化，仪表按原 εr 换算会读偏。</li>
+        <li><b>挂料改变有效介电：</b>探极表面附着层相当于在极间串联了一层别的介质，电容基准漂移。</li>
+        <li><b>导电液体：</b>导电液体若直接接触裸露探极会短路极间电场，只能用带绝缘层的探极、测绝缘层外的电容。</li>
+      </ul>
+      <div class="example"><b>算例（已用 Python 独立验算）：</b>平行板近似，A = 0.050 m²，d = 0.005 m，εr = 2.2，ε₀ = 8.854×10⁻¹² F/m →
+      C = 8.854×10⁻¹² × 2.2 × 0.050 ÷ 0.005 = <b>194.8 pF</b>。若 εr 升至 4.0 而几何不变，满润湿时 C 变为原来的 4.0 ÷ 2.2 = <b>1.818 倍</b>；若仍按 εr = 2.2 换算，指示值会明显偏高——上方滑块可验证：εr 调至 4.0 时，指示润湿比例约为真实值的 <b>2.5 倍</b>。</div>
+    </div>
+  </section>
+
+  <!-- ============ 对比表 ============ -->
+  <div class="card">
+    <h2>三种方法对比</h2>
+    <table>
+      <tr><th>项目</th><th>浮力法</th><th>雷达法</th><th>电容法</th></tr>
+      <tr><td>原理</td><td>阿基米德浮力 F = ρgV</td><td>微波往返时间 d = ct/2</td><td>电容 C ∝ εr 与几何</td></tr>
+      <tr><td>实际感知</td><td>浮力（浸入体积 × 密度）</td><td>回波时间与回波强度</td><td>极间平均介电常数与润湿比例</td></tr>
+      <tr><td>主要失真</td><td>密度变化、挂料、跨界面斜率变化</td><td>弱反射、泡沫/湍动散射、假回波、盲区</td><td>εr 变化、挂料、导电液体短路</td></tr>
+      <tr><td>适用边界</td><td>密度已知稳定、沉筒洁净、液面平静</td><td>液面可识别回波、回波确来自液面</td><td>εr 已知稳定、探极洁净、导电液体须绝缘隔离</td></tr>
+    </table>
+    <p class="sub">本表只比较测量原理与失真概念，不作选型建议。</p>
+  </div>
+
+  <!-- ============ 假设与限度（V1.1 新增） ============ -->
+  <div class="card">
+    <h2>假设与限度（V1.1 新增）</h2>
+    <p>以下各项只适用于本页的虚构教学模型与给定参数，<b>不得泛化为现场结果</b>：</p>
+    <ul>
+      <li><b>偏置符号（浮力法）：</b>挂料滑块只模拟“附加重量使指示偏高”一种方向（正向偏移）。实际挂料同时改变沉筒有效体积与重量，偏移可正可负；本页不模拟负向偏移与体积效应。</li>
+      <li><b>连续浮力（浮力法）：</b>本页假设液面连续、浮力随浸入深度连续变化（V = A·h）。沉筒跨过分层界面时，浮力仍随浸入体积连续变化，斜率随浸入层密度而变，不是台阶跳变；液面波动、气泡夹带等非连续情形不在模型内。</li>
+      <li><b>理想设定与有效测量（雷达法）：</b>滑块设定的液位与罐高是理想设定；页面显示的 d、L 是理想换算值，不是真实仪表的有效测量。</li>
+      <li><b>弱回波（雷达法）：</b>回波强度为 Fresnel 简化式的定性示意，无噪声模型，不模拟假回波误判；“回波过弱（&lt; 5%）可能丢波”是教学阈值，不是真实仪表指标。</li>
+      <li><b>盲区（雷达法）：</b>盲区界限 d &lt; 0.30 m 为虚构教学值，采用硬截止；真实仪表盲区存在过渡区，本页不模拟。端点 5.70 m / 0.30 m 用数值容差 1×10⁻⁹ m 判定（不计入盲区），容差只消除浮点误差，不放宽实质盲区。</li>
+      <li><b>挂料未建模：</b>浮力法与电容法的挂料滑块均为定性示意，不建立挂料分布、附着形态与测量误差的定量模型；电容法挂料滑块不改变电容计算。</li>
+      <li><b>表观越量程：</b>按标定换算的指示值超出量程（浮力法 0–1.00 m、电容法 0–100%）时，页面以红色“⚠ 表观越量程”显式标记；该值只是换算结果，不是真实液位/润湿比例。</li>
+      <li><b>数值容差：</b>本页全部端点比较使用明确的数值容差——盲区判定 1×10⁻⁹ m、表观越量程判定 1×10⁻⁹（m 或比例）；容差只用于消除二进制浮点误差，不放宽任何实质量程或盲区。</li>
+    </ul>
+  </div>
+
+  <!-- ============ 自检 ============ -->
+  <div class="selfcheck">
+    <h2>页内自检</h2>
+    <p>点击运行，逐项核对三条公式与界面状态（浮力∝ρ、雷达距离由往返时间算出、电容∝εr 与几何、复位恢复默认值、滑块范围合法；V1.1 新增：盲区端点 5.70 m / 0.30 m 不误报、表观越量程标记、播放与滑块钳制；V1.1.1 新增：跨界面连续表述、雷达理想设定与有效测量说明）。</p>
+    <div class="controls"><button class="ctl primary" id="runSelfcheck">运行自检</button></div>
+    <div id="selfcheckResult">尚未运行。</div>
+  </div>
+
+  <p class="footer">ANI-LEVEL-01 V1.1.2｜单文件离线教学页，无外部请求。来源：第一性原理（阿基米德原理、电磁波传播速度、电容定义）—— 详见随附 SOURCES.md。全部参数为虚构教学值。V1.1 定向修订：表观越量程显式标记、播放/滑块钳制、盲区端点数值容差 1×10⁻⁹ m、挂料未建模明示、假设限度说明。V1.1.1 定向修订（仅统一页面、表格和 README 的表述，不改模型与数值）：跨分层界面浮力连续变化、斜率可变（不是台阶跳变）；雷达理想设定与有效测量区分。详见 README.md。</p>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var G = 9.81, C_LIGHT = 3.00e8, EPS0 = 8.854e-12;
+  /* V1.1 数值容差（只用于消除二进制浮点误差，不放宽任何实质量程或盲区）：
+     BLIND_EPS = 1e-9 m（盲区端点判定）；IND_EPS = 1e-9（表观越量程判定，单位 m 或比例）。
+     依据：6.00 − 5.70 在浮点中为 0.2999999999999998（与 0.30 差 1.7e-16），
+     远小于 1e-9；而真实越界量（如 5.75 m 对应 d = 0.25 m，差 0.05 m）远大于 1e-9。 */
+  var BLIND_D = 0.30, BLIND_EPS = 1e-9, IND_EPS = 1e-9;
+  function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+  function radarBlind(d) { return d < BLIND_D - BLIND_EPS; }   // 严格小于盲区界限（容差修正后）
+  function radarOnBlindEdge(d) { return Math.abs(d - BLIND_D) <= BLIND_EPS; }
+  var timers = { buoy: null, radar: null, cap: null };
+
+  function $(id) { return document.getElementById(id); }
+  function fmt(x, n) { return Number(x).toFixed(n); }
+
+  /* ---------- 浮力法 ---------- */
+  var BUOY = { level: 0.60, rho: 850, coat: 0, A: 0.010, rhoCal: 850 };
+  var BUOY_SPAN = 1.00;   // 浮力法指示量程上界（m）
+  function buoyF(level, rho) { return rho * G * BUOY.A * level; }
+  function buoyIndicated(level, rho, coat) {
+    return (buoyF(level, rho) + coat * G) / (BUOY.rhoCal * G * BUOY.A);
+  }
+  function buoyOverRange(hInd) { return hInd > BUOY_SPAN + IND_EPS || hInd < 0 - IND_EPS; }
+  function renderBuoy() {
+    var F = buoyF(BUOY.level, BUOY.rho);
+    var Fcoat = BUOY.coat * G;               // 挂料附加重力造成的等效“浮力”偏移（教学示意，未建模）
+    var hInd = buoyIndicated(BUOY.level, BUOY.rho, BUOY.coat);
+    var over = buoyOverRange(hInd);
+    $("buoyOut").innerHTML =
+      "液位 h = <b>" + fmt(BUOY.level, 2) + " m</b>；密度 ρ = <b>" + BUOY.rho + " kg/m³</b>；" +
+      "挂料 " + fmt(BUOY.coat, 1) + " kg<br>" +
+      "浮力 F = ρ·g·A·h = <b>" + fmt(F, 2) + " N</b>" +
+      (BUOY.coat > 0 ? "（挂料附加等效偏移 " + fmt(Fcoat, 2) + " N——定性示意，挂料未建模，只模拟正向偏移）" : "") + "<br>" +
+      "按标定密度 850 kg/m³ 换算的指示液位 = <b>" + fmt(hInd, 3) + " m</b>" +
+      (over ? ' <b class="overrange">⚠ 表观越量程（指示值超出 0–1.00 m 量程，仅为换算结果，非真实液位）</b>'
+            : (Math.abs(hInd - BUOY.level) > 0.005 ? " —— 与真实液位不一致（失真）" : " —— 与真实液位一致"));
+    $("buoyLiquid").setAttribute("y", String(180 - BUOY.level * 68 - 2));
+    $("buoyLiquid").setAttribute("height", String(BUOY.level * 68 + 2));
+  }
+
+  /* ---------- 雷达法 ---------- */
+  var RADAR = { level: 1.00, eps: 2.2, foam: 0, H: 6.00 };
+  function radarD(level) { return RADAR.H - level; }
+  function radarT(level) { return 2 * radarD(level) / C_LIGHT; }
+  function radarEcho(eps, foam) {
+    // 教学示意：回波强度随介电对比与泡沫扰动变化（定性，非实测模型）
+    var contrast = (Math.sqrt(eps) - 1) / (Math.sqrt(eps) + 1);
+    var strength = Math.pow(contrast, 2) * (1 - foam / 100 * 0.9);
+    return Math.max(0, strength);
+  }
+  function renderRadar() {
+    var d = radarD(RADAR.level), t = radarT(RADAR.level);
+    var echo = radarEcho(RADAR.eps, RADAR.foam);
+    var blind = radarBlind(d);              // 容差修正后判定：d < 0.30 − 1e-9
+    var onEdge = radarOnBlindEdge(d);       // 恰在盲区边界（|d − 0.30| ≤ 1e-9）
+    $("radarOut").innerHTML =
+      "液位 L = <b>" + fmt(RADAR.level, 2) + " m</b>；天线到液面 d = <b>" + fmt(d, 2) + " m</b><br>" +
+      "往返时间 t = 2d/c = <b>" + fmt(t * 1e9, 1) + " ns</b>；εr = <b>" + fmt(RADAR.eps, 1) + "</b><br>" +
+      "回波相对强度（教学示意）= <b>" + fmt(echo * 100, 1) + "%</b>" +
+      (RADAR.foam > 0 ? "（泡沫/湍动使回波减弱）" : "") +
+      (echo < 0.05 ? " —— 回波过弱，可能丢波（教学阈值 5%，非真实仪表指标）" : "") +
+      (onEdge ? "<br><b>d = 0.30 m，恰在盲区边界（按数值容差 1×10⁻⁹ m，不计入盲区）。</b>"
+              : (blind ? "<br><b>液面已进入天线附近盲区（d &lt; 0.30 m），读数不可信。</b>" : ""));
+    var y = 180 - RADAR.level / RADAR.H * 160;
+    $("radarLiquid").setAttribute("y", String(y));
+    $("radarLiquid").setAttribute("height", String(180 - y));
+    $("radarBeam1").setAttribute("y2", String(y));
+    $("radarBeam2").setAttribute("y2", String(y));
+  }
+
+  /* ---------- 电容法 ---------- */
+  var CAP = { frac: 0.60, eps: 2.2, coat: 0, A: 0.050, d: 0.005, epsCal: 2.2 };
+  function capC(frac, eps) {
+    // 平行板近似：润湿部分充满液体 εr，未润湿部分为空气 εr≈1
+    var epsAvg = frac * eps + (1 - frac) * 1.0;
+    return EPS0 * epsAvg * CAP.A / CAP.d;
+  }
+  function capIndicated(frac, eps) {
+    var C = capC(frac, eps);
+    var Cfull = capC(1, CAP.epsCal);
+    var Cempty = capC(0, CAP.epsCal);
+    return (C - Cempty) / (Cfull - Cempty);   // 按标定 εr 换算的指示润湿比例
+  }
+  function capOverRange(fracInd) { return fracInd > 1 + IND_EPS || fracInd < 0 - IND_EPS; }
+  function renderCap() {
+    var C = capC(CAP.frac, CAP.eps);
+    var fracInd = capIndicated(CAP.frac, CAP.eps);
+    var over = capOverRange(fracInd);
+    $("capOut").innerHTML =
+      "润湿比例 = <b>" + fmt(CAP.frac * 100, 0) + "%</b>；εr = <b>" + fmt(CAP.eps, 1) + "</b>；" +
+      "挂料 " + fmt(CAP.coat, 1) + " mm<br>" +
+      "电容 C = <b>" + fmt(C * 1e12, 1) + " pF</b>" +
+      (CAP.coat > 0 ? "（挂料使有效介电改变，电容基准漂移——定性示意；挂料未建模，本滑块不改变电容计算）" : "") + "<br>" +
+      "按标定 εr = 2.2 换算的指示润湿比例 = <b>" + fmt(fracInd * 100, 1) + "%</b>" +
+      (over ? ' <b class="overrange">⚠ 表观越量程（指示值超出 0–100% 量程，仅为换算结果，非真实润湿比例）</b>'
+            : (Math.abs(fracInd - CAP.frac) > 0.005 ? " —— 与真实润湿比例不一致（失真）" : " —— 与真实润湿比例一致"));
+    $("capLiquid").setAttribute("y", String(180 - CAP.frac * 68 - 2));
+    $("capLiquid").setAttribute("height", String(CAP.frac * 68 + 2));
+  }
+
+  /* ---------- 播放 / 单步 / 复位 ---------- */
+  function stopAll() {
+    ["buoy", "radar", "cap"].forEach(function (k) {
+      if (timers[k]) { clearInterval(timers[k]); timers[k] = null; }
+    });
+    ["buoyPlay", "radarPlay", "capPlay"].forEach(function (id) {
+      $(id).textContent = "▶ 播放";
+    });
+  }
+  function bindPlay(btnId, key, stepFn) {
+    $(btnId).addEventListener("click", function () {
+      if (timers[key]) { stopAll(); return; }
+      stopAll();
+      $(btnId).textContent = "⏸ 暂停";
+      timers[key] = setInterval(stepFn, 200);
+    });
+  }
+  /* V1.1：播放到量程端点时停住并钳制在端点，不再回到起点；
+     每次步进都用 clamp 钳制，防止浮点累积越界（如 0.60 + 0.02×20 = 1.0000000000000002）。 */
+  bindPlay("buoyPlay", "buoy", function () {
+    BUOY.level = clamp(BUOY.level + 0.02, 0, 1);
+    $("buoyLevel").value = Math.round(BUOY.level * 100); renderBuoy();
+    if (BUOY.level >= 1) stopAll();   // 到达上界即停
+  });
+  bindPlay("radarPlay", "radar", function () {
+    RADAR.level = clamp(RADAR.level + 0.1, 0, 6);
+    $("radarLevel").value = Math.round(RADAR.level * 100); renderRadar();
+    if (RADAR.level >= 6) stopAll();  // 到达上界即停
+  });
+  bindPlay("capPlay", "cap", function () {
+    CAP.frac = clamp(CAP.frac + 0.02, 0, 1);
+    $("capLevel").value = Math.round(CAP.frac * 100); renderCap();
+    if (CAP.frac >= 1) stopAll();     // 到达上界即停
+  });
+
+  $("buoyStep").addEventListener("click", function () {
+    stopAll(); BUOY.level = clamp(BUOY.level + 0.05, 0, 1);
+    $("buoyLevel").value = Math.round(BUOY.level * 100); renderBuoy();
+  });
+  $("radarStep").addEventListener("click", function () {
+    stopAll(); RADAR.level = clamp(RADAR.level + 0.10, 0, 6);
+    $("radarLevel").value = Math.round(RADAR.level * 100); renderRadar();
+  });
+  $("capStep").addEventListener("click", function () {
+    stopAll(); CAP.frac = clamp(CAP.frac + 0.05, 0, 1);
+    $("capLevel").value = Math.round(CAP.frac * 100); renderCap();
+  });
+
+  function resetAll() {
+    stopAll();
+    BUOY.level = 0.60; BUOY.rho = 850; BUOY.coat = 0;
+    $("buoyLevel").value = 60; $("buoyRho").value = 850; $("buoyCoat").value = 0;
+    RADAR.level = 1.00; RADAR.eps = 2.2; RADAR.foam = 0;
+    $("radarLevel").value = 100; $("radarEps").value = 22; $("radarFoam").value = 0;
+    CAP.frac = 0.60; CAP.eps = 2.2; CAP.coat = 0;
+    $("capLevel").value = 60; $("capEps").value = 22; $("capCoat").value = 0;
+    renderBuoy(); renderRadar(); renderCap();
+  }
+  $("buoyReset").addEventListener("click", resetAll);
+  $("radarReset").addEventListener("click", resetAll);
+  $("capReset").addEventListener("click", resetAll);
+
+  /* ---------- 滑块（V1.1：全部处理函数显式钳制到 min–max，不越上下界） ---------- */
+  $("buoyLevel").addEventListener("input", function () { BUOY.level = clamp(this.value / 100, 0, 1); renderBuoy(); });
+  $("buoyRho").addEventListener("input", function () { BUOY.rho = clamp(+this.value, 600, 1200); renderBuoy(); });
+  $("buoyCoat").addEventListener("input", function () { BUOY.coat = clamp(this.value / 10, 0, 5); renderBuoy(); });
+  $("radarLevel").addEventListener("input", function () { RADAR.level = clamp(this.value / 100, 0, 6); renderRadar(); });
+  $("radarEps").addEventListener("input", function () { RADAR.eps = clamp(this.value / 10, 1.4, 80); renderRadar(); });
+  $("radarFoam").addEventListener("input", function () { RADAR.foam = clamp(+this.value, 0, 100); renderRadar(); });
+  $("capLevel").addEventListener("input", function () { CAP.frac = clamp(this.value / 100, 0, 1); renderCap(); });
+  $("capEps").addEventListener("input", function () { CAP.eps = clamp(this.value / 10, 1.5, 80); renderCap(); });
+  $("capCoat").addEventListener("input", function () { CAP.coat = clamp(this.value / 10, 0, 5); renderCap(); });
+
+  /* ---------- 方法切换（自动暂停） ---------- */
+  document.querySelectorAll(".tabbtn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      stopAll();
+      document.querySelectorAll(".tabbtn").forEach(function (b) { b.classList.remove("active"); });
+      document.querySelectorAll(".panel").forEach(function (p) { p.classList.remove("active"); });
+      btn.classList.add("active");
+      $("panel-" + btn.getAttribute("data-tab")).classList.add("active");
+    });
+  });
+
+  /* ---------- 页内自检 ---------- */
+  function runSelfcheck() {
+    var pass = 0, fail = 0, lines = [];
+    function check(name, ok) {
+      if (ok) { pass++; lines.push("PASS  " + name); }
+      else { fail++; lines.push("FAIL  " + name); }
+    }
+    check("浮力∝密度：F(1000)/F(850)=1.176",
+      Math.abs(buoyF(0.6, 1000) / buoyF(0.6, 850) - 1000 / 850) < 1e-9);
+    check("浮力算例：F(0.60 m, 850)=50.03 N",
+      Math.abs(buoyF(0.6, 850) - 50.031) < 0.01);
+    check("密度失真：ρ=1000 时指示液位 0.706 m",
+      Math.abs((buoyF(0.6, 1000) / (850 * G * BUOY.A)) - 0.7059) < 0.001);
+    check("雷达算例：t=33.3 ns → d=4.995 m",
+      Math.abs(C_LIGHT * 33.3e-9 / 2 - 4.995) < 0.001);
+    check("雷达：1 ns 对应 0.15 m",
+      Math.abs(C_LIGHT * 1e-9 / 2 - 0.15) < 1e-9);
+    check("电容∝εr：C(4.0)/C(2.2)=1.818（满润湿）",
+      Math.abs(capC(1, 4.0) / capC(1, 2.2) - 4.0 / 2.2) < 1e-9);
+    check("电容算例：A=0.05,d=0.005,εr=2.2 → 194.8 pF",
+      Math.abs(capC(1, 2.2) * 1e12 - 194.8) < 0.2);
+    check("电容∝几何：A 翻倍则 C 翻倍",
+      Math.abs((EPS0 * 2.2 * 0.100 / 0.005) / (EPS0 * 2.2 * 0.050 / 0.005) - 2) < 1e-9);
+    resetAll();
+    check("复位恢复默认值",
+      BUOY.level === 0.60 && BUOY.rho === 850 && BUOY.coat === 0 &&
+      RADAR.level === 1.00 && RADAR.eps === 2.2 && RADAR.foam === 0 &&
+      CAP.frac === 0.60 && CAP.eps === 2.2 && CAP.coat === 0);
+    check("滑块范围合法（浮力液位 0–1 m）",
+      +$("buoyLevel").min === 0 && +$("buoyLevel").max === 100);
+    check("滑块范围合法（雷达液位 0–6 m）",
+      +$("radarLevel").min === 0 && +$("radarLevel").max === 600);
+    check("滑块范围合法（电容润湿 0–100%）",
+      +$("capLevel").min === 0 && +$("capLevel").max === 100);
+    /* ---- V1.1 新增：盲区端点、表观越量程、播放/滑块钳制 ---- */
+    check("V1.1 雷达盲区端点：L=5.70 m（d=0.30 m）不计入盲区（容差 1e-9 m）",
+      radarD(5.70) < 0.30 && !radarBlind(radarD(5.70)) && radarOnBlindEdge(radarD(5.70)));
+    check("V1.1 雷达盲区内侧：L=5.75 m（d=0.25 m）计入盲区",
+      radarBlind(radarD(5.75)) && !radarOnBlindEdge(radarD(5.75)));
+    check("V1.1 雷达盲区外侧：L=5.65 m（d=0.35 m）不计入盲区",
+      !radarBlind(radarD(5.65)));
+    check("V1.1 浮力表观越量程：h=1.00 m、ρ=1200、挂料 5 kg 时指示 2.000 m 且标记越量程；端点 h=1.00 m、ρ=850、无挂料时不误标",
+      buoyOverRange(buoyIndicated(1.00, 1200, 5)) && Math.abs(buoyIndicated(1.00, 1200, 5) - 2.0) < 1e-9 &&
+      !buoyOverRange(buoyIndicated(1.00, 850, 0)));
+    check("V1.1 电容表观越量程：εr=4.0、润湿 60% 时指示 150.0% 且标记越量程；端点 εr=2.2、润湿 100% 时不误标",
+      capOverRange(capIndicated(0.60, 4.0)) && Math.abs(capIndicated(0.60, 4.0) - 1.5) < 1e-9 &&
+      !capOverRange(capIndicated(1.00, 2.2)));
+    check("V1.1 播放/单步钳制：步进越上界时钳制在上界，不越界、不回绕",
+      clamp(1 + 0.02, 0, 1) === 1 && clamp(6 + 0.1, 0, 6) === 6 &&
+      clamp(0 - 0.02, 0, 1) === 0 &&
+      clamp(1.5, 0, 1) === 1 && clamp(120, 1.4, 80) === 80 && clamp(-5, 0, 100) === 0);
+    /* ---- V1.1.1 新增：跨界面连续表述、雷达理想设定与有效测量（仅文字统一，不改模型） ---- */
+    check("V1.1.1 跨界面连续：页面写明跨分层界面浮力连续变化、斜率可变（不是台阶跳变）",
+      /* 注意：不用 document.body.textContent 做“不含界面台阶”判定——body 文本会
+         包含 <script> 本身的源码字符串（含该词），会误判。只查可见元素文本。 */
+      document.querySelector("#panel-buoy").textContent.includes("跨分层界面斜率变化") &&
+      document.querySelector("#panel-buoy").textContent.includes("斜率随浸入层密度而变") &&
+      document.querySelector("#panel-buoy").textContent.includes("不是台阶跳变") &&
+      document.querySelector("table").textContent.includes("跨界面斜率变化") &&
+      !document.querySelector("table").textContent.includes("界面台阶"));
+    check("V1.1.2 雷达理想与有效测量：理想换算值不是真实测量",
+      /* 同上：只查可见元素文本（雷达面板与假设与限度卡片），不用 body 文本。 */
+      document.querySelector("#panel-radar").textContent.includes("理想设定与有效测量") &&
+      document.querySelector("#panel-radar").textContent.includes("不是真实仪表的有效测量") &&
+      !document.querySelector("#panel-radar").textContent.includes("附加正偏置"));
+    lines.push("—— 共 " + (pass + fail) + " 项，通过 " + pass + " 项，失败 " + fail + " 项 ——");
+    return lines.join("\n");
+  }
+  $("runSelfcheck").addEventListener("click", function () {
+    $("selfcheckResult").textContent = runSelfcheck();
+  });
+
+  renderBuoy(); renderRadar(); renderCap();
+})();
+</script>
+</body>
+</html>
