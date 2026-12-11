@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>压力与能量｜离线导学</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#edf4f6;color:#17333f;font:17px/1.65 system-ui,sans-serif}
+main{max-width:880px;margin:auto;padding:2rem 1rem 3rem}
+h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.2;margin:.5rem 0 1rem}
+h2{font-size:1.28rem;margin:.1rem 0 .45rem}
+p{margin:.5rem 0}
+article,details{margin:1rem 0;background:white;border:1px solid #c3d5dd;border-radius:10px;padding:1rem 1.2rem}
+a,summary{color:#085675;font-weight:700}
+summary{cursor:pointer}
+a:focus-visible,summary:focus-visible{outline:3px solid #247f97;outline-offset:3px}
+</style>
+</head>
+<body>
+<main>
+<a href="../thermal/index.html">返回传热与中间冷却学习路线</a>
+<h1>压力与能量</h1>
+<p>三道题各有自己的能量边界。模型在当前标签页打开，观察后用浏览器「后退」回到本页。</p>
+<article>
+<h2>等焓节流｜气体降压时，温度怎么变？</h2>
+<p>稳态、绝热、无轴功且两端动能和位能变化可忽略时，进出口比焓相等。理想气体的比焓只随温度变，真实气体的温变方向还要看局部物性。</p>
+<p><a href="models/throttle.html">打开等焓节流</a> · 保持同一压差，比较理想气体与正、负斜率示例。</p>
+</article>
+<article>
+<h2>隔膜蓄能器｜进液做的功到哪里去了？</h2>
+<p>液体压缩封闭气室，气体储存能量；回液时气体膨胀，经隔膜对液体做功。这里比较气室不同状态的体积与做功方向，贯穿节流元件的稳流等焓条件不能套到气室上。</p>
+<p><a href="models/accumulator.html">打开隔膜蓄能器</a> · 先进液、再停留和回液，对照气室体积及液口箭头。</p>
+</article>
+<article>
+<h2>两级压缩与中冷｜为什么要比较二级入口温度？</h2>
+<p>级间换热把热量移出气流，改变二级入口状态。在原课的理想假设下比较有中冷和无中冷的压缩功。</p>
+<p><a href="../thermal/models/ic.html">打开既有中冷课</a> · 对照二级入口温度和模型给出的压缩功。</p>
+</article>
+<details>
+<summary>检查理解：都涉及压力，三者能共用一个等焓结论吗？</summary>
+<p>不能。节流题比较稳流进出口比焓，蓄能题追踪封闭气室的压缩与膨胀，中冷题含跨边界换热。先确定边界和能量传递方式，再选能量账。</p>
+</details>
+<p>模型用于离线教学比较。原课中的假设和适用范围分别见各模型。</p>
+</main>
+</body>
+</html>
