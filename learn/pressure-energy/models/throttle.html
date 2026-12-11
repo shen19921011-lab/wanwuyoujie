@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>气体节流降压，为什么不一定降温？</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf4f5;color:#183642;font:16px/1.55 system-ui,sans-serif}main{max-width:1050px;margin:auto;padding:clamp(14px,4vw,36px)}
+h1{margin:0;font-size:clamp(27px,5vw,42px);line-height:1.14}h2{font-size:19px;margin:0 0 8px}header p,.muted{color:#46636f}
+.grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:13px}section,details{background:#fff;border:1px solid #c7dade;border-radius:12px;padding:15px}
+svg{width:100%;height:auto;display:block;background:#f2f7f8;border-radius:8px}svg text{font:16px system-ui,sans-serif;fill:#183642}
+label{display:grid;gap:4px;margin:10px 0}input[type=range]{width:100%;accent-color:#086b78}select,button{min-height:42px;font:inherit;color:#184654;background:white;border:1px solid #83a1a9;border-radius:7px;padding:5px 8px}button{cursor:pointer}.buttons{display:flex;gap:7px;flex-wrap:wrap}
+dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}dl div{background:#edf5f6;border-radius:7px;padding:7px}dt{font-size:13px;color:#46636f}dd{margin:0;font-variant-numeric:tabular-nums}details{margin-top:13px}summary{cursor:pointer;font-weight:650}
+@media(max-width:710px){.grid{grid-template-columns:1fr}}
+</style>
+<main>
+<header><h1>气体节流降压，为什么不一定降温？</h1><p>保持同一压降，切换虚构的局部 μJT，观察温度变化的符号。</p></header>
+<div class="grid">
+<section>
+<h2>节流段两端的能量账</h2>
+<svg viewBox="0 0 520 215" role="img" aria-label="稳态单相气体从上游到下游，控制体内无热交换或轴功">
+<defs><marker id="flowHead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#0b7180"/></marker></defs>
+<rect x="145" y="35" width="230" height="120" rx="10" fill="none" stroke="#798e97" stroke-width="2" stroke-dasharray="5 4"/>
+<path d="M40 78H215L249 96H271L305 78H480V121H305L271 103H249L215 121H40Z" fill="#cbe6ea"/>
+<path d="M40 78H215L249 96H271L305 78H480 M40 121H215L249 103H271L305 121H480" fill="none" stroke="#557984" stroke-width="2"/>
+<path id="flowArrow" d="M60 99H458" fill="none" stroke="#0b7180" stroke-width="2" marker-end="url(#flowHead)"/>
+<text x="260" y="61" text-anchor="middle">绝热 · 无轴功</text>
+<text x="260" y="145" text-anchor="middle">节流控制体</text>
+<text id="up" x="37" y="177"></text><text id="down" x="483" y="177" text-anchor="end"></text>
+<text id="hSvg" x="260" y="202" text-anchor="middle"></text>
+</svg>
+<dl>
+<div><dt>压差 Δp = p₂−p₁</dt><dd id="dp"></dd></div><div><dt>局部 μJT</dt><dd id="mu"></dd></div>
+<div><dt>温差 ΔT = T₂−T₁</dt><dd id="dt"></dd></div><div><dt>入口 / 出口温度</dt><dd id="temp"></dd></div>
+</dl>
+<p id="status" role="status"></p>
+</section>
+<section>
+<h2>虚构单相示例</h2>
+<label for="mode">气体模型<select id="mode"><option value="ideal">理想气体 h(T)</option><option value="positive" selected>虚构局部 μJT &gt; 0</option><option value="zero">虚构局部 μJT = 0</option><option value="negative">虚构局部 μJT &lt; 0</option></select></label>
+<label>出口绝对压力（kPa）<output id="setting"></output><input id="pout" type="range" min="280" max="300" step="1" value="280"></label>
+<div class="buttons"><button id="equal" type="button">零压差</button><button id="reset" type="button">复位</button></div>
+<p class="muted">入口固定为 300 kPa（绝压）和 25 °C。μJT 数值虚构，只在这个小范围展示趋势。</p>
+</section>
+</div>
+<details><summary>等焓条件与适用边界</summary>
+<p>以稳态单进单出控制体列能量账。绝热、无轴功，忽略两端速度和高度带来的能量差，得到 h₂=h₁。节流有压降时不可逆；等焓并不意味着等熵。对理想气体，比焓只随温度变，因此等焓时同温。</p>
+<p>μJT = (∂T/∂p)ₕ。真实气体的局部示意取 ΔT≈μJTΔp，降压对应 Δp&lt;0。局部系数为零只表示一阶温差为零。本页不提供真实物性、熵值或相平衡，也不把近似温度回代为真实气体焓校核。题设为单相且不跨相变，禁止拿教学值作现场判断、操作或选型。</p>
+</details>
+</main>
+<script id="model">
+'use strict';
+const INLET_P=300,INLET_T=25;
+const COEFFICIENTS={ideal:0,positive:.01,zero:0,negative:-.01};
+function solve(mode,outlet){
+  if(!Object.hasOwn(COEFFICIENTS,mode)||!Number.isFinite(outlet)||outlet<280||outlet>INLET_P) throw new RangeError('教学输入超出范围');
+  const mu=COEFFICIENTS[mode], dp=outlet-INLET_P;
+  const dt=mu===0||dp===0?0:mu*dp;
+  return {outlet,mu,dp,dt,tout:INLET_T+dt,ideal:mode==='ideal'};
+}
+</script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const signed=(x,digits)=>(x>0?'+':'')+x.toFixed(digits);
+function render(){
+  const s=solve(el('mode').value,Number(el('pout').value));
+  el('setting').textContent=s.outlet+' kPa（绝压）';
+  el('up').textContent='入口 300 kPa';
+  el('down').textContent='出口 '+s.outlet+' kPa';
+  el('hSvg').textContent='能量账：h₂ − h₁ = 0';
+  el('flowArrow').setAttribute('visibility',s.dp<0?'visible':'hidden');
+  el('dp').textContent=signed(s.dp,0)+' kPa';
+  el('mu').textContent=s.ideal?'理想气体为 0':signed(s.mu,3)+' K/kPa（虚构）';
+  el('dt').textContent=(s.ideal?'':'≈ ')+signed(s.dt,2)+' K';
+  el('temp').textContent=INLET_T.toFixed(2)+' / '+(s.ideal?'':'≈ ')+s.tout.toFixed(2)+' °C';
+  el('status').textContent=s.dp===0?'零压差：此对照的温差为零。':
+    s.ideal?'理想气体：压力下降，比焓与温度保持不变。':
+    s.dt<0?'虚构局部系数为正，降压对应降温。':
+    s.dt>0?'虚构局部系数为负，降压对应升温。':'虚构局部系数为零，一阶近似无温变。';
+}
+el('mode').addEventListener('change',render);
+el('pout').addEventListener('input',render);
+el('equal').addEventListener('click',()=>{el('pout').value=300;render();});
+el('reset').addEventListener('click',()=>{el('mode').value='positive';el('pout').value=280;render();});
+render();
+</script>
