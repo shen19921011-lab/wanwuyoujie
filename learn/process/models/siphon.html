@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>虹吸管爬过高点，为什么驱动力看出口落差？</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf4f6;color:#193442;font:16px/1.6 system-ui,sans-serif}
+main{max-width:970px;margin:auto;padding:2rem 1rem}h1{font-size:clamp(1.65rem,5vw,2.55rem);line-height:1.22;margin:0}p{margin:.6rem 0}
+.controls{display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0}button{font:inherit;border:1px solid #77939e;background:white;color:inherit;border-radius:7px;padding:.55rem .8rem;cursor:pointer}
+button[aria-pressed=true]{background:#174e64;color:white}:focus-visible{outline:3px solid #188591;outline-offset:3px}
+figure,details{margin:0 0 .8rem;background:white;border:1px solid #c3d5dc;border-radius:12px;overflow:hidden}.drawing{overflow:auto}
+svg{display:block;width:100%;min-width:610px}svg text{fill:#193744;font:600 16px system-ui,sans-serif}.small{font-size:14px}
+figcaption,details{padding:.8rem 1rem}figcaption{border-top:1px solid #c3d5dc}.readouts{display:flex;flex-wrap:wrap;gap:.3rem 1.1rem}
+summary{cursor:pointer;font-weight:700}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>虹吸管爬过高点，为什么驱动力看出口落差？</h1>
+<p>先假定连续满管。把大水箱液面和自由排出口作为两端，两处都受大气压，水面到出口的落差决定这个模型的理想速度。</p>
+<div class="controls" aria-label="课堂对照">
+<button type="button" data-case="base" aria-pressed="true">基准</button>
+<button type="button" data-case="outlet" aria-pressed="false">出口更低</button>
+<button type="button" data-case="crest" aria-pressed="false">高点更高</button>
+<button type="button" data-case="level" aria-pressed="false">出口与液面等高</button>
+<button type="button" data-case="broken" aria-pressed="false">液柱断开</button>
+</div>
+<figure>
+<div class="drawing" tabindex="0" role="region" aria-label="虹吸水箱示意，窄屏可横向滚动">
+<svg viewBox="0 0 800 370" role="img" aria-labelledby="title desc">
+<title id="title">敞口水箱、虹吸高点与自由排出口</title>
+<desc id="desc">大水箱液面为高度基准。等径管入口位于水中，经过液面上方的高点，右端自由排至大气。液柱断开时管中高点一段无蓝色。</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#00739a"/></marker></defs>
+<rect x="71" y="165" width="218" height="119" fill="#c8eaf4"/>
+<path d="M69 120V286H291V120" fill="none" stroke="#536e7c" stroke-width="4"/>
+<path d="M70 165H708" stroke="#7593a3" stroke-dasharray="6 6" stroke-width="1.4"/>
+<text x="76" y="149">大水箱液面 A</text><text x="75" y="311">敞口 · 大气压</text>
+<path id="tube-outline" fill="none" stroke="#456775" stroke-width="19" stroke-linejoin="round"/>
+<path id="tube-interior" fill="none" stroke="#f3f8fa" stroke-width="13" stroke-linejoin="round"/>
+<path id="tube-water" fill="none" stroke="#2299b7" stroke-width="10" stroke-linejoin="round"/>
+<path id="flow-direction" fill="none" stroke="#00739a" stroke-width="3" marker-end="url(#arrow)"/>
+<circle id="crest-dot" cx="396" r="5" fill="#185268"/>
+<text id="crest-label" x="335">管内高点 B</text>
+<circle id="outlet-dot" cx="682" r="4" fill="#185268"/>
+<text id="outlet-label" x="561">自由排出口 C · 大气压</text>
+<text x="75" y="343" class="small">同径管，蓝色表示管内连续水段，图上长度为示意。</text>
+</svg>
+</div>
+<figcaption>
+<div class="readouts">
+<span>出口落差 D <strong id="drop"></strong></span>
+<span>高点高差 H <strong id="height"></strong></span>
+<span>理想速度 v* <strong id="speed"></strong></span>
+<span>高点表压水头 p*</span><strong id="pressure"></strong>
+</div>
+<p id="result" aria-live="polite"></p>
+</figcaption>
+</figure>
+<details>
+<summary>展开课堂能量账</summary>
+<p>高度以同一个抽象长度单位归一化，D 为液面高于出口的高度，H 为高点高于液面的高度。速度以 √(gL) 归一化，高点表压以 ρgL 归一化，其中 L 为参考长度。忽略损失、液面速度近似为零且管内同径满水时，A → C 给出 v* = √(2D)；A → B 给出 p* = −H − (v*)²/2 = −H − D。</p>
+<p>出口与液面等高时，理想正向速度为零。断液柱后，A 到 C 之间不再存在本模型假定的连续满管水流。</p>
+</details>
+<p>清水课堂示意。只比较理想速度与高点压力变化，不用于判断最大高度、空化、真实流量或实际布置。</p>
+</main>
+<script>
+const cases = {
+  base:{drop:1,height:1,full:true,text:'基准。水面至出口落差为 1，高点比液面高 1。'},
+  outlet:{drop:2,height:1,full:true,text:'只降低出口。两端落差增大，理想速度提高，高点表压水头也进一步降低。'},
+  crest:{drop:1,height:2,full:true,text:'只抬高高点，出口落差与基准相同。理想速度保持不变，高点表压水头更低。'},
+  level:{drop:0,height:1,full:true,text:'出口与液面等高，理想正向速度为零。高点仍可有低于大气压的静水压力。'},
+  broken:{drop:1,height:1,full:false,text:'液柱不连续。满管能量账不适用，速度和高点压力读数不输出。'}
+};
+const el = id => document.getElementById(id);
+const buttons = document.querySelectorAll('[data-case]');
+function solve(example) {
+  if (!example.full) return null;
+  return {speed:Math.sqrt(2*example.drop), pressure:-example.height-example.drop};
+}
+function render(name) {
+  const config=cases[name];
+  const s=solve(config);
+  for(const button of buttons) button.setAttribute('aria-pressed',String(button.dataset.case===name));
+  const top=165-38*config.height, end=165+38*config.drop;
+  const left='M208 247V'+(top+29)+'Q208 '+top+' 240 '+top+'H365';
+  const right='M427 '+top+'H625Q656 '+top+' 656 '+(top+30)+'V'+(end-12)+'Q656 '+end+' 669 '+end+'H682';
+  const whole=left+'H427'+right.replace(/^M427 \d+/,'');
+  el('tube-outline').setAttribute('d',whole);
+  el('tube-interior').setAttribute('d',whole);
+  el('tube-water').setAttribute('d',config.full?whole:left+' '+right);
+  el('flow-direction').setAttribute('d','M694 '+end+'H726');
+  el('flow-direction').toggleAttribute('hidden',!s||s.speed===0);
+  el('crest-dot').setAttribute('cy',top);
+  el('crest-label').setAttribute('y',top-15);
+  el('outlet-dot').setAttribute('cy',end);
+  el('outlet-label').setAttribute('y',end+35);
+  el('drop').textContent=String(config.drop);
+  el('height').textContent=String(config.height);
+  el('speed').textContent=s?s.speed.toFixed(2):'不适用';
+  el('pressure').textContent=s?s.pressure.toFixed(2):'不适用';
+  el('result').textContent=config.text;
+}
+for(const button of buttons) button.addEventListener('click',()=>render(button.dataset.case));
+render('base');
+</script>
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>隔膜蓄能器如何隔开气液并储放能量？</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef4f6;color:#193340;font:16px/1.6 system-ui,sans-serif}
+main{max-width:930px;margin:auto;padding:2rem 1rem}h1{font-size:clamp(1.65rem,5vw,2.55rem);line-height:1.22;margin:0}p{margin:.55rem 0}
+.controls{display:flex;gap:.5rem;flex-wrap:wrap;margin:1rem 0}
+button{font:inherit;border:1px solid #748c95;background:white;color:inherit;border-radius:7px;padding:.55rem .8rem;cursor:pointer}
+button[aria-pressed=true]{background:#174b61;color:white}
+:focus-visible{outline:3px solid #168892;outline-offset:3px}
+figure{margin:0;background:white;border:1px solid #c4d5db;border-radius:12px;overflow:hidden}
+.drawing{overflow:auto}svg{display:block;width:100%;min-width:490px}svg text{font:600 17px system-ui,sans-serif;fill:#193340}
+figcaption{border-top:1px solid #c4d5db;padding:.8rem 1rem;min-height:5rem}
+.readout{display:flex;flex-wrap:wrap;gap:.5rem 1.2rem;margin:.7rem 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>隔膜蓄能器如何隔开气液并储放能量？</h1>
+<p>隔膜传递两侧的作用力，也保持气液分隔。进液压缩封闭气室，回液时气体膨胀，推动隔膜把液体从同一液口送回。</p>
+<div class="controls" aria-label="教学状态">
+<button type="button" id="charge" aria-pressed="false">进液一步</button>
+<button type="button" id="hold" aria-pressed="true">停留</button>
+<button type="button" id="return" aria-pressed="false">回液一步</button>
+<button type="button" id="reset">复位</button>
+</div>
+<div class="readout">
+<span>状态 <strong id="mode">停留</strong></span>
+<span>气室体积分数 <strong id="vg">0.50</strong></span>
+<span>液室体积分数 <strong id="vl">0.50</strong></span>
+</div>
+<figure>
+<div class="drawing" tabindex="0" role="region" aria-label="隔膜蓄能器剖视，窄屏可横向滚动">
+<svg viewBox="0 0 640 365" role="img" aria-labelledby="title desc">
+<title id="title">固定壳体、连续柔性隔膜和单液口</title>
+<desc id="desc">上部是封闭气室，下部液室接通唯一液口。弯曲隔膜两端固定于壳壁，气液填色共享完整边界。进液和回液箭头仅在液口管段。</desc>
+<defs><marker id="flow-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#176f9e"/></marker></defs>
+<path id="gas" d="M150 165L150 106Q150 50 206 50H424Q480 50 480 106V165C370 165 260 165 150 165Z" fill="#f8ddb3"/>
+<path id="liquid" d="M150 165C260 165 370 165 480 165V224Q480 280 424 280H336V347H294V280H206Q150 280 150 224Z" fill="#c3e7f5"/>
+<path id="shell" d="M294 347V280H206Q150 280 150 224V106Q150 50 206 50H424Q480 50 480 106V224Q480 280 424 280H336V347" fill="none" stroke="#43606d" stroke-width="5" stroke-linejoin="round"/>
+<path id="membrane" d="M150 165C260 165 370 165 480 165" fill="none" stroke="#143f55" stroke-width="5"/>
+<circle cx="150" cy="165" r="5" fill="#143f55"/><circle cx="480" cy="165" r="5" fill="#143f55"/>
+<text x="229" y="84">封闭气室</text><text x="231" y="263">液室</text><text x="500" y="170">隔膜固定边缘</text>
+<path d="M486 165H495" stroke="#43606d" stroke-width="2"/>
+<text x="357" y="332">液口</text>
+<path id="flow" d="M315 344V293" marker-end="url(#flow-arrow)" fill="none" stroke="#176f9e" stroke-width="4" hidden="hidden"/>
+</svg>
+</div>
+<figcaption id="explanation" aria-live="polite">停留时没有液口进出，气室和液室体积保持当前值。</figcaption>
+</figure>
+<p>体积分数是无量纲示意。每次点击只演示一步，箭头表示刚发生的流向。图中的起点、终点和曲率仅用于教学，不代表设备工况或允许边界。</p>
+</main>
+<script>
+const el = id => document.getElementById(id);
+const messages = {
+  charge: '液体从下方液口进入，隔膜向气室弯曲，气体体积缩小。液体对隔膜做功，能量储存在受压缩的气体中。',
+  hold: '停留时没有液口进出，气室和液室体积保持当前值。',
+  return: '气体膨胀，推动隔膜向液室弯曲，液体从同一液口流出。气体对液体做功，将储存的能量送回液路。'
+};
+const names = {charge:'进液',hold:'停留',return:'回液'};
+let level = 0;
+function geometry(n) {
+  const y = 165 - 39*n;
+  return {
+    membrane: 'M150 165C260 '+y+' 370 '+y+' 480 165',
+    gas: 'M150 165L150 106Q150 50 206 50H424Q480 50 480 106V165C370 '+y+' 260 '+y+' 150 165Z',
+    liquid: 'M150 165C260 '+y+' 370 '+y+' 480 165V224Q480 280 424 280H336V347H294V280H206Q150 280 150 224Z'
+  };
+}
+function render(mode) {
+  for (const [id,d] of Object.entries(geometry(level))) el(id).setAttribute('d',d);
+  for (const id of Object.keys(names)) el(id).setAttribute('aria-pressed',String(id===mode));
+  el('mode').textContent = names[mode];
+  el('vg').textContent = (0.5-level*0.09).toFixed(2);
+  el('vl').textContent = (0.5+level*0.09).toFixed(2);
+  el('flow').setAttribute('d',mode==='return' ? 'M315 293V344' : 'M315 344V293');
+  el('flow').toggleAttribute('hidden',mode==='hold');
+  el('charge').disabled = level===2;
+  el('return').disabled = level===-2;
+  el('explanation').textContent = messages[mode];
+}
+el('charge').addEventListener('click', () => { if (level<2) { level++; render('charge'); } });
+el('return').addEventListener('click', () => { if (level>-2) { level--; render('return'); } });
+el('hold').addEventListener('click', () => render('hold'));
+el('reset').addEventListener('click', () => { level=0; render('hold'); });
+render('hold');
+</script>
+</body>
+</html>
