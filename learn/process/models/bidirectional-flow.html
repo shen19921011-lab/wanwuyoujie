@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>净累计为零，为什么管里实际来回流过很多？</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf4f5;color:#183842;font:16px/1.55 system-ui,sans-serif}
+main{max-width:920px;margin:auto;padding:clamp(14px,4vw,36px)}h1{margin:0;font-size:clamp(26px,5vw,42px);line-height:1.14}
+h2{font-size:20px;margin:0 0 8px}header p,.muted{color:#48646d}section,details{background:white;border:1px solid #c6dadf;border-radius:12px;padding:15px;margin-top:13px}
+svg{display:block;width:100%;max-height:450px;background:#f2f7f8;border-radius:8px}svg text{font:16px system-ui,sans-serif;fill:#183842}
+button{font:inherit;color:#174653;background:white;border:1px solid #82a1a7;border-radius:7px;min-height:42px;padding:5px 8px;cursor:pointer}
+label{display:grid;gap:4px;margin:9px 0}input{width:100%;accent-color:#087381}.buttons{display:flex;flex-wrap:wrap;gap:7px}
+dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}dl div{background:#edf5f6;padding:7px;border-radius:7px}dt{font-size:13px;color:#48646d}dd{margin:0;font-variant-numeric:tabular-nums}summary{cursor:pointer;font-weight:650}
+@media(max-width:560px){dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<main>
+<header><h1>净累计为零，为什么管里实际来回流过很多？</h1><p>拖动时间游标。上图是带符号的瞬时流量，下图对比净量和总通过量。</p></header>
+<section>
+<h2>一段假想水流的流量与累计</h2>
+<svg viewBox="0 0 620 345" role="img" aria-label="上图正二、零、负三的分段流量，下图净量先增后减，总通过量始终不减">
+<path d="M60 40V148H570 M60 78H570 M60 204V300H570 M60 252H570 M60 204H570" fill="none" stroke="#b9cdd2"/>
+<text x="61" y="25">瞬时流量（L/s）</text><text x="52" y="45" text-anchor="end">+2</text><text x="52" y="84" text-anchor="end">0</text><text x="52" y="140" text-anchor="end">−3</text>
+<text x="61" y="187">累计量（L）</text><text x="52" y="210" text-anchor="end">12</text><text x="52" y="258" text-anchor="end">6</text><text x="52" y="306" text-anchor="end">0</text>
+<text x="60" y="322" text-anchor="middle">0</text><text x="315" y="322" text-anchor="middle">3</text><text x="400" y="322" text-anchor="middle">4</text><text x="570" y="322" text-anchor="end">6 s</text>
+<path id="rateLine" fill="none" stroke="#235e75" stroke-width="3"/>
+<path id="netLine" fill="none" stroke="#965329" stroke-width="3" stroke-dasharray="7 4"/>
+<path id="grossLine" fill="none" stroke="#127b73" stroke-width="3"/>
+<line id="cursor" y1="33" y2="300" stroke="#354a55" stroke-dasharray="3 5"/>
+<circle id="qPoint" r="5" fill="#235e75" stroke="white"/>
+<circle id="netPoint" r="5" fill="#965329" stroke="white"/>
+<circle id="grossPoint" r="4" fill="#127b73" stroke="white"/>
+</svg>
+<p class="muted">蓝线：瞬时流量。橙虚线：净量。绿实线：总通过量。累计曲线重合时仍可用下方读数比较。</p>
+<label>读图时间 <output id="timeValue"></output><input id="time" type="range" min="0" max="6" step=".1" value="6"></label>
+<div class="buttons"><button id="zero" type="button">查看零流量段</button><button id="reverse" type="button">查看反向途中</button><button id="end" type="button">查看全程</button><button id="reset" type="button">复位到起点</button></div>
+<dl><div><dt>正向累计</dt><dd id="forward"></dd></div><div><dt>反向累计（绝对值）</dt><dd id="back"></dd></div><div><dt>净量＝正−反</dt><dd id="net"></dd></div><div><dt>总通过量＝正＋反</dt><dd id="gross"></dd></div></dl>
+<p id="status" role="status"></p>
+</section>
+<details><summary>逐段积分与使用边界</summary>
+<p>以约定正方向为准：0–3 s 为 +2 L/s，3–4 s 为零，4–6 s 为 −3 L/s。每段只累加截至游标的已过部分。正流量的面积计入正向量，负流量面积的绝对值计入反向量。净量积分 q(t)，总通过量积分 |q(t)|。</p>
+<p>总通过量统计穿越同一截面各次通过的体积。同一水团往返也可能被计两次。端点切换按右侧新段读数，6 s 为示例结束，结束后流量取零。本课仅用于量纲与定义辨析，不对应特定表计的实现、配置或计费。</p></details>
+</main>
+<script id="model">
+'use strict';
+const SEGMENTS=[[0,3,2],[3,4,0],[4,6,-3]];
+function sample(t){
+  if(!Number.isFinite(t)||t<0||t>6) throw new RangeError('教学时间无效');
+  let forward=0,back=0,rate=0;
+  for(const [start,end,q] of SEGMENTS){
+    const elapsed=Math.max(0,Math.min(t,end)-start);
+    forward+=Math.max(q,0)*elapsed;
+    back+=Math.max(-q,0)*elapsed;
+    if(t>=start&&t<end) rate=q;
+  }
+  return {forward,back,net:forward-back,gross:forward+back,rate};
+}
+</script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const x=t=>60+85*t, yRate=q=>78-19*q, yTotal=v=>300-8*v;
+const ends=[0,...SEGMENTS.map(s=>s[1])];
+const ratePoints=[[0,yRate(sample(0).rate)]];
+for(const [,end,q] of SEGMENTS) ratePoints.push([end,yRate(q)],[end,yRate(sample(end).rate)]);
+const path=points=>points.map(([t,y],i)=>(i?'L':'M')+x(t)+','+y).join(' ');
+el('rateLine').setAttribute('d',path(ratePoints));
+for(const key of ['net','gross']) el(key+'Line').setAttribute('d',path(ends.map(t=>[t,yTotal(sample(t)[key])])));
+function render(){
+  const t=Number(el('time').value),s=sample(t),pos=x(t);
+  el('timeValue').textContent=t.toFixed(1)+' s';
+  for(const key of ['forward','back','net','gross']) el(key).textContent=s[key].toFixed(2)+' L';
+  el('cursor').setAttribute('x1',pos);el('cursor').setAttribute('x2',pos);
+  for(const [id,y] of [['qPoint',yRate(s.rate)],['netPoint',yTotal(s.net)],['grossPoint',yTotal(s.gross)]]){
+    el(id).setAttribute('cx',pos);el(id).setAttribute('cy',y);
+  }
+  const q=(s.rate>0?'+':'')+s.rate+' L/s';
+  el('status').textContent=t===6?'全程结束：净量归零，截面累计通过 12 L。':
+    s.rate===0?'瞬时流量 '+q+'，累计量保持不变。':
+    s.rate<0?'瞬时流量 '+q+'，净量下降，总通过量继续增加。':
+    '瞬时流量 '+q+'，正向量、净量和总通过量都在增加。';
+}
+for(const [id,t] of Object.entries({zero:3.5,reverse:5,end:6,reset:0})){
+  el(id).addEventListener('click',()=>{el('time').value=t;render();});
+}
+el('time').addEventListener('input',render);
+render();
+</script>
