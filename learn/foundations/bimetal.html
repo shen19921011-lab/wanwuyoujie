@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>两个金属都伸长，为什么双金属片会弯？</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf4f5;color:#183642;font:16px/1.55 system-ui,sans-serif}main{max-width:1000px;margin:auto;padding:clamp(14px,4vw,36px)}h1{margin:0;font-size:clamp(26px,5vw,42px);line-height:1.13}h2{margin:0 0 8px;font-size:20px}header p,.muted{color:#48646e}
+.grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:13px}section,details{padding:15px;background:white;border:1px solid #c7dade;border-radius:12px}
+svg{display:block;width:100%;height:auto;background:#f1f7f8;border-radius:8px}svg text{font:16px system-ui,sans-serif;fill:#183642}
+label{display:grid;gap:4px;margin:10px 0}input{width:100%;accent-color:#0b6d79}select,button{font:inherit;min-height:42px;padding:5px 8px;background:#fff;color:#174653;border:1px solid #81a0a6;border-radius:7px}button{cursor:pointer}.buttons{display:flex;flex-wrap:wrap;gap:7px}
+details{margin-top:13px}summary{cursor:pointer;font-weight:650}
+@media(max-width:710px){.grid{grid-template-columns:1fr}}
+</style>
+<main>
+<header><h1>两个金属都伸长，为什么双金属片会弯？</h1><p>比较自由伸长的差别，再看黏在一起的两层如何弯成一体。</p></header>
+<div class="grid">
+<section>
+<h2>双金属片剖视（左端固定）</h2>
+<svg viewBox="0 0 500 300" role="img" aria-label="两层黏合的截面示意，箭头标出自由端相对初始位置的弯曲方向">
+<defs><marker id="arrowHead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#395864"/></marker></defs>
+<path d="M52 150H398" stroke="#72929b" stroke-dasharray="5 5"/>
+<path id="upper" fill="#c37948"/><path id="lower" fill="#4c90aa"/><path id="bond" fill="none" stroke="#173642" stroke-width="1.4"/>
+<rect x="29" y="128" width="25" height="44" rx="3" fill="#46636e"/>
+<line id="arrow" x1="435" x2="435" y1="150" stroke="#395864" stroke-width="3" marker-end="url(#arrowHead)"/>
+<text id="arrowText" x="438" y="112" text-anchor="middle"></text>
+</svg>
+<p class="muted">橙色为上层，蓝色为下层，黑线为黏合界面。虚线是未弯曲参考，箭头表示自由端偏转方向。</p>
+<p id="result" role="status"></p>
+</section>
+<section>
+<h2>改变温度或交换材料</h2>
+<label>相对初始温度变化 <output id="tempOut"></output><input id="temp" type="range" min="-40" max="40" step="5" value="30"></label>
+<label>两层材料<select id="layout"><option value="top">上层膨胀系数较大</option><option value="bottom">下层膨胀系数较大</option><option value="equal">两层膨胀系数相等</option></select></label>
+<div class="buttons"><button id="heat" type="button">升温</button><button id="cool" type="button">降温</button><button id="reset" type="button">回到初始温度</button></div>
+<p id="strain"></p>
+</section>
+</div>
+<details><summary>为什么高膨胀层会在外侧？</summary>
+<p>两层各自自由伸缩时，长度变化的比例是 αΔT。升温时两层都想伸长，α 较大的那层想伸得更多。黏合界面要求两层共同变形，长度需求较大的那层位于较长的外弧。降温时，α 较大的那层想缩得更多，内外侧随之互换。</p>
+<p>图只示意方向，曲率和图中尺寸均为任意绘图比例。自由伸缩值只作对照，未计算黏合后的实际应变、应力、尺寸或仪表校准。</p>
+</details>
+</main>
+<script id="model">
+'use strict';
+const L=330;
+function shape(dt,layout){
+  const coefficients={top:[18,8],bottom:[8,18],equal:[13,13]};
+  if(!Number.isFinite(dt)||Math.abs(dt)>40||!Object.hasOwn(coefficients,layout))throw new RangeError('教学参数无效');
+  const [top,lower]=coefficients[layout];
+  const turn=(top-lower)*dt*0.0018;
+  return {top,lower,turn,outer:turn>0?'upper':turn<0?'lower':null};
+}
+function pointAt(turn,u,offset){
+  if(turn===0)return [54+L*u,150+offset];
+  const a=turn*u,r=L/turn;
+  return [54+(r-offset)*Math.sin(a),150+r*(1-Math.cos(a))+offset*Math.cos(a)];
+}
+function path(turn,outer,inner){
+  const start=Array.from({length:33},(_,i)=>pointAt(turn,i/32,outer));
+  const finish=inner===undefined?[]:Array.from({length:33},(_,i)=>pointAt(turn,1-i/32,inner));
+  return [...start,...finish].map(([x,y],i)=>(i?'L':'M')+x.toFixed(3)+','+y.toFixed(3)).join(' ')+(finish.length?'Z':'');
+}
+</script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+function render(){
+  const dt=Number(el('temp').value);
+  const s=shape(dt,el('layout').value);
+  el('tempOut').textContent=(dt>0?'+':'')+dt+' K';
+  el('upper').setAttribute('d',path(s.turn,-9,0));
+  el('lower').setAttribute('d',path(s.turn,0,9));
+  el('bond').setAttribute('d',path(s.turn,0));
+  el('arrow').setAttribute('visibility',s.outer?'visible':'hidden');
+  el('arrow').setAttribute('y2',s.turn>0?191:109);
+  el('arrowText').textContent=s.turn>0?'向下':s.turn<0?'向上':'无弯曲';
+  el('result').textContent=s.outer?'自由端'+el('arrowText').textContent+'偏转，'+(s.outer==='upper'?'上层':'下层')+'在较长的外弧。':
+    dt===0?'温度变化为零，两层无差异伸缩。':'两层热膨胀系数相等，无差异伸缩。';
+  const pct=alpha=>(alpha*dt/10000).toFixed(3)+'%';
+  el('strain').textContent='若两层分开自由伸缩，上层 '+pct(s.top)+'，下层 '+pct(s.lower)+'。';
+}
+for(const [id,t] of [['heat',30],['cool',-30],['reset',0]])el(id).addEventListener('click',()=>{el('temp').value=t;render();});
+el('temp').addEventListener('input',render);
+el('layout').addEventListener('change',render);
+render();
+</script>

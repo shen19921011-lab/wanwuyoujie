@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>单水箱重力排液｜水头与流量</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf4f5;color:#183441;font:16px/1.55 system-ui,sans-serif}
+main{max-width:1020px;margin:auto;padding:clamp(14px,4vw,36px)}h1{margin:0;font-size:clamp(27px,5vw,43px);line-height:1.14}h2{font-size:20px;margin:0 0 10px}
+header p,.muted{color:#49636d}.grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:13px}
+section,details{padding:15px;border:1px solid #c8dbde;border-radius:12px;background:white}
+svg{display:block;width:100%;height:auto;background:#f2f8f9;border-radius:8px}svg text{fill:#183441;font:15px system-ui,sans-serif}
+label{display:grid;gap:4px;margin-bottom:10px}select,button{font:inherit;color:#164953;background:#fff;border:1px solid #799fa6;border-radius:7px;min-height:42px;padding:5px 9px}button{cursor:pointer}button.primary{background:#115f6c;color:white}button:disabled{opacity:.48;cursor:default}
+.buttons{display:flex;gap:6px;flex-wrap:wrap}
+dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:0}dl div{padding:7px;background:#edf5f5;border-radius:7px}dt{font-size:13px;color:#415f68}dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+details{margin-top:13px}summary{font-weight:650;cursor:pointer}
+@media(max-width:700px){.grid{grid-template-columns:1fr}}
+</style>
+<main>
+<header><h1>单水箱重力排液</h1><p>同一小孔，液面越低，流量越小。对照初始水头和四分之一水头的读数。</p></header>
+<div class="grid">
+<section>
+<h2>敞口恒截面水箱</h2>
+<svg viewBox="0 0 460 250" role="img" aria-label="敞口水箱和底部出口，液位下降时排液箭头减弱">
+<defs><marker id="out" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#0b7586"/></marker></defs>
+<rect id="water" x="96" width="212" fill="#8ed1e4"/>
+<path d="M94 43 V193 H191 M211 193 H310 V43" fill="none" stroke="#425f6c" stroke-width="3"/>
+<line x1="124" x2="284" y1="157" y2="157" stroke="#305f70" stroke-dasharray="5 4"/>
+<text x="284" y="151" text-anchor="end">¼ 初始水头</text>
+<text x="202" y="30" text-anchor="middle">敞口，液面与出口同气压</text>
+<line id="closed" x1="191" x2="211" y1="193" y2="193" stroke="#425f6c" stroke-width="3"/>
+<path id="jet" d="M201 195V232" marker-end="url(#out)" fill="none" stroke="#0b7586"/>
+<text x="235" y="224">自由小孔</text>
+</svg>
+<dl>
+<div><dt>相对水头 h*</dt><dd id="head"></dd></div>
+<div><dt>归一流量 q* = −dh*/dt*</dt><dd id="flow"></dd></div>
+<div><dt>流量 / 同孔初始流量</dt><dd id="ratio"></dd></div>
+<div><dt>相对时间 t*</dt><dd id="time"></dd></div>
+<div><dt>剩余量 / 累计排出量</dt><dd id="ledger"></dd></div>
+<div><dt>液量衡算残差</dt><dd id="error"></dd></div>
+</dl>
+</section>
+<section>
+<h2>教学条件</h2>
+<label for="opening">小孔大小（相对教学系数）
+<select id="opening"><option value="0">零孔口</option><option value="0.25">较小，k = 0.25</option><option value="0.5" selected>基准，k = 0.5</option><option value="0.75">较大，k = 0.75</option></select></label>
+<div class="buttons">
+<button class="primary" type="button" id="play">播放</button>
+<button type="button" id="quarter">查看 ¼ 水头</button>
+<button type="button" id="reset">复位</button>
+</div>
+<p id="status" role="status"></p>
+<p class="muted">换孔口时从初始水头重新开始。点击「查看 ¼ 水头」定位到该工况的对应时刻并暂停。</p>
+</section>
+</div>
+<details><summary>方程与适用边界</summary>
+<p>理想化假设：小孔作为水头零点，水箱恒截面、无进料，液面与出口同气压，忽略损失，液面速度相对出流可忽略。令 k 表示孔口大小对应的无量纲系数，h* = max(0, 1−k·t*)²，q* = 2k√h*。剩余液量等于 h*，累计排出量 D* = 1−h*，均以初始液量归一。</p>
+<p>同一非零孔口的水头降为 ¼ 时，流量是初始的一半。零孔口时流量为零，比例因分母为零而不显示。排空后液位与流量都为零。外加驱动形成的恒流属于另一种边界条件。全为虚构无量纲教学，禁止用于真实尺寸、排液耗时或现场操作。</p>
+</details>
+</main>
+<script id="model">
+'use strict';
+function sample(k,t){
+  if(!Number.isFinite(k)||!Number.isFinite(t)||k<0||t<0) throw new RangeError('无效教学参数');
+  const root=k>0&&t>=1/k?0:Math.max(0,1-k*t);
+  const head=root*root;
+  const flow=2*k*root;
+  const drained=1-head;
+  return {head,flow,drained,ratio:k===0?null:root,error:head+drained-1};
+}
+</script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+let t=0;
+let timer=null;
+const k=()=>Number(el('opening').value);
+const fmt=n=>n.toFixed(3);
+function stop(){
+  clearInterval(timer);
+  timer=null;
+}
+function render(){
+  const rate=k();
+  const s=sample(rate,t);
+  const height=144*s.head;
+  el('water').setAttribute('y',193-height);
+  el('water').setAttribute('height',height);
+  el('closed').setAttribute('visibility',rate===0?'visible':'hidden');
+  el('jet').setAttribute('visibility',s.flow>0?'visible':'hidden');
+  el('jet').setAttribute('opacity',Math.min(1,0.2+0.5*s.flow));
+  el('jet').setAttribute('stroke-width',2+1.5*s.flow);
+  el('head').textContent=fmt(s.head);
+  el('flow').textContent=fmt(s.flow);
+  el('ratio').textContent=s.ratio===null?'—（初始流量为零）':fmt(s.ratio);
+  el('time').textContent=fmt(t);
+  el('ledger').textContent=fmt(s.head)+' / '+fmt(s.drained);
+  el('error').textContent=s.error.toExponential(2);
+  if(rate===0||s.head===0) stop();
+  el('quarter').disabled=rate===0;
+  el('play').disabled=rate===0||s.head===0;
+  el('play').textContent=timer===null?'播放':'暂停';
+  el('status').textContent=rate===0?'孔口为零，液量保持初值。':
+    s.head===0?'已排空，液位与流量保持为零。':
+    timer===null?'当前时刻已暂停，可继续播放。':'排液中：水头下降，流量随之减小。';
+}
+function advance(){
+  const rate=k();
+  if(timer===null||rate===0) return;
+  t=Math.min(1/rate,t+0.02);
+  render();
+}
+function reset(){
+  stop();
+  t=0;
+  render();
+}
+el('play').addEventListener('click',()=>{
+  if(el('play').disabled) return;
+  if(timer===null) timer=setInterval(advance,45);
+  else stop();
+  render();
+});
+el('opening').addEventListener('change',reset);
+el('reset').addEventListener('click',reset);
+el('quarter').addEventListener('click',()=>{
+  if(k()===0) return;
+  stop();
+  t=0.5/k();
+  render();
+});
+reset();
+</script>

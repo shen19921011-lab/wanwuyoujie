@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>流速大小不变，为什么转弯仍需要力？</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf4f5;color:#173845;font:16px/1.55 system-ui,sans-serif}
+main{max-width:1050px;margin:auto;padding:clamp(14px,4vw,36px)}h1{font-size:clamp(26px,5vw,43px);line-height:1.14;margin:0}h2{font-size:20px;margin:0 0 9px}
+header p,.muted{color:#476370}.grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:13px}.forces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+section,details{background:#fff;border:1px solid #c7dadd;border-radius:12px;padding:14px}
+svg{display:block;width:100%;height:auto;background:#f2f7f8;border-radius:8px}svg text{font:15px system-ui,sans-serif;fill:#173845}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.fields label{display:grid;font-size:14px;gap:3px}input,button{font:inherit}input[type=number],button{min-width:0;min-height:42px;background:#fff;color:#174553;border:1px solid #809fa6;border-radius:7px;padding:5px 8px}button{cursor:pointer}
+.buttons{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}.force{padding:7px;background:#edf5f6;border-radius:7px;font-size:14px}.force svg{margin:4px 0}.force output{display:block;font-variant-numeric:tabular-nums}
+details{margin-top:13px}summary{cursor:pointer;font-weight:650}
+@media(max-width:720px){.grid{grid-template-columns:1fr}}@media(max-width:410px){.forces{grid-template-columns:1fr}.force svg{max-width:140px}}
+</style>
+<main>
+<header><h1>流速大小不变，为什么转弯仍需要力？</h1><p>选中管内流体为控制体。先看同速、零表压的转弯，再把两端表压同时提高。</p></header>
+<div class="grid">
+<section>
+<h2>流体控制体（水平俯视）</h2>
+<svg viewBox="0 0 430 300" role="img" aria-label="从左侧正 x 方向进入，流体向出口角度转弯，蓝色箭头表示流速方向">
+<defs><marker id="motionHead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#087486"/></marker></defs>
+<path id="pipe" fill="none" stroke="#91b1bd" stroke-width="31"/>
+<path id="core" fill="none" stroke="#d9eff3" stroke-width="27"/>
+<line x1="38" y1="150" x2="101" y2="150" stroke="#087486" stroke-width="3" marker-end="url(#motionHead)"/>
+<line id="outlet" stroke="#087486" stroke-width="3" marker-end="url(#motionHead)"/>
+<text x="37" y="188">入口 +x</text><text id="endLabel"></text>
+<path d="M339 246H397 M339 246V209" stroke="#658491" fill="none"/>
+<text x="400" y="251">+x</text><text x="328" y="202">+y</text>
+</svg>
+<p>动量通量差 = 流体所受合力 <b id="momentum"></b></p>
+<div class="forces">
+<div class="force">
+<label><input id="showPressure" type="checkbox" checked> 截面压力合力</label>
+<svg viewBox="0 0 120 90" aria-label="截面压力合力向量"><defs><marker id="pHead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#966127"/></marker></defs><path d="M12 45H108 M60 8V82" stroke="#c0d3d8"/><line id="pressureArrow" x1="60" y1="45" stroke="#966127" stroke-width="3" marker-end="url(#pHead)"/></svg>
+<output id="pressure"></output></div>
+<div class="force">
+<label><input id="showWall" type="checkbox" checked> 壁对流体</label>
+<svg viewBox="0 0 120 90" aria-label="管壁作用在流体上的力向量"><defs><marker id="wHead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#2e6b66"/></marker></defs><path d="M12 45H108 M60 8V82" stroke="#c0d3d8"/><line id="wallArrow" x1="60" y1="45" stroke="#2e6b66" stroke-width="3" marker-end="url(#wHead)"/></svg>
+<output id="wall"></output></div>
+<div class="force">
+<label><input id="showReaction" type="checkbox" checked> 流体对壁</label>
+<svg viewBox="0 0 120 90" aria-label="流体作用在管壁上的反力向量"><defs><marker id="rHead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#77538b"/></marker></defs><path d="M12 45H108 M60 8V82" stroke="#c0d3d8"/><line id="reactionArrow" x1="60" y1="45" stroke="#77538b" stroke-width="3" marker-end="url(#rHead)"/></svg>
+<output id="reaction"></output></div>
+</div>
+<p class="muted">三个力图共用当前比例尺，分量顺序为 (x, y)，零向量无箭头。流体对壁的反力不再加回流体受力。</p>
+</section>
+<section>
+<h2>虚构教学输入</h2>
+<div class="fields">
+<label>出口角 θ（°）<input id="angle" type="number" min="-90" max="90" step="any" value="90"></label>
+<label>等截面速度大小 V*<input id="speed" type="number" min="0" max="5" step="any" value="2"></label>
+<label>入口表压 pᵢₙ,g*<input id="pin" type="number" min="-10" max="10" step="any" value="0"></label>
+<label>出口表压 pₒᵤₜ,g*<input id="pout" type="number" min="-10" max="10" step="any" value="0"></label>
+</div>
+<div class="buttons"><button id="straight" type="button">直管等压</button><button id="pure" type="button">转弯 · 零表压</button><button id="offset" type="button">转弯 · 同加表压</button></div>
+<p id="status" role="status"></p>
+<p class="muted">密度和截面积归一为 1。正角从 +x 朝 +y，表压相对同一均匀环境。</p>
+</section>
+</div>
+<details><summary>控制体方程与适用范围</summary>
+<p>水平、稳态、等截面、不可压，截面速度用均匀平均值。入口方向 eᵢₙ=(1,0)，出口方向 eₒᵤₜ=(cosθ,sinθ)。流体合力等于动量通量差 ṁ(Vₒᵤₜ−Vᵢₙ)。截面压力合力为 pᵢₙ,g A eᵢₙ−pₒᵤₜ,g A eₒᵤₜ。相减得壁对流体的作用分量，流体对壁取反号。</p>
+<p>壁力按相同环境表压基准表达，已扣除统一环境压力的基准载荷。两端同加表压会改变弯管截面压力合力，动量通量仍由速度决定。本课把输入作为独立代数条件，不校核能量、阻力或真实系统能否实现这些条件。禁止用于管道或支撑设计与水锤分析。</p>
+</details>
+</main>
+<script id="model">
+'use strict';
+function solve(angle,speed,pin,pout){
+  if(![angle,speed,pin,pout].every(Number.isFinite)||Math.abs(angle)>90||speed<0) throw new RangeError('教学输入无效');
+  const radians=angle*Math.PI/180;
+  const cosine=Math.abs(angle)===90?0:Math.cos(radians);
+  const sine=Math.sin(radians);
+  const momentum=[speed*speed*(cosine-1),speed*speed*sine];
+  const pressure=[pin-pout*cosine,-pout*sine];
+  const wall=momentum.map((value,i)=>value-pressure[i]);
+  return {momentum,pressure,wall,reaction:wall.map(value=>value===0?0:-value),cosine,sine};
+}
+</script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const fields=['angle','speed','pin','pout'];
+const forces=['pressure','wall','reaction'];
+const toggles=['showPressure','showWall','showReaction'];
+const fmt=value=>Math.abs(value)<.0005?'0.000':value.toFixed(3);
+const pair=v=>'('+v.map(fmt).join(', ')+')';
+function pipe(angle){
+  const phi=angle*Math.PI/180;
+  const sign=Math.sign(phi);
+  const x=125+80*Math.sin(Math.abs(phi));
+  const y=150-sign*80*(1-Math.cos(phi));
+  const vx=Math.cos(phi),vy=-Math.sin(phi);
+  const tx=x+45*vx,ty=y+45*vy;
+  const d='M38,150 H125 '+(angle===0?'':'A80,80 0 0,'+(angle>0?0:1)+' '+x+','+y+' ')+'L'+tx+','+ty;
+  for(const id of ['pipe','core']) el(id).setAttribute('d',d);
+  const out=el('outlet');
+  out.setAttribute('x1',x);out.setAttribute('y1',y);out.setAttribute('x2',tx);out.setAttribute('y2',ty);
+  el('endLabel').setAttribute('x',tx+8);el('endLabel').setAttribute('y',ty+5);
+  el('endLabel').textContent='出口 '+angle+'°';
+}
+function render(){
+  const numbers=fields.map(id=>el(id).valueAsNumber);
+  if(!numbers.every(Number.isFinite)||fields.some(id=>!el(id).validity.valid)){
+    el('status').textContent='请输入范围内的四个教学数值。';
+    for(const id of ['momentum',...forces]) el(id).textContent='—';
+    for(const id of forces) el(id+'Arrow').setAttribute('visibility','hidden');
+    return;
+  }
+  const [angle,speed,pin,pout]=numbers;
+  const result=solve(...numbers);
+  pipe(angle);
+  el('momentum').textContent=pair(result.momentum);
+  const scale=34/Math.max(1,...forces.map(id=>Math.hypot(...result[id])));
+  forces.forEach((id,i)=>{
+    const [x,y]=result[id];
+    el(id).textContent=pair(result[id]);
+    const arrow=el(id+'Arrow');
+    arrow.setAttribute('x2',60+x*scale);
+    arrow.setAttribute('y2',45-y*scale);
+    arrow.setAttribute('visibility',el(toggles[i]).checked&&Math.hypot(x,y)>1e-10?'visible':'hidden');
+  });
+  el('status').textContent=angle===0&&pin===pout?'直管、等速、等表压：在本教学条件下，三个力向量均为零。':
+    angle!==0&&speed>0&&pin===pout
+      ? (pin===0?'同速转向且表压为零：壁力等于动量通量差。':'同速转向且表压相等：两端压力方向不同，壁力与动量通量差也不同。')
+      : '按 x、y 分量核对：压力合力与壁对流体的力相加，等于动量通量差。';
+}
+const presets={straight:[0,2,3,3],pure:[90,2,0,0],offset:[90,2,3,3]};
+for(const [id,values] of Object.entries(presets)) el(id).addEventListener('click',()=>{
+  fields.forEach((field,i)=>el(field).value=values[i]);
+  render();
+});
+fields.forEach(id=>el(id).addEventListener('input',render));
+toggles.forEach(id=>el(id).addEventListener('change',render));
+render();
+</script>

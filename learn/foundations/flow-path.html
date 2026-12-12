@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>从水头到动量：三种流体现象</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f4f6f8; color: #1f2937; line-height: 1.7; }
+  header { background: #0f3b5e; color: #fff; padding: 28px 20px 22px; }
+  header h1 { margin: 0 0 6px; font-size: 26px; line-height: 1.35; }
+  header p { margin: 4px 0 0; opacity: .92; font-size: 15px; }
+  main { max-width: 860px; margin: 0 auto; padding: 18px 16px 40px; }
+  .thread { background: #fff; border: 1px solid #dbe3ea; border-left: 5px solid #0f3b5e; border-radius: 8px; padding: 14px 16px; margin: 0 0 18px; }
+  .thread b { color: #0f3b5e; }
+  .card { background: #fff; border: 1px solid #dbe3ea; border-radius: 10px; padding: 18px; margin: 0 0 18px; }
+  .card h2 { margin: 0 0 4px; font-size: 20px; color: #0f3b5e; }
+  .card h2 .no { display: inline-block; background: #0f3b5e; color: #fff; border-radius: 50%; width: 28px; height: 28px; line-height: 28px; text-align: center; font-size: 15px; margin-right: 8px; }
+  .tag { display: inline-block; font-size: 12px; background: #e8f0f7; color: #0f3b5e; border-radius: 4px; padding: 2px 8px; margin: 2px 4px 2px 0; }
+  .formula { background: #f0f4f8; border-radius: 6px; padding: 10px 12px; font-size: 17px; text-align: center; margin: 12px 0; overflow-x: auto; }
+  .formula small { display: block; font-size: 13px; color: #4b5563; margin-top: 4px; }
+  details { border-top: 1px dashed #dbe3ea; margin-top: 12px; padding-top: 10px; }
+  summary { cursor: pointer; font-weight: 700; color: #0f3b5e; }
+  .quiz { background: #fdf6ec; border: 1px solid #ecd9a8; border-radius: 8px; padding: 12px 14px; margin: 12px 0; }
+  .quiz p.q { margin: 0 0 8px; font-weight: 700; }
+  .quiz button { margin: 3px 6px 3px 0; padding: 7px 14px; border: 1px solid #b8a06a; background: #fff; border-radius: 6px; cursor: pointer; font-size: 15px; }
+  .quiz button:disabled { cursor: default; opacity: .75; }
+  .quiz .ans { display: none; margin-top: 8px; }
+  .quiz .ans.show { display: block; }
+  .quiz .ans b { color: #0a6b2d; }
+  .lab { background: #f7fafc; border: 1px solid #dbe3ea; border-radius: 8px; padding: 12px 14px; margin: 12px 0; }
+  .lab label { display: block; margin: 8px 0 2px; font-size: 14px; color: #374151; }
+  .lab input[type=range] { width: 100%; }
+  .lab .out { font-size: 16px; margin-top: 8px; }
+  .lab .out b { color: #0f3b5e; }
+  .warn { color: #b45309; font-weight: 700; }
+  .ok { color: #0a6b2d; font-weight: 700; }
+  .entry { margin-top: 12px; font-size: 14px; color: #4b5563; }
+  .entry .pending { display: inline-block; border: 1px dashed #9ca3af; border-radius: 6px; padding: 4px 10px; margin-right: 6px; }
+  .boundary { background: #fef2f2; border: 1px solid #f3c2c2; border-radius: 8px; padding: 10px 14px; margin: 12px 0; }
+  .boundary b { color: #991b1b; }
+  footer { font-size: 13px; color: #6b7280; border-top: 1px solid #dbe3ea; margin-top: 8px; padding-top: 12px; }
+  svg { max-width: 100%; height: auto; display: block; margin: 8px auto; }
+  @media (max-width: 480px) {
+    header h1 { font-size: 22px; }
+    .card h2 { font-size: 18px; }
+    .formula { font-size: 15px; }
+  }
+</style>
+</head>
+<body>
+<p style="max-width:70rem;margin:1rem auto;padding:0 1rem"><a href="../catalog/index.html">返回课程目录</a></p>
+<header>
+  <h1>从水头到动量：三种流体现象</h1>
+  <p>重力排液 · 小球沉降 · 弯管动量 —— 一页串联导学</p>
+</header>
+<main>
+  <div class="thread">
+    <b>一条线串起三课：</b>水头是能量，排液靠它驱动；阻力与重力平衡，沉降停在终速；
+    动量一转弯，管壁就要受力。能量 → 平衡 → 动量，三个现象说的是同一套流体力学。
+  </div>
+
+  <!-- 课 1 -->
+  <section class="card" id="lesson-drain">
+    <h2><span class="no">1</span>重力排液 <span class="tag">关键词：水头</span></h2>
+    <p>高处的水箱靠重力往低处放水，不用泵。推水的不是“水有多少”，而是<b>液面与出口之间的高差</b>，也就是水头 <i>H</i>。高差越大，出口越“有劲”。</p>
+    <div class="formula">v = √(2gH)&nbsp;&nbsp;·&nbsp;&nbsp;Q = C<sub>d</sub>·A·√(2gH)
+      <small>g = 9.81 m/s²；H 为液面到出口的高差；C<sub>d</sub> 为流量系数（孔口约 0.6）</small>
+    </div>
+    <div class="quiz" data-quiz>
+      <p class="q">先猜后看：液面高度减半，出口流速变成原来的多少？</p>
+      <button data-a="wrong">一半</button>
+      <button data-a="right">约 0.71 倍</button>
+      <button data-a="wrong">不变</button>
+      <div class="ans"><b>约 0.71 倍。</b>流速跟高差的平方根成正比：v ∝ √H，H 减半，v 变为 √0.5 ≈ 0.71 倍。不是一半，也不是不变。</div>
+    </div>
+    <div class="lab">
+      <b>动手算：</b>拖动滑块，看高差怎么改流速（出口面积 1 cm²，C<sub>d</sub> = 0.6）。
+      <label>高差 H：<span id="h-val">1.00</span> m</label>
+      <input type="range" id="h-slider" min="0.1" max="2" step="0.05" value="1">
+      <div class="out">出口流速 v = <b id="h-v">4.43</b> m/s；流量 Q = <b id="h-q">0.27</b> L/s</div>
+      <p style="font-size:14px;color:#4b5563;margin:8px 0 0;">分清两个数：v = √(2gH) 是<b>理想喷速</b>（不计损失的能量上限）；实际流量还要乘流量系数 C<sub>d</sub>、再扣沿程与局部水头损失，上面 Q 已按 C<sub>d</sub> = 0.6 计。另外本页按<b>准稳态</b>算——液面下降很慢时才可把每一刻当定常；放水很快、液面急降时，H 随时间变化就不能只用一个流速。</p>
+    </div>
+    <div class="boundary"><b>适用边界：</b>上式是理想情形——忽略黏性与沿程、局部水头损失，只适定常、不可压、自由出流。真实排液要再减去水头损失 h<sub>f</sub>；液面不断下降时 H 随时间变，流速跟着变，算总排空时间要对 H 积分，不能拿一个流速乘到底。</div>
+    <details><summary>展开：为什么是平方根？</summary>
+      <p>沿流线写伯努利方程：液面处速度近似为零、压强为大气压，出口处也是大气压，两点压强抵消，剩下的就是位置水头转化成了速度水头：H = v²/(2g)，所以 v = √(2gH)。这就是托里拆利定律。能量守恒决定了“高差翻倍，流速只变 √2 倍”。</p>
+    </details>
+    <p class="entry">课程入口：<a href="gravity-drain.html">重力排液</a>（打开课程后，用浏览器后退返回本页。）</p>
+  </section>
+
+  <!-- 课 2 -->
+  <section class="card" id="lesson-settle">
+    <h2><span class="no">2</span>小球沉降 <span class="tag">关键词：终速适用条件</span></h2>
+    <p>小球掉进水里不会一直加速：越沉越快，阻力也越大，直到阻力托住重力与浮力之差，小球就匀速下沉。这个匀速就是<b>终速</b>。沉得快不快，看粒径、密度差和液体黏度。</p>
+    <div class="formula">v<sub>t</sub> = g·d²·(ρ<sub>p</sub> − ρ<sub>f</sub>) / (18μ)
+      <small>d 为球径；ρ<sub>p</sub>、ρ<sub>f</sub> 为颗粒与流体密度；μ 为流体黏度</small>
+    </div>
+    <div class="quiz" data-quiz>
+      <p class="q">先猜后看：小球直径翻倍，终速变成原来的几倍？</p>
+      <button data-a="wrong">2 倍</button>
+      <button data-a="right">4 倍</button>
+      <button data-a="wrong">8 倍</button>
+      <div class="ans"><b>4 倍。</b>终速跟直径的平方成正比：v<sub>t</sub> ∝ d²。直径翻倍，终速翻 4 倍——所以筛分、沉降分离对粒径特别敏感。（只在斯托克斯适用区内成立；超出适用区，平方律失效，不能再用它推算。）</div>
+    </div>
+    <div class="lab">
+      <b>动手算：</b>水中沉降（μ = 1.0 mPa·s，ρ<sub>f</sub> = 1000 kg/m³），看终速与雷诺数。
+      <label>球径 d：<span id="d-val">0.50</span> mm</label>
+      <input type="range" id="d-slider" min="0.1" max="2" step="0.05" value="0.5">
+      <label>密度差 ρ<sub>p</sub> − ρ<sub>f</sub>：<span id="rho-val">500</span> kg/m³</label>
+      <input type="range" id="rho-slider" min="100" max="1500" step="50" value="500">
+      <div class="out">颗粒雷诺数 Re<sub>p</sub> = <b id="st-re">34.1</b>；<span id="st-verdict" class="warn">超出适用范围，不输出有效终速</span><br>终速 v<sub>t</sub> = <b id="st-v">—</b><span id="st-extra"></span></div>
+    </div>
+    <div class="boundary"><b>适用边界：</b>斯托克斯公式只在<b>蠕流</b>成立——严格说要求颗粒雷诺数 Re<sub>p</sub> = ρ<sub>f</sub>v<sub>t</sub>d/μ ≪ 1；本页用 Re<sub>p</sub> &lt; 1 作教学阈值近似，超过即判无效。还要求颗粒为球形刚体、悬浮液很稀、远离壁面、流体为牛顿流体。超出适用区时本页<b>不再给出有效终速</b>：平方律 v<sub>t</sub> ∝ d² 只在有效区内成立，硬套公式算出的数只是无效外推，切勿采用；要改用 C<sub>d</sub>–Re 阻力系数曲线。非球形颗粒要加形状修正；ρ<sub>p</sub> &lt; ρ<sub>f</sub> 时颗粒上浮，公式给出的是上浮速度，同样只在适用区内有效。</div>
+    <details><summary>展开：终速是怎么“停”住的？</summary>
+      <p>小球受三个力：重力向下，浮力与阻力向上。刚入水时速度为零、阻力为零，合力向下，加速；速度起来后阻力按斯托克斯阻力 F = 3πμdv 增大；当阻力 + 浮力 = 重力，合力为零，加速度为零，速度就定在终速 v<sub>t</sub>。终速不是“最大速度”，是受力平衡后的匀速。</p>
+    </details>
+    <p class="entry">课程入口：<a href="stokes-settling.html">小球沉降</a>（打开课程后，用浏览器后退返回本页。）</p>
+  </section>
+
+  <!-- 课 3 -->
+  <section class="card" id="lesson-bend">
+    <h2><span class="no">3</span>弯管动量 <span class="tag">关键词：载荷方向</span></h2>
+    <p>水流进弯头要转弯，速度的方向变了，动量也就变了。动量不会自己变，一定是管壁给了流体一个力；反过来，流体也给管壁一个大小相等、方向相反的力——这就是弯头的<b>动量载荷</b>。弯得越急、流量越大，管壁受力越大。</p>
+    <div class="formula">ΣF = ρQ·(β<sub>2</sub>v<sub>2</sub> − β<sub>1</sub>v<sub>1</sub>)&nbsp;→&nbsp;管壁受的<b>动量部分</b> = ρQ·(v<sub>1</sub> − v<sub>2</sub>)
+      <small>动量方程：合外力 = 流出动量 − 流入动量；β ≈ 1（速度分布均匀时）。本页只算动量贡献，<b>未计两端压力 p·A、重力与摩擦</b>，不是完整管壁力</small>
+    </div>
+    <div class="quiz" data-quiz>
+      <p class="q">先猜后看：90° 等径弯头，管壁受的合力指向哪边？</p>
+      <button data-a="wrong">弯头内侧</button>
+      <button data-a="right">弯头外侧</button>
+      <button data-a="wrong">沿入口水流方向</button>
+      <div class="ans"><b>弯头外侧。</b>流体从“向右”转成“向上”，管壁要把流体往内侧推；反作用力把管壁往外侧推。管壁受的动量部分 = ρQ·(v<sub>1</sub> − v<sub>2</sub>)，合力在外侧、与入口夹角 90° − θ/2（θ 为转角；90° 弯头就是外侧 45° 方向）。注意：这只是动量贡献，未计两端压力，不等于完整管壁力。</div>
+    </div>
+    <div class="lab">
+      <b>动手算：</b>拖动转角，看管壁受力大小与方向（Q = 0.01 m³/s，v = 2 m/s，ρ = 1000 kg/m³，等径弯头）。
+      <label>转角 θ：<span id="th-val">90</span>°</label>
+      <input type="range" id="th-slider" min="30" max="180" step="5" value="90">
+      <svg id="bend-svg" viewBox="0 0 220 170" width="220" height="170" role="img" aria-label="弯头受力方向示意图">
+        <path id="pipe-outer" d="M 20 112 L 85 112 A 28 28 0 0 0 113 84 L 113 40" fill="none" stroke="#0f3b5e" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+        <path id="pipe-inner" d="M 20 112 L 85 112 A 28 28 0 0 0 113 84 L 113 40" fill="none" stroke="#7fb3d5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="14" y="134" font-size="11" fill="#374151">入口 →</text>
+        <line id="out-arrow" x1="113" y1="60" x2="113" y2="40" stroke="#0f3b5e" stroke-width="2" marker-end="url(#out-head)"/>
+        <text id="out-label" x="127" y="40" font-size="11" fill="#374151">出口</text>
+        <line id="force-arrow" x1="115.7" y1="105.7" x2="145.4" y2="135.4" stroke="#b91c1c" stroke-width="3" marker-end="url(#ah)"/>
+        <defs><marker id="out-head" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#0f3b5e"/></marker><marker id="ah" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#b91c1c"/></marker></defs>
+        <text id="force-label" x="149" y="149" font-size="11" fill="#b91c1c">管壁受力</text>
+      </svg>
+      <div class="out">管壁受的动量部分合力 F = <b id="bend-f">28.3</b> N；方向：与入口方向夹角 <b id="bend-ang">45</b>°（指向弯头外侧）<span id="bend-note"></span></div>
+    </div>
+    <div class="boundary"><b>适用边界：</b>上式适定常、不可压、速度分布均匀（β ≈ 1）的等径弯头，且<b>本页只算动量项</b>。真实管壁力还要计入两端压力 p·A、重力与摩擦损失；算支架载荷时，压力项常常比动量项更大，不能只算动量就下结论。变径、变流量或非定常流动要另算。</div>
+    <details><summary>展开：合力方向怎么算？</summary>
+      <p>取 x 沿入口方向。管壁受的动量部分 = ρQ·(v<sub>1</sub> − v<sub>2</sub>)：入口动量矢量减出口动量矢量。等径同速时，|v<sub>1</sub>| = |v<sub>2</sub>| = v，合力大小为 2ρQv·sin(θ/2)，方向在外侧、与入口夹角 90° − θ/2（θ 为转角）。θ = 90° 时就是外侧 45°，大小 √2·ρQv；θ = 180°（掉头）时夹角 0°，合力沿入口方向、大小 2ρQv，无横向分量。记住：这只是动量贡献，完整管壁力还要加上两端压力项。</p>
+    </details>
+    <p class="entry">课程入口：<a href="bend-momentum.html">弯管动量</a>（打开课程后，用浏览器后退返回本页。）</p>
+  </section>
+
+  <div class="thread">
+    <b>回头看：</b>排液是能量（水头）做主，沉降是受力平衡定终速，弯管是动量变化要力来“买单”。
+    下次看到水箱放水、颗粒下沉、管道转弯，先问一句——能量从哪来？什么力在平衡？动量往哪转？
+  </div>
+
+  <footer>
+    <b>来源与许可：</b>本页为原创中文教学导学，仅供学习使用，不含企业内部资料。原理与公式为公开知识，主要依据：
+    伯努利方程与托里拆利定律——White《Fluid Mechanics》第 8 版（McGraw-Hill, 2016）第 3 章；Cengel &amp; Cimbala《Fluid Mechanics: Fundamentals and Applications》第 4 版（McGraw-Hill, 2018）第 5 章；
+    斯托克斯定律——G. G. Stokes, Trans. Cambridge Philos. Soc. 9 (1851) 8–106；适用条件与阻力系数曲线见 White 第 8 版第 7 章、Cengel 第 4 版第 11 章；
+    动量方程——Cengel &amp; Cimbala 第 4 版第 5 章；沉降与流体流动基础另见陈敏恒等编《化工原理》第 5 版（化学工业出版社，2015）第一、三章。
+    数值演示均为理想化示意，不作工程设计依据。版本：v0.2（2026-12-12，定向修订版，见 README 改动清单），仅私有，未上线。
+  </footer>
+</main>
+<script>
+(function () {
+  // 先猜后看
+  document.querySelectorAll('[data-quiz]').forEach(function (box) {
+    var ans = box.querySelector('.ans');
+    box.querySelectorAll('button').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        box.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
+        if (btn.dataset.a === 'right') { btn.style.background = '#dcfce7'; btn.style.borderColor = '#16a34a'; }
+        else { btn.style.background = '#fee2e2'; btn.style.borderColor = '#dc2626'; }
+        ans.classList.add('show');
+      });
+    });
+  });
+
+  // 课 1：水头滑块
+  var hS = document.getElementById('h-slider');
+  function updH() {
+    var H = parseFloat(hS.value);
+    document.getElementById('h-val').textContent = H.toFixed(2);
+    var v = Math.sqrt(2 * 9.81 * H);
+    document.getElementById('h-v').textContent = v.toFixed(2);
+    var Q = 0.6 * 1e-4 * v * 1000; // L/s
+    document.getElementById('h-q').textContent = Q.toFixed(2);
+  }
+  hS.addEventListener('input', updH); updH();
+
+  // 课 2：沉降滑块。超出适用区不输出有效终速。
+  var dS = document.getElementById('d-slider'), rS = document.getElementById('rho-slider');
+  function fmtVt(vt) {
+    if (vt >= 0.01) return vt.toFixed(3) + ' m/s';
+    return (vt * 1000).toFixed(2) + ' mm/s';
+  }
+  function updS() {
+    var d = parseFloat(dS.value) / 1000, drho = parseFloat(rS.value);
+    document.getElementById('d-val').textContent = parseFloat(dS.value).toFixed(2);
+    document.getElementById('rho-val').textContent = drho;
+    var vt = 9.81 * d * d * drho / (18 * 0.001);
+    var re = 1000 * vt * d / 0.001;
+    document.getElementById('st-re').textContent = re < 100 ? re.toFixed(1) : Math.round(re);
+    var vd = document.getElementById('st-verdict');
+    var vEl = document.getElementById('st-v');
+    var exEl = document.getElementById('st-extra');
+    if (re < 1) {
+      vd.textContent = 'Re < 1，斯托克斯公式适用';
+      vd.className = 'ok';
+      vEl.textContent = fmtVt(vt);
+      exEl.textContent = '';
+    } else {
+      vd.textContent = '超出适用范围，不输出有效终速';
+      vd.className = 'warn';
+      vEl.textContent = '—';
+      exEl.innerHTML = '（硬套公式得 ' + fmtVt(vt) + '，<s>无效外推，切勿采用</s>）';
+    }
+  }
+  dS.addEventListener('input', updS); rS.addEventListener('input', updS); updS();
+
+  // 课 3：弯头转角滑块。管壁受的动量部分 = ρQ(v1 − v2)，与入口夹角 90° − θ/2。
+  // 固定入口切点。SVG 的 y 向下，逆时针转向的出口切向为 (cosθ, −sinθ)。
+  var tS = document.getElementById('th-slider');
+  function pipeGeometry(th) {
+    var rad = th * Math.PI / 180;
+    var c = Math.cos(rad), s = Math.sin(rad);
+    var startX = 85, startY = 112, radius = 28;
+    var arcX = startX + radius * s;
+    var arcY = startY - radius * (1 - c);
+    var endX = arcX + 44 * c, endY = arcY - 44 * s;
+    var d = 'M 20 112 L ' + startX + ' ' + startY +
+      ' A ' + radius + ' ' + radius + ' 0 0 0 ' + arcX + ' ' + arcY +
+      ' L ' + endX + ' ' + endY;
+    return {
+      d: d, endX: endX, endY: endY,
+      arrowX: endX - 20 * c, arrowY: endY + 20 * s,
+      labelX: endX + 14 * s, labelY: endY + 14 * c
+    };
+  }
+  function drawPipe(geometry) {
+    document.getElementById('pipe-outer').setAttribute('d', geometry.d);
+    document.getElementById('pipe-inner').setAttribute('d', geometry.d);
+    var arrow = document.getElementById('out-arrow');
+    arrow.setAttribute('x1', geometry.arrowX);
+    arrow.setAttribute('y1', geometry.arrowY);
+    arrow.setAttribute('x2', geometry.endX);
+    arrow.setAttribute('y2', geometry.endY);
+    var label = document.getElementById('out-label');
+    label.setAttribute('x', geometry.labelX);
+    label.setAttribute('y', geometry.labelY);
+  }
+  function updB() {
+    var th = parseFloat(tS.value);
+    document.getElementById('th-val').textContent = th;
+    var rhoQv = 1000 * 0.01 * 2; // 20 N
+    var F = 2 * rhoQv * Math.sin(th * Math.PI / 360); // |v1-v2| = 2v sin(theta/2)
+    document.getElementById('bend-f').textContent = F.toFixed(1);
+    var ang = 90 - th / 2;
+    document.getElementById('bend-ang').textContent = ang.toFixed(0);
+    drawPipe(pipeGeometry(th));
+    // 箭头方向：外侧，SVG 坐标 (sin(θ/2), cos(θ/2))
+    var half = th * Math.PI / 360;
+    var dx = Math.sin(half), dy = Math.cos(half);
+    var ar = document.getElementById('force-arrow');
+    var fl = document.getElementById('force-label');
+    var note = document.getElementById('bend-note');
+    if (th >= 180) {
+      // 夹角 0°：合力沿入口方向（纯轴向，无横向分量），不另画方向箭头
+      ar.style.display = 'none';
+      fl.style.display = 'none';
+      note.textContent = '；夹角 0°，合力沿入口方向（纯轴向，无横向分量），不另画方向箭头';
+    } else {
+      ar.style.display = '';
+      fl.style.display = '';
+      var sx = 110 + 8 * dx, sy = 100 + 8 * dy;
+      var ex = sx + 42 * dx, ey = sy + 42 * dy;
+      ar.setAttribute('x1', sx.toFixed(1)); ar.setAttribute('y1', sy.toFixed(1));
+      ar.setAttribute('x2', ex.toFixed(1)); ar.setAttribute('y2', ey.toFixed(1));
+      fl.setAttribute('x', (ex + 4).toFixed(1));
+      fl.setAttribute('y', Math.min(ey + 14, 166).toFixed(1));
+      note.textContent = '';
+    }
+  }
+  tS.addEventListener('input', updB); updB();
+})();
+</script>
+</body>
+</html>
