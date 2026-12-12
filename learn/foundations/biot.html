@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>固体冷却｜什么时候可以只用一个温度</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf4f5;color:#183844;font:16px/1.55 system-ui,sans-serif}
+main{max-width:1050px;margin:auto;padding:clamp(14px,4vw,36px)}h1{margin:0;font-size:clamp(26px,5vw,43px);line-height:1.12}h2{font-size:20px;margin:0 0 9px}
+header p,.muted{color:#456470}.grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:13px}
+section,details{background:white;border:1px solid #c7dade;border-radius:12px;padding:15px}
+svg{width:100%;height:auto;display:block;background:#f1f7f8;border-radius:7px}svg text{fill:#173944;font:15px system-ui,sans-serif}
+[hidden]{display:none!important}label{display:grid;gap:4px;margin-bottom:10px}select,button,input{font:inherit}select,button{min-height:42px;background:#fff;color:#164753;border:1px solid #809fa6;border-radius:7px;padding:5px 8px}button{cursor:pointer}input[type=range]{width:100%;accent-color:#076975}
+.buttons{display:flex;flex-wrap:wrap;gap:7px}dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+dl div{padding:7px;background:#eef5f6;border-radius:7px}dt{font-size:13px;color:#43616b}dd{margin:0;font-variant-numeric:tabular-nums}
+details{margin-top:13px}summary{cursor:pointer;font-weight:650}
+@media(max-width:710px){.grid{grid-template-columns:1fr}}
+</style>
+<main>
+<header><h1>固体冷却，何时只用一个温度？</h1><p>保持外部对流和热容相同，改变固体导热系数。比较毕渥数与单指数模型的时间常数。</p></header>
+<div class="grid">
+<section>
+<h2>集中热容模型的温差曲线</h2>
+<p id="status" role="status"></p>
+<div id="prediction">
+<svg viewBox="0 0 490 255" role="img" aria-label="归一化温差随 t 除以 τ 的变化">
+<path d="M56 24V205H455 M56 114.5H455 M56 24H455" fill="none" stroke="#c1d6da"/>
+<text x="49" y="29" text-anchor="end">1</text><text x="49" y="119" text-anchor="end">0.5</text><text x="49" y="210" text-anchor="end">0</text>
+<text x="56" y="231" text-anchor="middle">0</text><text x="189" y="231" text-anchor="middle">1</text><text x="322" y="231" text-anchor="middle">2</text><text x="455" y="231" text-anchor="end">3 · t/τ</text>
+<path id="curve" fill="none" stroke="#0c7780" stroke-width="3"/>
+<line id="cursor" y1="24" y2="205" stroke="#906343" stroke-dasharray="5 4"/>
+<circle id="point" r="6" fill="#0c7780" stroke="white" stroke-width="1.5"/>
+</svg>
+<label>读图位置 <output id="timeLabel"></output><input id="time" type="range" min="0" max="3" step="0.05" value="1"></label>
+<div class="buttons"><button id="one" type="button">查看 t = τ</button></div>
+<dl><div><dt>经过时间 t</dt><dd id="seconds"></dd></div><div><dt>归一化温差 Θ</dt><dd id="theta"></dd></div></dl>
+</div>
+</section>
+<section>
+<h2>理想固体与环境</h2>
+<label>对流换热系数 h（W/(m²·K)）
+<select id="h"><option value="0">0 · 无对流换热</option><option value="25">25</option><option value="50" selected>50</option><option value="100">100</option></select></label>
+<label>固体导热系数 k（W/(m·K)）
+<select id="k"><option value="20" selected>20 · 较易导热</option><option value="5">5 · 阈值对照</option><option value="2">2 · 较难导热</option></select></label>
+<div class="buttons"><button id="reset" type="button">恢复基准</button></div>
+<dl><div><dt>特征长度 Lc = V/Aₛ</dt><dd id="length"></dd></div><div><dt>Bi = hLc/k</dt><dd id="bi"></dd></div>
+<div><dt>集中模型参数 τ</dt><dd id="tau"></dd></div><div id="steady" hidden><dt>无换热时 Θ</dt><dd>1（全程不变）</dd></div></dl>
+<p class="muted">虚构固体参数为 V = 0.001 m³、Aₛ = 0.10 m²、ρ = 2500 kg/m³、c = 800 J/(kg·K)，初始均温高于恒定环境温度。</p>
+</section>
+</div>
+<details><summary>方程与适用范围</summary>
+<p>以整体能量平衡 ρcV·dT/dt = −hAₛ(T−T∞) 得 Θ = (T−T∞)/(T₀−T∞) = exp(−t/τ)，其中 τ = ρcV/(hAₛ)。模型假设固体近似均温、物性恒定，表面对流均匀，无内热源且忽略其他传热方式。</p>
+<p>Bi 衡量内部导热热阻相对于表面对流热阻的量级。约 0.1 是常用工程判断，温度分布在这里不会突然改变。本课把 Bi ≥ 0.1 的案例转入需要空间模型的说明。形式上的 τ 仍可按参数计算，但不能把它作为真实冷却时间预测。改变 k 会改变 Bi，单指数 τ 的表达式中没有 k。</p>
+<p>本课只讲物体冷却的原理，与测温元件响应或稳态污垢热阻是不同问题。禁止用于现场测温、设备选型或工程设计。</p>
+</details>
+</main>
+<script id="model">
+'use strict';
+const SOLID={volume:.001,area:.1,density:2500,heatCapacity:800};
+function setup(h,k){
+  if(!Number.isFinite(h)||h<0||!Number.isFinite(k)||k<=0) throw new RangeError('教学参数无效');
+  const length=SOLID.volume/SOLID.area;
+  const bi=h*length/k;
+  const tau=h===0?Infinity:SOLID.density*SOLID.heatCapacity*SOLID.volume/(h*SOLID.area);
+  return {length,bi,tau,mode:h===0?'insulated':bi<.1?'lumped':'spatial'};
+}
+function temperature(model,time){
+  if(!Number.isFinite(time)||time<0) throw new RangeError('教学时间无效');
+  if(model.mode==='insulated') return 1;
+  if(model.mode==='spatial') return null;
+  return Math.exp(-time/model.tau);
+}
+</script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const px=u=>56+133*u;
+const py=theta=>205-181*theta;
+let model;
+function readout(){
+  if(model.mode!=='lumped') return;
+  const u=Number(el('time').value);
+  const time=u*model.tau;
+  const theta=temperature(model,time);
+  el('timeLabel').textContent='t/τ = '+u.toFixed(2);
+  el('seconds').textContent=time.toFixed(1)+' s';
+  el('theta').textContent=theta.toFixed(4);
+  const x=px(u);
+  el('cursor').setAttribute('x1',x);el('cursor').setAttribute('x2',x);
+  el('point').setAttribute('cx',x);el('point').setAttribute('cy',py(theta));
+}
+function render(){
+  model=setup(Number(el('h').value),Number(el('k').value));
+  el('length').textContent=model.length.toFixed(3)+' m';
+  el('bi').textContent=model.bi.toFixed(3);
+  el('tau').textContent=model.mode==='insulated'?'∞（无冷却）':model.tau.toFixed(1)+' s'+(model.mode==='spatial'?'（形式值）':'');
+  el('steady').hidden=model.mode!=='insulated';
+  el('prediction').hidden=model.mode!=='lumped';
+  el('status').textContent=model.mode==='spatial'
+    ? '本例不显示温度预测。内部温差不可先验忽略，需要用空间导热模型求温度分布。'
+    : model.mode==='insulated'?'h = 0 且忽略其他传热方式，均匀初温保持不变。'
+    : 'Bi 较小，使用一个温度来近似整个固体。';
+  if(model.mode!=='lumped'){
+    el('curve').removeAttribute('d');
+    el('seconds').textContent='';
+    el('theta').textContent='';
+    return;
+  }
+  const points=Array.from({length:61},(_,i)=>{
+    const u=i/20;
+    return (i?'L':'M')+px(u).toFixed(2)+','+py(temperature(model,model.tau*u)).toFixed(2);
+  });
+  el('curve').setAttribute('d',points.join(' '));
+  readout();
+}
+el('h').addEventListener('change',render);
+el('k').addEventListener('change',render);
+el('time').addEventListener('input',readout);
+el('one').addEventListener('click',()=>{el('time').value=1;readout();});
+el('reset').addEventListener('click',()=>{
+  el('h').value=50;
+  el('k').value=20;
+  el('time').value=1;
+  render();
+});
+render();
+</script>

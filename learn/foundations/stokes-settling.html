@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>小球为何沉降、悬浮或上浮</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef4f5;color:#173845;font:16px/1.55 system-ui,sans-serif}
+main{max-width:1030px;margin:auto;padding:clamp(14px,4vw,36px)}h1{margin:0;font-size:clamp(27px,5vw,43px);line-height:1.13}h2{font-size:20px;margin:0 0 9px}
+header p,.muted{color:#476671}.grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:13px}
+section,details{background:white;border:1px solid #c6dadf;border-radius:12px;padding:15px}
+svg{display:block;width:100%;height:auto;background:#f1f7f8;border-radius:8px}svg text{font:16px system-ui,sans-serif;fill:#183744}
+label{display:grid;gap:4px;margin-bottom:10px}input[type=range]{width:100%;accent-color:#086b78}.buttons{display:flex;gap:6px;flex-wrap:wrap}
+button{font:inherit;min-height:42px;background:#fff;color:#174653;border:1px solid #80a1a7;border-radius:7px;padding:5px 9px;cursor:pointer}
+dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}dl div{background:#eef5f6;border-radius:7px;padding:8px}dt{font-size:13px;color:#45616c}dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+details{margin-top:13px}summary{font-weight:650;cursor:pointer}
+@media(max-width:710px){.grid{grid-template-columns:1fr}}
+</style>
+<main>
+<header><h1>小球为何沉降、悬浮或上浮</h1><p>先对照 25 μm 与 50 μm 两颗小球，再改变密度差的符号。</p></header>
+<div class="grid">
+<section>
+<h2>静止流体中的单个刚性小球</h2>
+<svg viewBox="0 0 455 238" role="img" aria-labelledby="svgTitle arrowText">
+<title id="svgTitle">小球的终端运动方向示意</title>
+<defs><marker id="motionHead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#176479"/></marker></defs>
+<rect x="22" y="20" width="411" height="194" rx="10" fill="#daf0f3"/>
+<circle id="sphere" cx="185" cy="116" fill="#a55934" stroke="#554032" stroke-width="1.5"/>
+<line id="arrow" x1="248" x2="248" stroke="#176479" stroke-width="4" marker-end="url(#motionHead)"/>
+<text id="arrowText" x="272" y="122"></text>
+<text x="34" y="207">箭头仅指方向，球径示意</text>
+</svg>
+<dl><div><dt>终端速度 w（向下为正）</dt><dd id="velocity"></dd></div>
+<div><dt>由斯托克斯试算筛查的 Re</dt><dd id="re"></dd></div></dl>
+<p id="status" role="status"></p>
+</section>
+<section>
+<h2>教学参数</h2>
+<label>粒径 d（μm）<output id="diameterOut"></output><input id="diameter" type="range" min="5" max="500" step="5" value="25"></label>
+<label>密度差 ρₚ−ρf（kg/m³）<output id="deltaOut"></output><input id="delta" type="range" min="-900" max="2000" step="50" value="500"></label>
+<label>动力黏度 μ（mPa·s）<output id="viscosityOut"></output><input id="viscosity" type="range" min="0.5" max="20" step="0.5" value="1"></label>
+<div class="buttons">
+<button id="base" type="button">基准 25 μm</button><button id="double" type="button">粒径加倍</button>
+<button id="neutral" type="button">等密</button><button id="rise" type="button">负密度差</button><button id="outside" type="button">大粒径反例</button>
+</div>
+<p class="muted">流体密度 ρf 固定为 1000 kg/m³，g 为 9.81 m/s²。预设按钮会同时恢复其余参数至基准。</p>
+</section>
+</div>
+<details><summary>方程与适用范围</summary>
+<p>在静止、范围足够大的牛顿流体中，单个刚性球达到终端速度时，重力与浮力的差由黏性阻力平衡。以向下为正，w = (ρₚ−ρf)gd²/(18μ)，Re = ρf|w|d/μ。密度差为零时，从静止释放的球可保持悬浮。</p>
+<p>本课把 Re≤0.1 作为保守教学门槛。筛查 Re 用斯托克斯试算速度得到，超限时该值仅用于提示模型失效，不能当成真实 Re 或速度。0.1 附近没有物理突变。</p>
+<p>终端速度是力平衡后的速度。本课不模拟起步加速、近壁影响、湍流、颗粒群或变形。禁止用于分离器效率、现场判断或工业选型。</p></details>
+</main>
+<script id="model">
+'use strict';
+const FLUID_DENSITY=1000;
+const G=9.81;
+const RE_LIMIT=0.1;
+function solve(diameterMicrons,delta,viscosityMilliPascal){
+  if(![diameterMicrons,delta,viscosityMilliPascal].every(Number.isFinite) ||
+     diameterMicrons<=0 || delta<=-FLUID_DENSITY || viscosityMilliPascal<=0) throw new RangeError('无效教学参数');
+  const diameter=diameterMicrons*1e-6;
+  const viscosity=viscosityMilliPascal*1e-3;
+  const estimate=delta*G*diameter**2/(18*viscosity);
+  const re=FLUID_DENSITY*Math.abs(estimate)*diameter/viscosity;
+  const valid=re<=RE_LIMIT;
+  return {re,velocity:valid?estimate:null,direction:valid?Math.sign(estimate):null};
+}
+</script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const ids=['diameter','delta','viscosity'];
+function draw(){
+  const [d,delta,mu]=ids.map(id=>Number(el(id).value));
+  const s=solve(d,delta,mu);
+  for(const [i,value] of [d,delta,mu].entries()) el(ids[i]+'Out').textContent=String(value);
+  el('sphere').setAttribute('r',12+26*Math.sqrt(d/500));
+  el('re').textContent=s.re===0?'0':s.re.toPrecision(4);
+  el('velocity').textContent=s.velocity===null?'—（超出示例）':
+    s.velocity===0?'0 mm/s':(s.velocity>0?'+':'')+(1000*s.velocity).toPrecision(4)+' mm/s';
+  el('arrow').setAttribute('visibility',s.direction?'visible':'hidden');
+  el('arrow').setAttribute('y1',116);
+  el('arrow').setAttribute('y2',s.direction===-1?60:172);
+  el('arrowText').textContent=s.direction===null?'超出示例':s.direction===0?'等密悬浮':s.direction>0?'向下沉降':'向上浮升';
+  el('status').textContent=s.re>RE_LIMIT?'试算 Re 超过 0.1。撤下速度和箭头，需采用其他适用的阻力模型。':
+    s.direction===0?'重力与浮力相抵，静止释放时无终端相对运动。':'箭头表示达到终端速度后的方向，起步过程未计算。';
+}
+const presets={base:[25,500,1],double:[50,500,1],neutral:[25,0,1],rise:[25,-500,1],outside:[500,500,1]};
+for(const [id,parameters] of Object.entries(presets)){
+  el(id).addEventListener('click',()=>{ids.forEach((key,i)=>el(key).value=parameters[i]);draw();});
+}
+ids.forEach(id=>el(id).addEventListener('input',draw));
+draw();
+</script>
