@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>蒸汽喷射抽真空｜两股气流</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf4f5;color:#163541;font:16px/1.55 system-ui,sans-serif}
+main{max-width:1040px;margin:auto;padding:clamp(14px,4vw,36px)}h1{margin:0;font-size:clamp(27px,5vw,43px);line-height:1.12}h2{margin:0 0 9px;font-size:20px}header p,.muted{color:#46616c}
+section,details{background:white;border:1px solid #c9dbde;border-radius:12px;padding:15px;margin-top:13px}
+svg{display:block;width:100%;height:auto;background:#f2f7f8;border-radius:8px}svg text{font:19px system-ui,sans-serif;fill:#163541}
+svg .wall{fill:none;stroke:#587883;stroke-width:3;stroke-linejoin:round}
+svg .stream{fill:none;stroke-width:4;stroke-dasharray:9 7;animation:flow 1s linear infinite}
+svg .jet{animation-duration:.48s}svg .diff{animation-duration:1.5s}
+svg.paused .stream{animation-play-state:paused}svg .stream{vector-effect:non-scaling-stroke}
+@keyframes flow{to{stroke-dashoffset:-32}}
+@media(prefers-reduced-motion:reduce){svg .stream{animation:none}}
+.buttons{display:flex;flex-wrap:wrap;gap:8px}
+button{min-height:42px;background:#fff;color:#174756;border:1px solid #7e9ea6;border-radius:7px;font:inherit;padding:5px 10px;cursor:pointer}
+button:disabled{opacity:.55;cursor:default}
+button.primary{background:#125864;color:#fff}
+summary{cursor:pointer;font-weight:650}
+</style>
+<main>
+<header><h1>蒸汽喷射抽真空</h1><p>识别动力蒸汽与被抽气体，再看两股流如何在混合段汇合。</p></header>
+<section aria-labelledby="diagramTitle">
+<h2 id="diagramTitle">单级喷射器剖视</h2>
+<svg id="diagram" viewBox="0 0 760 360" role="img" aria-label="动力蒸汽从左侧喷嘴进入，被抽气体由下侧口加入，混合流从右侧扩压段流出">
+<defs>
+<marker id="steam-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#9a4a24"/></marker>
+<marker id="suction-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#066c82"/></marker>
+<marker id="mixed-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#5c4480"/></marker>
+</defs>
+<path d="M26 138H126V102H258L319 154H435L726 100V242L435 188H319L258 238H220V296H164V238H126V202H26Z" fill="#e1eef0"/>
+<path class="wall" d="M126 138V102H258L319 154H435L726 100 M126 202V238H164V296 M220 296V238H258L319 188H435L726 242"/>
+<path d="M26 138H127L193 163L220 157V183L193 177L127 202H26Z" fill="#f4dfd4"/>
+<path class="wall" d="M26 138H127L193 163L220 157 M26 202H127L193 177L220 183"/>
+<text x="27" y="121">动力蒸汽</text><text x="158" y="133">喷嘴</text>
+<text x="233" y="88">吸气室</text><text x="331" y="139">混合段</text>
+<text x="542" y="108">扩压段</text><text x="728" y="78" text-anchor="end">混合流出口</text>
+<text x="192" y="325" text-anchor="middle">低压侧被抽气</text>
+<g id="driven">
+  <path id="steam-flow" class="stream jet" d="M35 170H313" stroke="#9a4a24" marker-end="url(#steam-head)"/>
+  <path id="suction-flow" class="stream" d="M192 290V222Q210 199 244 194Q278 193 313 172" stroke="#066c82" marker-end="url(#suction-head)"/>
+  <path id="mix-flow" class="stream" d="M319 171H433" stroke="#5c4480" marker-end="url(#mixed-head)"/>
+  <path id="diffuser-flow" class="stream diff" d="M439 171H713" stroke="#5c4480" marker-end="url(#mixed-head)"/>
+</g>
+</svg>
+<p>棕色为动力蒸汽，蓝色为被抽气体，紫色为混合流。</p>
+<div class="buttons"><button class="primary" id="power" type="button" aria-pressed="true">关闭动力示意</button><button id="pause" type="button">暂停动画</button><button id="reset" type="button">复位</button></div>
+<p id="status" role="status"></p>
+</section>
+<section>
+<h2>辨认两股气流</h2>
+<p>哪一股先经过喷嘴，哪一股从侧口进入？</p>
+<div class="buttons"><button id="answer-a" type="button">蒸汽走喷嘴，被抽气走侧口</button><button id="answer-b" type="button">被抽气走喷嘴，蒸汽走侧口</button></div>
+<p id="feedback" aria-live="polite"></p>
+</section>
+<details><summary>原理与适用边界</summary>
+<p>动力蒸汽在喷嘴中膨胀加速，形成高速射流，夹带从低压侧口进入的被抽气体。两股流在混合段共同向出口方向运动。扩压段中，混合流整体减速，静压相对扩压段入口部分回升。出口静压属于混合流，图中没有把它标成动力蒸汽供压。</p>
+<p>本页采用定性流线，虚线速度和零件比例均为示意。动力开关只切换教学状态。禁止用于现场启停、调参、选型或性能预测。</p>
+</details>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+let powered=true;
+let paused=false;
+function render(){
+  el('driven').setAttribute('visibility',powered?'visible':'hidden');
+  el('diagram').classList.toggle('paused',paused);
+  el('power').setAttribute('aria-pressed',String(powered));
+  el('power').textContent=powered?'关闭动力示意':'开启动力示意';
+  el('pause').disabled=!powered;
+  el('pause').textContent=paused?'继续动画':'暂停动画';
+  el('status').textContent=powered
+    ? (paused?'已暂停：保留两股流的路径供观察。':'动力示意开启：喷嘴射流夹带侧口气体，混合流向右进入扩压段。')
+    : '动力示意关闭：喷嘴射流、受驱夹带和混合流箭头均已隐藏。';
+}
+el('power').addEventListener('click',()=>{
+  powered=!powered;
+  paused=false;
+  render();
+});
+el('pause').addEventListener('click',()=>{
+  if(!powered) return;
+  paused=!paused;
+  render();
+});
+el('reset').addEventListener('click',()=>{
+  powered=true;
+  paused=false;
+  el('feedback').textContent='';
+  render();
+});
+el('answer-a').addEventListener('click',()=>{
+  el('feedback').textContent='正确。棕色动力蒸汽先通过喷嘴，蓝色被抽气从低压侧口加入。';
+});
+el('answer-b').addEventListener('click',()=>{
+  el('feedback').textContent='两股流互换了。看喷嘴所在的左侧入口，再追踪下侧口的蓝色流线。';
+});
+render();
+</script>

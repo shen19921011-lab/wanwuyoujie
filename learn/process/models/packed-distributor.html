@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>填料塔上下两床之间，液体为什么要重新分布？</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef4f5;color:#142f3b;font:16px/1.55 system-ui,sans-serif}
+main{max-width:1030px;margin:auto;padding:2rem 1rem}h1{font-size:clamp(1.65rem,5vw,2.5rem);line-height:1.25;margin:0}p{margin:.6em 0}
+.controls{display:flex;gap:.5rem;flex-wrap:wrap;margin:1rem 0}
+button{font:inherit;border:1px solid #698491;background:#fff;color:inherit;border-radius:.5rem;padding:.55rem .75rem;cursor:pointer}
+button[aria-pressed=true]{background:#164b63;color:white}button:focus-visible,figure:focus-visible{outline:3px solid #218198;outline-offset:3px}
+.layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(260px,1fr);gap:1rem;align-items:start}
+figure,section{margin:0;background:#fff;border:1px solid #c3d2d8;border-radius:.75rem}
+figure{overflow:auto}svg{display:block;width:100%;min-width:450px}svg text{font:600 16px system-ui,sans-serif;fill:#16333f}
+section{padding:1rem}h2{font-size:1.12rem;margin:0}table{width:100%;border-collapse:collapse;margin:.6rem 0}th,td{padding:.45rem .3rem;text-align:center;border-bottom:1px solid #d5e1e5}th[scope=row]{text-align:left}
+[hidden]{display:none!important}.flow{stroke:#0074a2;fill:none;stroke-linecap:butt}
+@media(max-width:720px){.layout{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<h1>填料塔上下两床之间，液体为什么要重新分布？</h1>
+<p>顺着蓝线看液体向下，从顶部布液，经上床、床间收集与再分布，进入下床。橙色虚线示意气体从两侧独立开口逆流向上。</p>
+<div class="controls" aria-label="分布对照">
+<button type="button" id="even" aria-pressed="true">顶部均布</button>
+<button type="button" id="uneven" aria-pressed="false">顶部偏布</button>
+<button type="button" id="redistribute" aria-pressed="true">床间再分布：开</button>
+<button type="button" id="reset">复位</button>
+</div>
+<div class="layout">
+<figure tabindex="0" aria-label="填料塔双床剖视，窄屏可横向滚动">
+<svg viewBox="0 0 620 580" role="img" aria-labelledby="title description">
+<title id="title">两段填料及床间液体收集、再分布示意</title>
+<desc id="description">蓝色液线向下，床间可经收集盘汇入下方布液器，也可在反例中分区直落。两侧气体通道绕开中间盘面向上，在床层中经过填料空隙。</desc>
+<defs>
+<pattern id="packing" width="14" height="13" patternUnits="userSpaceOnUse"><path d="M0 3L7 10L14 3" fill="none" stroke="#a8bac2" stroke-width="1.4"/></pattern>
+<marker id="gas-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#b15317"/></marker>
+<marker id="liquid-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0074a2"/></marker>
+</defs>
+<path d="M69 32V552M551 32V552" stroke="#526c79" stroke-width="4"/>
+<rect x="72" y="116" width="476" height="111" fill="url(#packing)"/>
+<rect x="72" y="397" width="476" height="111" fill="url(#packing)"/>
+<path d="M310 18V64 M133 64H487" stroke="#476875" stroke-width="10" fill="none"/>
+<text x="345" y="50">顶部布液器</text>
+<text x="79" y="104">上填料入口</text><text x="79" y="387">下填料入口</text>
+<text x="264" y="160">上填料</text><text x="264" y="441">下填料</text>
+<g id="redistribution-hardware">
+<path d="M116 259H297 M323 259H504" stroke="#526c79" stroke-width="7"/>
+<path d="M297 259V318 M323 259V318 M130 325H490" fill="none" stroke="#526c79" stroke-width="7"/>
+<text x="124" y="251">收集盘</text><text x="343" y="310">汇流管</text><text x="353" y="350">再布液器</text>
+</g>
+<g id="direct-note" hidden="hidden"><text x="345" y="280">反例：分区直落</text></g>
+<g id="collection-path" class="flow">
+<path id="join-0" d="M150 226V253H281"/>
+<path id="join-1" d="M230 226V253H281"/>
+<path id="join-2" d="M390 226V253H339"/>
+<path id="join-3" d="M470 226V253H339"/>
+<path d="M281 253H310V320 M339 253H310" stroke-width="8" marker-end="url(#liquid-arrow)"/>
+<path d="M310 320V325 M150 325H470" stroke-width="4"/>
+</g>
+<g id="liquid-lanes" class="flow">
+<path id="upper-0" d="M150 70V226"/><path id="upper-1" d="M230 70V226"/>
+<path id="upper-2" d="M390 70V226"/><path id="upper-3" d="M470 70V226"/>
+<path id="lower-0" marker-end="url(#liquid-arrow)"/><path id="lower-1" marker-end="url(#liquid-arrow)"/>
+<path id="lower-2" marker-end="url(#liquid-arrow)"/><path id="lower-3" marker-end="url(#liquid-arrow)"/>
+</g>
+<!-- 两条轴向气路始终留在盘外开口。填料纹理表示多孔区，不作为实体障碍。 -->
+<g id="gas-route" fill="none" stroke="#b15317" stroke-width="3" stroke-dasharray="8 5" marker-end="url(#gas-arrow)">
+<path d="M94 547V287"/><path d="M94 283V44"/>
+<path d="M526 547V287"/><path d="M526 283V44"/>
+</g>
+<text x="104" y="293" style="fill:#8f4518">气体开口</text>
+<text x="132" y="544">左一</text><text x="212" y="544">左二</text>
+<text x="372" y="544">右一</text><text x="452" y="544">右二</text>
+</svg>
+</figure>
+<section aria-labelledby="ledger-title">
+<h2 id="ledger-title">四区受液量</h2>
+<p>数字是无量纲教学权重。蓝线越粗，分得越多。零受液的液线消失。</p>
+<table>
+<thead><tr><th scope="col">入口</th><th scope="col">左一</th><th scope="col">左二</th><th scope="col">右一</th><th scope="col">右二</th><th scope="col">合计</th></tr></thead>
+<tbody>
+<tr><th scope="row">上床</th><td id="u0">25</td><td id="u1">25</td><td id="u2">25</td><td id="u3">25</td><td id="ut">100</td></tr>
+<tr><th scope="row">下床</th><td id="l0">25</td><td id="l1">25</td><td id="l2">25</td><td id="l3">25</td><td id="lt">100</td></tr>
+</tbody>
+</table>
+<p id="summary" aria-live="polite"></p>
+<p>试试先选「顶部偏布」，再关闭床间再分布。比较两床右侧受液量和两行合计，接着重新打开再分布。</p>
+<p>床间开关用来比较两种思想实验。开启时理想地把收集液平分给下床；关闭时各区直接延续上床来液。下床重新受液，上床已经发生的偏布仍在。</p>
+</section>
+</div>
+<p>图中分区只是读图参照。权重与路径均为自绘示意，不计算持液、传质效率、压降或真实塔内件设计。</p>
+</main>
+<script>
+const equal = [25,25,25,25];
+const biased = [65,35,0,0];
+const lanes = [150,230,390,470];
+const el = id => document.getElementById(id);
+let uneven = false;
+let redistribute = true;
+function paint(line, weight) {
+  line.toggleAttribute('hidden', weight === 0);
+  line.setAttribute('stroke-width', String(2 + weight / 6));
+}
+function render() {
+  const upper = uneven ? biased : equal;
+  const lower = redistribute ? equal : upper;
+  const sum = weights => weights.reduce((total, value) => total + value, 0);
+  const active = weights => weights.filter(value => value > 0).length;
+  el('even').setAttribute('aria-pressed', String(!uneven));
+  el('uneven').setAttribute('aria-pressed', String(uneven));
+  el('redistribute').setAttribute('aria-pressed', String(redistribute));
+  el('redistribute').textContent = '床间再分布：' + (redistribute ? '开' : '关');
+  el('redistribution-hardware').toggleAttribute('hidden', !redistribute);
+  el('collection-path').toggleAttribute('hidden', !redistribute);
+  el('direct-note').toggleAttribute('hidden', redistribute);
+  lanes.forEach((x, i) => {
+    paint(el('upper-' + i), upper[i]);
+    paint(el('join-' + i), upper[i]);
+    const line = el('lower-' + i);
+    line.setAttribute('d', 'M' + x + ' ' + (redistribute ? 325 : 226) + 'V506');
+    paint(line, lower[i]);
+    el('u' + i).textContent = String(upper[i]);
+    el('l' + i).textContent = String(lower[i]);
+  });
+  el('ut').textContent = String(sum(upper));
+  el('lt').textContent = String(sum(lower));
+  el('summary').textContent = '上床 ' + active(upper) + '/4 区受液，下床 ' + active(lower) + '/4 区受液。'
+    + ' 两床入口合计均为 ' + sum(upper) + '。';
+}
+el('even').addEventListener('click', () => { uneven = false; render(); });
+el('uneven').addEventListener('click', () => { uneven = true; render(); });
+el('redistribute').addEventListener('click', () => { redistribute = !redistribute; render(); });
+el('reset').addEventListener('click', () => { uneven = false; redistribute = true; render(); });
+render();
+</script>
+</body>
+</html>

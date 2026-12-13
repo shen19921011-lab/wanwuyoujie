@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>厢式板式压滤机｜液体穿过滤布，固体为什么留在滤室？</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef4f6;color:#18313e;font:16px/1.6 system-ui,sans-serif}
+main{max-width:1000px;margin:auto;padding:2rem 1rem}h1{font-size:clamp(1.65rem,5vw,2.55rem);line-height:1.22;margin:0}p{margin:.55rem 0}
+.controls{display:flex;gap:.6rem;margin:1rem 0}button{font:inherit;border:1px solid #748e9b;background:white;color:inherit;border-radius:7px;padding:.55rem .85rem;cursor:pointer}button:disabled{opacity:.55}
+button[aria-pressed=true]{color:white;background:#184a61}:focus-visible{outline:3px solid #128595;outline-offset:3px}
+figure,details{background:white;border:1px solid #c4d4db;border-radius:12px;margin:0 0 .8rem;overflow:hidden}.drawing{overflow:auto}
+svg{display:block;width:100%;min-width:590px}svg text{font:600 17px system-ui,sans-serif;fill:#193745}.small{font-size:14px}
+figcaption,details{padding:.8rem 1rem}figcaption{border-top:1px solid #c4d4db}.numbers{display:flex;flex-wrap:wrap;gap:.35rem 1rem}
+[hidden]{display:none!important}summary{cursor:pointer;font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<h1>厢式板式压滤机：液体穿过滤布，固体为什么留在滤室？</h1>
+<p>浆液进入两块凹腔滤板围出的滤室。颗粒被滤布截留，在迎浆侧累积成滤饼。液体穿过滤饼和滤布，沿板面排液槽去滤液出口。</p>
+<div class="controls" aria-label="教学演示控制">
+<button type="button" id="start" aria-pressed="false">演示过滤</button>
+<button type="button" id="stop" disabled>停止演示</button>
+<button type="button" id="reset">复位</button>
+</div>
+<figure>
+<div class="drawing" tabindex="0" role="region" aria-label="单个滤室剖视，窄屏可横向滚动">
+<svg viewBox="0 0 810 410" role="img" aria-labelledby="title description">
+<title id="title">相邻两块凹腔滤板形成的单个滤室</title>
+<desc id="description">进浆口通向中间滤室。两侧滤布内侧形成滤饼，液体穿过滤布进入板面排液槽，再由下方滤液出口流出。固体箭头终止在滤饼表面。</desc>
+<defs>
+<marker id="arrow-water" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#006caa"/></marker>
+<marker id="arrow-solid" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#96542b"/></marker>
+</defs>
+<path d="M389 22H421V110H389Z" fill="#f3e5cd" stroke="#6f7f87" stroke-width="2"/>
+<rect x="265" y="110" width="280" height="172" fill="#f3e5cd"/>
+<path id="left-plate" d="M176 79H389V110H248V282H405V320H214V358H176Z" fill="#8298a4"/>
+<path id="right-plate" d="M634 79H421V110H562V282H405V320H596V358H634Z" fill="#8298a4"/>
+<!-- 板内排液槽与两侧出口用空腔着色。 -->
+<path id="left-drain" d="M248 124H265V282H248z M218 281H265V300H218z M218 300H237V370H218z" fill="#c6eaf5"/>
+<path id="right-drain" d="M545 124H562V282H545z M545 281H592V300H545z M573 300H592V370H573z" fill="#c6eaf5"/>
+<g stroke="#22667c" stroke-width="5" stroke-dasharray="4 3"><path id="left-cloth" d="M265 110V282"/><path id="right-cloth" d="M545 110V282"/></g>
+<g fill="#aa7048"><rect id="cake-left" x="267" y="113" width="0" height="166"/><rect id="cake-right" x="543" y="113" width="0" height="166"/></g>
+<g fill="none" stroke="#506874" stroke-width="1.5">
+<path d="M414 39H435 M241 155H202 M566 153H611 M265 218H220L194 235 M546 226H606"/>
+</g>
+<text x="443" y="45">进浆（通道投影）</text><text x="132" y="160">滤板</text><text x="616" y="158">板面排液槽</text>
+<text x="133" y="248">滤布</text><text x="614" y="232">滤布</text><text x="330" y="270">滤室</text><text x="432" y="270" style="fill:#96542b">棕色面：滤饼</text>
+<text x="162" y="394">滤液出口</text><text x="550" y="394">滤液出口</text>
+<g id="flows" hidden="hidden">
+<path d="M405 43V151" fill="none" stroke="#5c6268" stroke-width="3" marker-end="url(#arrow-solid)"/>
+<g fill="none" stroke="#006caa" stroke-width="3" marker-end="url(#arrow-water)">
+<path d="M368 170H255V290H228V369"/>
+<path d="M440 170H555V290H582V369"/>
+</g>
+<g fill="none" stroke="#96542b" stroke-width="3" stroke-dasharray="5 4" marker-end="url(#arrow-solid)">
+<path id="solid-left"/><path id="solid-right"/>
+</g>
+</g>
+</svg>
+</div>
+<figcaption>
+<div class="numbers"><span>状态 <strong id="state">待演示</strong></span><span>滤饼累积 <strong id="cake">0.00</strong></span><span>相对滤液速率 <strong id="rate">0.00</strong></span></div>
+<p id="note">蓝线是滤液路径，棕色虚线是固体在滤室里的去向。数值是无量纲教学量。</p>
+</figcaption>
+</figure>
+<details>
+<summary>辨析：滤饼变厚后，固定压差还能维持原速率吗？</summary>
+<p>本例中不能。滤饼仍允许液体通过，但叠加在滤布上的阻力变大，因此同样压差下滤液速率趋缓。停止演示时速率归零，已经形成的滤饼仍留在原处。</p>
+</details>
+<p>单滤室剖视，进浆位置作投影简化，省略管孔立体交汇。颗粒截留作理想化处理。本页只演示恒定压差下的趋势，无实机参数。</p>
+</main>
+<script>
+const el = id => document.getElementById(id);
+const end = 12;
+let elapsed=0, running=false, handle=null, last=null;
+function sample(time) {
+  const volume=(Math.sqrt(1+0.6*time)-1)/0.3;
+  return {volume, rate:1/(1+0.3*volume)};
+}
+function render() {
+  const s=sample(elapsed);
+  const thick=12*s.volume;
+  el('cake-left').setAttribute('width',thick);
+  el('cake-right').setAttribute('width',thick);
+  el('cake-right').setAttribute('x',543-thick);
+  el('solid-left').setAttribute('d','M367 220H'+(272+thick));
+  el('solid-right').setAttribute('d','M443 220H'+(538-thick));
+  el('flows').toggleAttribute('hidden',!running);
+  el('cake').textContent=s.volume.toFixed(2);
+  el('rate').textContent=(running?s.rate:0).toFixed(2);
+  el('state').textContent=running?'过滤中':elapsed===end?'演示结束':elapsed===0?'待演示':'已停止';
+  el('start').setAttribute('aria-pressed',String(running));
+  el('start').disabled=running||elapsed===end;
+  el('stop').disabled=!running;
+}
+function stop() {
+  if(handle!==null) cancelAnimationFrame(handle);
+  running=false; handle=null; last=null;
+}
+function tick(time) {
+  if(!running) return;
+  if(last!==null) elapsed=Math.min(end,elapsed+Math.min(time-last,100)/1000);
+  last=time;
+  if(elapsed===end) stop();
+  render();
+  if(running) handle=requestAnimationFrame(tick);
+}
+el('start').addEventListener('click',()=>{
+  if(running||elapsed===end) return;
+  running=true; handle=requestAnimationFrame(tick); render();
+});
+el('stop').addEventListener('click',()=>{stop(); render();});
+el('reset').addEventListener('click',()=>{stop(); elapsed=0; render();});
+render();
+</script>
+</body>
+</html>

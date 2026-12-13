@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>轴线平行不等于同轴｜联轴器几何</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf3f5;color:#183443;font:16px/1.6 system-ui,sans-serif}
+main{max-width:960px;margin:auto;padding:2rem 1rem}h1{font-size:clamp(1.65rem,5vw,2.6rem);line-height:1.2;margin:0}p{margin:.6rem 0}
+.controls{display:flex;gap:.5rem;flex-wrap:wrap;margin:1rem 0}button{font:inherit;background:white;color:inherit;border:1px solid #7894a0;padding:.5rem .75rem;border-radius:7px;cursor:pointer}button[aria-pressed=true]{background:#164c63;color:white}
+:focus-visible{outline:3px solid #148795;outline-offset:3px}figure{margin:0;background:white;border:1px solid #c3d5dc;border-radius:12px;overflow:hidden}
+.drawing{overflow:auto}svg{display:block;width:100%;min-width:585px}svg text{fill:#173440;font:600 16px system-ui,sans-serif}
+figcaption{padding:.8rem 1rem;border-top:1px solid #c3d5dc}table{border-collapse:collapse;width:min(100%,520px);margin:.6rem 0}
+th,td{padding:.4rem .6rem;border-bottom:1px solid #d5e1e6;text-align:center}th[scope=row]{text-align:left}.note{font-size:.94rem}
+</style>
+</head>
+<body>
+<main>
+<h1>轴线平行不等于同轴</h1>
+<p>参考面处两条轴心线相差多少，回答的是偏移问题。两条轴心线方向是否一致，回答的是角度问题。</p>
+<div class="controls" aria-label="几何预设">
+<button type="button" data-case="parallel" aria-pressed="true">纯平行偏移</button>
+<button type="button" data-case="angular" aria-pressed="false">纯角向偏差</button>
+<button type="button" data-case="combined" aria-pressed="false">组合偏差</button>
+<button type="button" data-case="zero" aria-pressed="false">零设定</button>
+</div>
+<figure>
+<div class="drawing" tabindex="0" role="region" aria-label="轴线与联轴器端面，窄屏可横向滚动">
+<svg viewBox="0 0 820 345" role="img" aria-labelledby="title desc">
+<title id="title">二维轴线与三截面的有符号偏移</title>
+<desc id="desc">蓝线代表参考轴心线，橙色虚线代表另一轴心线及其延伸。中间参考面位于两个简化联轴器端面之间，两侧比较截面距中间相等。</desc>
+<defs><marker id="up" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#415d6d"/></marker></defs>
+<g stroke="#b5c8d1" stroke-width="1.5" stroke-dasharray="5 5">
+<path d="M250 72V277 M410 72V277 M570 72V277"/>
+</g>
+<g fill="#ccdfea" stroke="#346984" stroke-width="2">
+<rect x="91" y="158" width="287" height="24" rx="4"/>
+<rect x="378" y="135" width="12" height="70" rx="2"/>
+</g>
+<g id="moving-hub" fill="#f4ddc4" stroke="#9a5529" stroke-width="2">
+<rect x="442" y="158" width="265" height="24" rx="4"/>
+<rect x="430" y="135" width="12" height="70" rx="2"/>
+</g>
+<path id="reference-line" d="M68 170H740" stroke="#266c94" stroke-width="3"/>
+<path id="moving-line" fill="none" stroke="#a65323" stroke-width="3" stroke-dasharray="8 5"/>
+<g fill="none" stroke="#9a5529" stroke-width="2.5">
+<path id="delta-left"/><path id="delta-center"/><path id="delta-right"/>
+</g>
+<g fill="#a65323"><circle id="dot-left" cx="250" r="4"/><circle id="dot-center" cx="410" r="4"/><circle id="dot-right" cx="570" r="4"/></g>
+<path d="M741 269V226" stroke="#415d6d" stroke-width="2" marker-end="url(#up)"/>
+<text x="756" y="247">正向</text>
+<text x="205" y="62">左截面 −1</text><text x="361" y="62">参考面 0</text><text x="521" y="62">右截面 +1</text>
+<text x="83" y="312" style="fill:#266c94">蓝实线：参考轴线</text><text x="318" y="312" style="fill:#a65323">橙虚线：另一轴线及延伸</text>
+<text x="596" y="312">短竖板：简化端面</text>
+</svg>
+</div>
+<figcaption>
+<p id="explanation" aria-live="polite"></p>
+<table>
+<thead><tr><th scope="col">有符号差</th><th scope="col">左 −1</th><th scope="col">中 0</th><th scope="col">右 +1</th></tr></thead>
+<tbody><tr><th scope="row">另一轴线减参考轴线</th><td id="value-left"></td><td id="value-center"></td><td id="value-right"></td></tr></tbody>
+</table>
+<p>在本图中，纵向差为 <strong>d + m x</strong>。<strong>d</strong> 是参考面处的偏移，<strong>m</strong> 是另一轴线相对水平参考轴线的斜率。截面向右为正，纵向向上为正。</p>
+</figcaption>
+</figure>
+<p class="note">仅示意一个观察平面，坐标和形状为无量纲几何。图不提供实际测量、容差、调整、检修或故障判断依据。</p>
+</main>
+<script>
+const presets = {
+  parallel: {d:0.25,m:0,text:'两条轴线方向一致，但在三个截面都相差 +0.25，所以平行而不同轴。'},
+  angular: {d:0,m:0.25,text:'参考面交点重合，但两条轴线方向不同。等距离的左右截面分别为 −0.25 与 +0.25，这是一处交点重合仍不同轴的反例。'},
+  combined: {d:0.25,m:-0.25,text:'参考面既有偏移，两条轴线也有夹角。右截面恰好重合；看中、左截面即可分辨。'},
+  zero: {d:0,m:0,text:'偏移与斜率同时为零。这两条轴线在本示意平面内完全重合。'}
+};
+const sections = [['left',-1],['center',0],['right',1]];
+const el = id => document.getElementById(id);
+const buttons = document.querySelectorAll('[data-case]');
+const screenY = (x,d,m) => 170-160*(d+m*x);
+function sign(value) {
+  if(value===0) return '0.00';
+  return (value>0?'+':'−')+Math.abs(value).toFixed(2);
+}
+function render(name) {
+  const {d,m,text} = presets[name];
+  for(const button of buttons) button.setAttribute('aria-pressed',String(button.dataset.case===name));
+  el('moving-hub').setAttribute('transform','translate(0 '+(-160*d)+') rotate('+(-Math.atan(m)*180/Math.PI)+' 410 170)');
+  el('moving-line').setAttribute('d','M68 '+screenY((68-410)/160,d,m)+'L740 '+screenY((740-410)/160,d,m));
+  for(const [id,x] of sections) {
+    const px = 410+160*x;
+    const py = screenY(x,d,m);
+    el('dot-'+id).setAttribute('cy',py);
+    el('delta-'+id).setAttribute('d','M'+px+' 170V'+py);
+    el('value-'+id).textContent = sign(d+m*x);
+  }
+  el('explanation').textContent = text;
+}
+for(const button of buttons) button.addEventListener('click',()=>render(button.dataset.case));
+render('parallel');
+</script>
+</body>
+</html>

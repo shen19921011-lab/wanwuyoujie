@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>旋转卸料气锁交互剖视 V0.1</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "PingFang SC", "Microsoft YaHei", sans-serif; background: #f4f1ea; color: #222; }
+  main { max-width: 960px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 22px; margin: 6px 0 2px; }
+  .sub { color: #555; font-size: 14px; margin: 0 0 12px; }
+  .panel { background: #fff; border: 1px solid #d8d2c4; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .controls button { font-size: 15px; padding: 8px 16px; border-radius: 8px; border: 1px solid #8a7a5a; background: #fdf6e3; cursor: pointer; }
+  .controls button:disabled { opacity: .45; cursor: default; }
+  .controls label { font-size: 14px; }
+  .controls select { font-size: 15px; padding: 6px; border-radius: 6px; }
+  #status { font-size: 16px; font-weight: bold; margin: 8px 0 2px; }
+  #msg { font-size: 14px; color: #444; min-height: 20px; }
+  #ledger { font-size: 14px; line-height: 1.7; background: #faf7ef; border: 1px dashed #b8a888; border-radius: 8px; padding: 8px 10px; }
+  #ledger b { font-variant-numeric: tabular-nums; }
+  svg { width: 100%; height: auto; display: block; }
+  .lbl { font-size: 15px; fill: #222; }
+  .lbl-sm { font-size: 13px; fill: #444; }
+  .note { font-size: 14px; line-height: 1.8; }
+  .note li { margin-bottom: 4px; }
+  .warn { background: #fff4e0; border: 1px solid #d9a441; border-radius: 8px; padding: 10px 12px; font-size: 14px; line-height: 1.8; }
+  .leak { stroke: #c0392b; stroke-width: 2; stroke-dasharray: 6 5; fill: none; }
+  .leak-anim { animation: dashmove 1.2s linear infinite; }
+  @keyframes dashmove { to { stroke-dashoffset: -22; } }
+  @media (max-width: 480px) {
+    h1 { font-size: 19px; }
+    .controls button { flex: 1 1 40%; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>旋转卸料气锁交互剖视 V0.1</h1>
+  <p class="sub">原理教学 · 料斗 — 转子口袋 — 进出口剖视 · 全部参数为虚构教学示意，无真实尺寸与操作参数</p>
+
+  <div class="panel">
+    <div class="controls">
+      <button id="btn-load">装料（+120 虚构单位）</button>
+      <button id="btn-start">转动</button>
+      <button id="btn-stop" disabled>停转</button>
+      <button id="btn-reset">复位</button>
+      <label>压差方向
+        <select id="dp">
+          <option value="up">上游高压（料斗侧 → 出口侧）</option>
+          <option value="zero">零压差</option>
+          <option value="down">下游高压（出口侧 → 料斗侧）</option>
+        </select>
+      </label>
+      <label>转速（抽象档）
+        <select id="speed">
+          <option value="slow">慢</option>
+          <option value="mid" selected>中</option>
+          <option value="fast">快</option>
+        </select>
+      </label>
+    </div>
+    <p id="status">状态：待装料</p>
+    <p id="msg">先点“装料”，再点“转动”。口袋只有转到顶部入口时才接固体，转到下部出口时才卸出。</p>
+    <div id="ledger">
+      已装料总量 <b id="in-total">0</b>　料斗余量 <b id="hopper-count">0</b>　口袋内合计 <b id="pockets-count">0</b>　已卸出 <b id="discharged-count">0</b>　物料衡算误差 <b id="balance-err">0</b><br>
+      转子角度 <b id="rotor-angle">0°</b>　当前阶段 <b id="phase">待装料</b><br>
+      间隙漏气示意：<b id="leak-label">向下（料斗侧 → 出口侧）</b>　<span id="leak-note">漏气为空气示意，不搬运颗粒；转子停转时固体不输送，但间隙仍在，漏气示意仍按压差方向存在。</span>
+    </div>
+  </div>
+
+  <div class="panel">
+    <svg id="diagram" viewBox="0 0 900 660" role="img" aria-label="旋转卸料气锁剖视图：料斗在上，转子在中，出口与接料箱在下">
+      <defs>
+        <clipPath id="hopper-clip"><polygon points="300,60 600,60 560,190 340,190"/></clipPath>
+        <clipPath id="box-clip"><polygon points="352,542 548,542 548,600 352,600"/></clipPath>
+        <marker id="arr-down" viewBox="0 0 10 10" refX="5" refY="8" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1 L5,8 L9,1" fill="none" stroke="#c0392b" stroke-width="1.6"/></marker>
+        <marker id="arr-up" viewBox="0 0 10 10" refX="5" refY="2" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,9 L5,2 L9,9" fill="none" stroke="#c0392b" stroke-width="1.6"/></marker>
+      </defs>
+
+      <!-- 料斗 -->
+      <rect id="hopper-fill" x="300" y="190" width="300" height="0" fill="#d9a441" clip-path="url(#hopper-clip)"/>
+      <polygon points="300,60 600,60 560,190 340,190" fill="none" stroke="#222" stroke-width="3"/>
+      <rect x="410" y="190" width="80" height="22" fill="none" stroke="#222" stroke-width="3"/>
+      <text class="lbl" x="450" y="40" text-anchor="middle">料斗（不作储存用，物料随进随下）</text>
+      <text class="lbl-sm" x="612" y="130">入口在顶部</text>
+
+      <!-- 壳体：左右两段圆弧，顶部留入口缺口、底部留出口缺口；两口之间是实体壳体，无直通通道、无旁路 -->
+      <path id="housing-left" d="M402,198 A140,140 0 0 0 402,462" fill="none" stroke="#222" stroke-width="5"/>
+      <path id="housing-right" d="M498,198 A140,140 0 0 1 498,462" fill="none" stroke="#222" stroke-width="5"/>
+      <text class="lbl-sm" x="180" y="330">壳体</text>
+      <text class="lbl-sm" x="180" y="350">隔开进出口</text>
+      <text class="lbl-sm" x="700" y="330">无旁路、无直通</text>
+      <text class="lbl-sm" x="700" y="350">两口之间是实体壁</text>
+
+      <!-- 间隙漏气示意：只画在转子与壳体之间的间隙处；方向由压差控件决定 -->
+      <g id="leak-down">
+        <line class="leak leak-anim" x1="322" y1="240" x2="322" y2="420" marker-end="url(#arr-down)"/>
+        <line class="leak leak-anim" x1="578" y1="240" x2="578" y2="420" marker-end="url(#arr-down)"/>
+        <text class="lbl-sm" x="322" y="230" text-anchor="middle" fill="#c0392b">漏气示意↓</text>
+      </g>
+      <g id="leak-up" style="display:none">
+        <line class="leak leak-anim" x1="322" y1="420" x2="322" y2="240" marker-end="url(#arr-up)"/>
+        <line class="leak leak-anim" x1="578" y1="420" x2="578" y2="240" marker-end="url(#arr-up)"/>
+        <text class="lbl-sm" x="322" y="450" text-anchor="middle" fill="#c0392b">漏气示意↑</text>
+      </g>
+
+      <!-- 转子：6 个口袋，叶片之间为口袋 -->
+      <g id="rotor" transform="rotate(0 450 330)">
+        <g id="blades" stroke="#222" stroke-width="9" stroke-linecap="round">
+          <line x1="450" y1="330" x2="450" y2="198"/>
+          <line x1="450" y1="330" x2="564" y2="264"/>
+          <line x1="450" y1="330" x2="564" y2="396"/>
+          <line x1="450" y1="330" x2="450" y2="462"/>
+          <line x1="450" y1="330" x2="336" y2="396"/>
+          <line x1="450" y1="330" x2="336" y2="264"/>
+        </g>
+        <g id="pocket-dots" fill="#8a5a00"></g>
+        <circle cx="450" cy="330" r="26" fill="#fdf6e3" stroke="#222" stroke-width="3"/>
+        <circle cx="450" cy="330" r="6" fill="#222"/>
+      </g>
+      <text class="lbl-sm" x="620" y="330">转子 · 6 个口袋</text>
+      <text class="lbl-sm" x="620" y="350">顺时针转动</text>
+
+      <!-- 出口与接料箱 -->
+      <line x1="410" y1="462" x2="410" y2="542" stroke="#222" stroke-width="3"/>
+      <line x1="490" y1="462" x2="490" y2="542" stroke="#222" stroke-width="3"/>
+      <text class="lbl-sm" x="612" y="520">出口在底部</text>
+      <text class="lbl-sm" x="612" y="540">出口开口示意</text>
+      <rect id="box-fill" x="352" y="600" width="196" height="0" fill="#d9a441" clip-path="url(#box-clip)"/>
+      <path d="M352,542 H548 V600 H352 Z" fill="none" stroke="#222" stroke-width="3"/>
+      <text class="lbl" x="450" y="630" text-anchor="middle">接料箱（已卸出）</text>
+    </svg>
+  </div>
+
+  <div class="panel note">
+    <h2 style="font-size:17px;margin:4px 0 8px">教学要点</h2>
+    <ul>
+      <li>口袋只有转到顶部入口时才接固体；转到下部出口时才卸出。中间行程中，壳体实体壁把入口和出口隔开，固体不会从入口直落出口。</li>
+      <li>停转 = 停止输送：转子不动，口袋里的固体停在原地，已卸出的数量不再增加。</li>
+      <li>间隙漏气只是简化示意：转子与壳体之间有间隙，气体会沿压差方向漏，动画只表示方向，不表示零泄漏，也不表示真实漏量。</li>
+      <li>这不是安全隔离功能，也不是工程选型：本页不讲密封等级、选型尺寸、施工与维修、操作参数。</li>
+      <li>颗粒是惰性虚构颗粒，压差是抽象方向控件（上游高压 / 零压差 / 下游高压），数值均为无量纲示意值。</li>
+      <li>与袋式除尘页的“一键卸灰”不同：这里没有一键卸灰；固体必须随口袋转完半圈到出口才能卸出。图中出口敞开，进出口之间没有供固体直落的旁路。</li>
+    </ul>
+    <div class="warn">
+      原理参考：Donaldson 料斗积料技术文章（仅参考旋转气锁的隔气与卸料作用；本页图示为自绘）。
+    </div>
+  </div>
+</main>
+<script>
+(function () {
+  'use strict';
+  var POCKETS = 6, CAP = 20, LOAD = 120, HOPPER_CAP = 240;
+  var DEG = { slow: 3, mid: 6, fast: 10 }; // 每 100ms 转过的角度（抽象档，无真实转速）
+  var state, timer = null, runToken = 0;
+  function fresh() {
+    return { angle: 0, running: false, hopper: 0, pockets: [0,0,0,0,0,0], discharged: 0, total: 0, dp: 'up', speed: 'mid' };
+  }
+  state = fresh();
+  var $ = function (id) { return document.getElementById(id); };
+  var dotLayer = $('pocket-dots');
+
+  // 每口袋 5 个示意圆点（局部坐标，随转子一起转）；显示个数 = load/4 四舍五入
+  var dotPos = [[0,-108],[ -16,-92],[16,-92],[-10,-76],[10,-76]];
+  var dotEls = [];
+  for (var k = 0; k < POCKETS; k++) {
+    var g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.setAttribute('transform', 'rotate(' + (30 + k * 60) + ' 450 330)');
+    var arr = [];
+    for (var j = 0; j < 5; j++) {
+      var c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      c.setAttribute('cx', 450 + dotPos[j][0]);
+      c.setAttribute('cy', 330 + dotPos[j][1]);
+      c.setAttribute('r', 6);
+      g.appendChild(c); arr.push(c);
+    }
+    dotLayer.appendChild(g); dotEls.push(arr);
+  }
+  function norm(a) { a %= 360; return a < 0 ? a + 360 : a; }
+  // 口袋 k 的中心角（0°=顶部入口，180°=底部出口）
+  function pocketAngle(k) { return norm(state.angle + 30 + k * 60); }
+  function inZone(a) { return a <= 25 || a >= 335; }
+  function outZone(a) { return a >= 155 && a <= 205; }
+
+  function render() {
+    $('rotor').setAttribute('transform', 'rotate(' + state.angle + ' 450 330)');
+    $('rotor-angle').textContent = Math.round(norm(state.angle)) + '°';
+    $('in-total').textContent = state.total;
+    $('hopper-count').textContent = state.hopper;
+    var psum = state.pockets.reduce(function (a, b) { return a + b; }, 0);
+    $('pockets-count').textContent = psum;
+    $('discharged-count').textContent = state.discharged;
+    $('balance-err').textContent = state.total - (state.hopper + psum + state.discharged);
+    // 料斗料位（料斗多边形 y 60..190）
+    var hf = $('hopper-fill');
+    var frac = state.hopper / HOPPER_CAP;
+    hf.setAttribute('y', 190 - 130 * frac);
+    hf.setAttribute('height', 130 * frac);
+    // 接料箱料位（箱 y 542..600，按已卸出/240 计，满则封顶显示）
+    var bf = $('box-fill');
+    var bfrac = Math.min(1, state.discharged / HOPPER_CAP);
+    bf.setAttribute('y', 600 - 58 * bfrac);
+    bf.setAttribute('height', 58 * bfrac);
+    // 口袋圆点
+    for (var k = 0; k < POCKETS; k++) {
+      var n = Math.round(state.pockets[k] / 4);
+      for (var j = 0; j < 5; j++) dotEls[k][j].style.display = j < n ? '' : 'none';
+    }
+    // 漏气方向
+    var down = $('leak-down'), up = $('leak-up');
+    if (state.dp === 'up') {
+      down.style.display = ''; up.style.display = 'none';
+      $('leak-label').textContent = '向下（料斗侧 → 出口侧）';
+      $('leak-note').textContent = '漏气为空气示意，不搬运颗粒；转子停转时固体不输送，但间隙仍在，漏气示意仍按压差方向存在。';
+    } else if (state.dp === 'down') {
+      down.style.display = 'none'; up.style.display = '';
+      $('leak-label').textContent = '向上（出口侧 → 料斗侧）';
+      $('leak-note').textContent = '压差反转，漏气示意方向相反；同样只表示方向，不表示真实漏量，也不搬运颗粒。';
+    } else {
+      down.style.display = 'none'; up.style.display = 'none';
+      $('leak-label').textContent = '零压差：不示意净压差漏流';
+      $('leak-note').textContent = '零压差时两侧无净压差推动，不画净漏流方向箭头（不等于绝对零泄漏，见 LIMITS.md）。';
+    }
+    // 阶段与状态
+    var phase = '待装料', status = '状态：待装料';
+    var filling = false, discharging = false;
+    for (var i = 0; i < POCKETS; i++) {
+      if (inZone(pocketAngle(i)) && state.pockets[i] < CAP && state.hopper > 0) filling = true;
+      if (outZone(pocketAngle(i)) && state.pockets[i] > 0) discharging = true;
+    }
+    if (!state.running) { phase = state.total === 0 ? '待装料' : '停转'; status = '状态：停转——固体不输送'; }
+    else if (filling) { phase = '装料'; status = '状态：转动中——口袋在入口接料'; }
+    else if (discharging) { phase = '卸料'; status = '状态：转动中——口袋在出口卸料'; }
+    else if (state.hopper === 0 && psum === 0 && state.total > 0) { phase = '已卸完'; status = '状态：料斗已空，全部卸出'; }
+    else { phase = '搬运'; status = '状态：转动中——口袋搬运中（壳体隔开进出口）'; }
+    $('phase').textContent = phase;
+    $('status').textContent = status;
+    $('btn-stop').disabled = !state.running;
+    $('btn-start').disabled = state.running;
+  }
+
+  function tick() {
+    if (!state.running) return;
+    state.angle = norm(state.angle + DEG[state.speed]);
+    for (var k = 0; k < POCKETS; k++) {
+      var a = pocketAngle(k);
+      if (inZone(a) && state.pockets[k] < CAP && state.hopper > 0) {
+        var take = Math.min(4, CAP - state.pockets[k], state.hopper);
+        state.pockets[k] += take; state.hopper -= take;
+      } else if (outZone(a) && state.pockets[k] > 0) {
+        var give = Math.min(6, state.pockets[k]);
+        state.pockets[k] -= give; state.discharged += give;
+      }
+    }
+    render();
+  }
+  function startLoop(token) {
+    if (timer) clearInterval(timer);
+    timer = setInterval(function () { if (token === runToken) tick(); }, 100);
+  }
+
+  $('btn-load').addEventListener('click', function () {
+    if (state.hopper + LOAD > HOPPER_CAP) { $('msg').textContent = '料斗已满（上限 240 虚构单位），先转动卸料再装。'; return; }
+    state.hopper += LOAD; state.total += LOAD;
+    $('msg').textContent = '已装料 120 虚构单位。点“转动”，看口袋在入口接料、转半圈到出口卸料。';
+    render();
+  });
+  $('btn-start').addEventListener('click', function () {
+    if (state.total === 0) { $('msg').textContent = '料斗是空的：先点“装料”。'; return; }
+    state.running = true;
+    $('msg').textContent = '转动中。注意：只有转到入口的口袋才装料，只有转到出口的口袋才卸料。';
+    render();
+  });
+  $('btn-stop').addEventListener('click', function () {
+    state.running = false;
+    $('msg').textContent = '已停转：固体停止输送，口袋内物料停在原地；间隙漏气示意仍按压差方向显示（空气，不搬运颗粒）。';
+    render();
+  });
+  $('btn-reset').addEventListener('click', function () {
+    runToken++;
+    var dp = state.dp, speed = state.speed;
+    state = fresh(); state.dp = dp; state.speed = speed;
+    $('dp').value = dp; $('speed').value = speed;
+    state.running = false;
+    startLoop(runToken);
+    $('msg').textContent = '已复位：料斗、口袋、已卸出全部清零，转子回到 0°，停转；压差与转速档保留当前选择。旧的转动计时已作废，不会继续跑。';
+    render();
+  });
+  $('dp').addEventListener('change', function () {
+    state.dp = $('dp').value; render();
+  });
+  $('speed').addEventListener('change', function () {
+    state.speed = $('speed').value; render();
+  });
+  startLoop(runToken);
+  render();
+})();
+</script>
+</body>
+</html>

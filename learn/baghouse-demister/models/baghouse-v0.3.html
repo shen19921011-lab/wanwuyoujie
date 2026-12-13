@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>外滤式脉冲袋式除尘交互剖视 V0.3</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;background:#f4f1ea;color:#26221c;line-height:1.55}
+  header{background:#334155;color:#fff;padding:14px 18px}
+  header h1{margin:0;font-size:20px}
+  header p{margin:4px 0 0;font-size:13px;opacity:.9}
+  main{max-width:980px;margin:0 auto;padding:14px}
+  .card{background:#fff;border:1px solid #d8d2c4;border-radius:10px;padding:14px;margin-bottom:14px}
+  .card h2{margin:0 0 8px;font-size:16px}
+  .hint{font-size:13px;color:#5b5344}
+  .warn{background:#fef3c7;border:1px solid #d97706;border-radius:8px;padding:10px 12px;font-size:13px;margin-bottom:14px}
+  .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  button{font:inherit;font-size:14px;padding:8px 14px;border-radius:8px;border:1px solid #334155;background:#334155;color:#fff;cursor:pointer}
+  button.secondary{background:#fff;color:#334155}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button.pulse{background:#b45309;border-color:#b45309}
+  #msg{min-height:22px;font-size:13px;color:#92400e;margin-top:8px}
+  svg{width:100%;height:auto;display:block;background:#eef2f5;border:1px solid #cbd5e1;border-radius:8px}
+  .bag{fill:#f8fafc;stroke:#475569;stroke-width:2}
+  .cage{fill:none;stroke:#94a3b8;stroke-width:1;stroke-dasharray:3 3}
+  .dustdot{fill:#92400e}
+  .rowlabel{font-size:15px;font-weight:700;fill:#1e293b}
+  .zonelabel{font-size:14px;font-weight:700;fill:#1e293b}
+  .small{font-size:12px;fill:#475569}
+  .flow{stroke:#0284c7;stroke-width:3;fill:none;stroke-dasharray:10 8;animation:dash 1.2s linear infinite}
+  .flow.off{stroke:#cbd5e1;animation:none}
+  .pulsejet{stroke:#dc2626;stroke-width:4;fill:none;stroke-dasharray:8 6;animation:dash .35s linear infinite}
+  @keyframes dash{to{stroke-dashoffset:-18}}
+  .falling{fill:#92400e;animation:fall 1s linear infinite}
+  /* V0.2：落尘从袋底（y≈360）直落至灰斗内（y≈500），全程可见地穿过灰斗上沿（y=480）才淡出 */
+  @keyframes fall{0%{transform:translateY(0);opacity:1}80%{transform:translateY(112px);opacity:1}100%{transform:translateY(140px);opacity:0}}
+  /* V0.2：暂停时冻结全部 CSS 动画（气流虚线、喷吹射流、落尘），与计时冻结一致 */
+  svg.paused .flow, svg.paused .pulsejet, svg.paused .falling{animation-play-state:paused}
+  .blowout{stroke:#dc2626;stroke-width:3;fill:none}
+  g.bag-row{cursor:pointer}
+  g.bag-row.cleaning .bag{stroke:#dc2626;stroke-width:3}
+  .rows{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .rowcard{border:1px solid #d8d2c4;border-radius:8px;padding:10px}
+  .rowcard.cleaning{border-color:#dc2626;background:#fef2f2}
+  .rowcard h3{margin:0 0 6px;font-size:15px}
+  .bar{height:10px;background:#e7e5e4;border-radius:5px;overflow:hidden;margin:4px 0 8px}
+  .bar>i{display:block;height:100%;background:#b45309}
+  .num{font-variant-numeric:tabular-nums}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  td,th{border:1px solid #d8d2c4;padding:6px 8px;text-align:left}
+  th{background:#f1f5f9}
+  .meters{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .meter{border:1px solid #d8d2c4;border-radius:8px;padding:10px}
+  .meter b{font-size:18px}
+  @media (max-width:640px){.rows,.meters{grid-template-columns:1fr}header h1{font-size:17px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>外滤式脉冲袋式除尘 · 交互剖视 V0.3</h1>
+  <p>原创中文离线教学示意 · 全部参数为虚构教学值，不作选型、喷吹设定或现场操作依据</p>
+</header>
+<main>
+  <div class="warn">教学边界：本页只讲“脏气从滤袋外侧进、内侧出，积尘在袋外、脉冲逐排清灰、脱落粉尘落入灰斗”这一条原理线。
+  压差、积尘均为<strong>无量纲示意值</strong>，只在<strong>固定虚构流量</strong>下比较趋势；不提供厂级选型、喷吹压力/时间设定或现场操作指令。
+  原理依据：美国 EPA《Air Pollution Control Technology Fact Sheet: Fabric Filter — Pulse-Jet Cleaned Type》（EPA-452/F-03-025）。</div>
+
+  <section class="card">
+    <h2>剖视图（自绘示意，非设备图纸）</h2>
+    <p class="hint">气流：含尘气体入口 → 脏气侧 → 滤袋<strong>外侧→内侧</strong> → 净气室 → 出口。
+    点选图中任意一排滤袋，或点下方“清灰”按钮，可对该排做一次示意脉冲；其余排继续过滤。</p>
+    <svg id="diagram" viewBox="0 0 900 600" role="img" aria-label="外滤式脉冲袋式除尘剖视示意图">
+      <!-- inlet duct：右端敞开，对准壳体左侧开口（y 400–446），气流线画进脏气侧 -->
+      <rect x="10" y="400" width="170" height="46" fill="#e2e8f0"/>
+      <path d="M10,400 H180 M10,446 H180" fill="none" stroke="#475569" stroke-width="2"/>
+      <text x="95" y="440" text-anchor="middle" class="small">含尘气体入口</text>
+      <line id="flow-in" class="flow" x1="30" y1="423" x2="215" y2="423" marker-end="url(#arrB)"/>
+      <!-- housing：填充无描边；边框分段留口——左侧入口（y 400–446）、右侧出口（y 72–118）、底部灰斗口（x 230–670） -->
+      <rect x="180" y="60" width="540" height="420" fill="#f8fafc"/>
+      <path d="M180,60 H720 V72 M720,118 V480 H670 M230,480 H180 V446 M180,400 V60" fill="none" stroke="#334155" stroke-width="3"/>
+      <!-- clean gas chamber：填充无描边；底边即花板，分段留出三排滤袋的袋口（袋口与花板开口对齐） -->
+      <rect x="180" y="60" width="540" height="70" fill="#dbeafe"/>
+      <text x="450" y="84" text-anchor="middle" class="zonelabel">净气室（过滤后的干净气体）</text>
+      <text x="450" y="106" text-anchor="middle" class="small">滤袋顶部开口朝向净气室 · 袋内为净气侧</text>
+      <!-- outlet duct：左端敞开，对准壳体右侧开口（y 72–118），气流线从净气室内画出 -->
+      <rect x="720" y="72" width="170" height="46" fill="#e2e8f0"/>
+      <path d="M720,72 H890 M720,118 H890" fill="none" stroke="#475569" stroke-width="2"/>
+      <text x="805" y="90" text-anchor="middle" class="small">出口（净气）</text>
+      <line id="flow-out" class="flow" x1="700" y1="95" x2="895" y2="95" marker-end="url(#arrB)"/>
+      <!-- tube sheet：花板只画袋口之外的四段，袋口处留空（240–334、405–499、570–664） -->
+      <line x1="180" y1="130" x2="240" y2="130" stroke="#475569" stroke-width="3"/>
+      <line x1="334" y1="130" x2="405" y2="130" stroke="#475569" stroke-width="3"/>
+      <line x1="499" y1="130" x2="570" y2="130" stroke="#475569" stroke-width="3"/>
+      <line x1="664" y1="130" x2="720" y2="130" stroke="#475569" stroke-width="3"/>
+      <path d="M270,130 H272 M302,130 H304 M435,130 H437 M467,130 H469 M600,130 H602 M632,130 H634" fill="none" stroke="#475569" stroke-width="3"/>
+      <text x="190" y="124" class="small">花板</text>
+      <!-- blow pipes：喷吹射流穿过袋口进入袋内（y 122→150） -->
+      <g id="blow-A"><rect x="252" y="114" width="70" height="8" fill="#dc2626"/><line id="jet-A" class="pulsejet" x1="287" y1="122" x2="287" y2="150" style="display:none"/></g>
+      <g id="blow-B"><rect x="417" y="114" width="70" height="8" fill="#dc2626"/><line id="jet-B" class="pulsejet" x1="452" y1="122" x2="452" y2="150" style="display:none"/></g>
+      <g id="blow-C"><rect x="582" y="114" width="70" height="8" fill="#dc2626"/><line id="jet-C" class="pulsejet" x1="617" y1="122" x2="617" y2="150" style="display:none"/></g>
+      <!-- bag rows -->
+      <g class="bag-row" id="row-A" data-row="A">
+        <text x="232" y="255" text-anchor="end" class="rowlabel">A 排</text>
+        <!-- V0.2：袋体上沿提到 y=130 与花板开口对齐，袋口敞开（无顶边）、袋底 y=355 封闭 -->
+        <path class="bag" d="M240,130 V355 H270 V130"/><path class="bag" d="M272,130 V355 H302 V130"/><path class="bag" d="M304,130 V355 H334 V130"/>
+        <circle class="cage" cx="255" cy="180" r="4"/><circle class="cage" cx="287" cy="180" r="4"/><circle class="cage" cx="319" cy="180" r="4"/>
+        <g id="dust-A"></g>
+        <line id="up-A" class="flow" x1="287" y1="350" x2="287" y2="95"/>
+        <!-- V0.2：本排清灰时反吹气流袋内→袋外（向外箭头），其余排无此箭头仍外滤 -->
+        <g id="filter-A" style="display:none"><line class="flow" x1="220" y1="330" x2="255" y2="330" marker-end="url(#arrB)"/><line class="flow" x1="354" y1="330" x2="319" y2="330" marker-end="url(#arrB)"/></g>
+        <g id="blowout-A" style="display:none"><line class="blowout" x1="255" y1="330" x2="220" y2="330" marker-end="url(#arrR)"/><line class="blowout" x1="319" y1="330" x2="354" y2="330" marker-end="url(#arrR)"/></g>
+      </g>
+      <g class="bag-row" id="row-B" data-row="B">
+        <text x="400" y="255" text-anchor="end" class="rowlabel">B 排</text>
+        <path class="bag" d="M405,130 V355 H435 V130"/><path class="bag" d="M437,130 V355 H467 V130"/><path class="bag" d="M469,130 V355 H499 V130"/>
+        <circle class="cage" cx="420" cy="180" r="4"/><circle class="cage" cx="452" cy="180" r="4"/><circle class="cage" cx="484" cy="180" r="4"/>
+        <g id="dust-B"></g>
+        <line id="up-B" class="flow" x1="452" y1="350" x2="452" y2="95"/>
+        <g id="filter-B" style="display:none"><line class="flow" x1="385" y1="330" x2="420" y2="330" marker-end="url(#arrB)"/><line class="flow" x1="519" y1="330" x2="484" y2="330" marker-end="url(#arrB)"/></g>
+        <g id="blowout-B" style="display:none"><line class="blowout" x1="420" y1="330" x2="385" y2="330" marker-end="url(#arrR)"/><line class="blowout" x1="484" y1="330" x2="519" y2="330" marker-end="url(#arrR)"/></g>
+      </g>
+      <g class="bag-row" id="row-C" data-row="C">
+        <text x="565" y="255" text-anchor="end" class="rowlabel">C 排</text>
+        <path class="bag" d="M570,130 V355 H600 V130"/><path class="bag" d="M602,130 V355 H632 V130"/><path class="bag" d="M634,130 V355 H664 V130"/>
+        <circle class="cage" cx="585" cy="180" r="4"/><circle class="cage" cx="617" cy="180" r="4"/><circle class="cage" cx="649" cy="180" r="4"/>
+        <g id="dust-C"></g>
+        <line id="up-C" class="flow" x1="617" y1="350" x2="617" y2="95"/>
+        <g id="filter-C" style="display:none"><line class="flow" x1="550" y1="330" x2="585" y2="330" marker-end="url(#arrB)"/><line class="flow" x1="684" y1="330" x2="649" y2="330" marker-end="url(#arrB)"/></g>
+        <g id="blowout-C" style="display:none"><line class="blowout" x1="585" y1="330" x2="550" y2="330" marker-end="url(#arrR)"/><line class="blowout" x1="649" y1="330" x2="684" y2="330" marker-end="url(#arrR)"/></g>
+      </g>
+      <!-- dirty gas chamber：填充无描边，只画左右边；不画顶边（落尘要穿过 y=370），底边即壳体底边（灰斗口 x 230–670 留空） -->
+      <rect x="180" y="370" width="540" height="110" fill="#fef3c7"/>
+      <path d="M180,370 V400 M180,446 V480" fill="none" stroke="#475569" stroke-width="2"/>
+      <line x1="720" y1="370" x2="720" y2="480" stroke="#475569" stroke-width="2"/>
+      <text x="450" y="396" text-anchor="middle" class="zonelabel">脏气侧（袋外）</text>
+      <text x="450" y="418" text-anchor="middle" class="small">含尘气体在滤袋外侧流动，粉尘被截留在滤袋外表面形成滤饼</text>
+      <text x="450" y="440" text-anchor="middle" class="small">滤袋下端封闭、上端开口；袋内装骨架（笼骨）支撑</text>
+      <line id="flow-dirty" class="flow" x1="200" y1="460" x2="700" y2="460"/>
+      <!-- hopper：V0.2 加宽斗口至 x 230–670，罩住三排袋底，落尘直落进入斗内 -->
+      <polygon points="230,480 670,480 600,585 300,585" fill="#e7e5e4"/>
+      <path d="M230,480 L300,585 M670,480 L600,585" fill="none" stroke="#475569" stroke-width="2"/>
+      <text x="450" y="512" text-anchor="middle" class="zonelabel">灰斗</text>
+      <text x="450" y="534" text-anchor="middle" class="small">脱落粉尘落入此处</text>
+      <rect id="hopper-fill" x="300" y="560" width="300" height="0" fill="#92400e" opacity="0.7"/>
+      <text x="450" y="598" text-anchor="middle" class="small">卸灰口（点“卸灰”清空灰斗，计入已卸灰）</text>
+      <!-- V0.2：落尘组放在脏气室填充与灰斗之后绘制，不再被脏气室底色盖住；每排落尘 x 取本排袋中心 -->
+      <g id="fall-A"></g>
+      <g id="fall-B"></g>
+      <g id="fall-C"></g>
+      <defs>
+        <marker id="arrB" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#0284c7"/></marker>
+        <marker id="arrR" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#dc2626"/></marker>
+      </defs>
+    </svg>
+    <p class="hint" id="diagram-note">当前：未开始。点“开始过滤”后，脏气侧气流与各排过滤箭头开始流动，积尘随时间增长。</p>
+  </section>
+
+  <section class="card">
+    <h2>操作</h2>
+    <div class="controls">
+      <button id="btn-start">开始过滤</button>
+      <button id="btn-reset" class="secondary">复位</button>
+      <button id="btn-dust" class="secondary">进尘：有尘</button>
+      <button id="btn-discharge" class="secondary">卸灰（清空灰斗）</button>
+    </div>
+    <div id="msg" aria-live="polite"></div>
+    <p class="hint">示意脉冲约 3 秒（真实脉冲仅 0.03–0.1 秒，此处拉长以便看清；见《技术参考资料》）。
+    一次只清一排，逐排进行；清灰中的排暂停过滤，其余排继续过滤并分担气流。</p>
+    <div class="rows" style="margin-top:10px">
+      <div class="rowcard" id="card-A">
+        <h3>A 排 <span id="status-A">未开始</span></h3>
+        <div>积尘 D*：<span class="num" id="cake-A">0.00</span>（无量纲）</div>
+        <div class="bar"><i id="bar-A" style="width:0%"></i></div>
+        <div>单排阻力 R*：<span class="num" id="res-A">0.20</span></div>
+        <button class="pulse" id="pulse-A">对 A 排示意脉冲</button>
+      </div>
+      <div class="rowcard" id="card-B">
+        <h3>B 排 <span id="status-B">未开始</span></h3>
+        <div>积尘 D*：<span class="num" id="cake-B">0.00</span>（无量纲）</div>
+        <div class="bar"><i id="bar-B" style="width:0%"></i></div>
+        <div>单排阻力 R*：<span class="num" id="res-B">0.20</span></div>
+        <button class="pulse" id="pulse-B">对 B 排示意脉冲</button>
+      </div>
+      <div class="rowcard" id="card-C">
+        <h3>C 排 <span id="status-C">未开始</span></h3>
+        <div>积尘 D*：<span class="num" id="cake-C">0.00</span>（无量纲）</div>
+        <div class="bar"><i id="bar-C" style="width:0%"></i></div>
+        <div>单排阻力 R*：<span class="num" id="res-C">0.20</span></div>
+        <button class="pulse" id="pulse-C">对 C 排示意脉冲</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>全机读数与物料衡算（虚构量，固定虚构流量下比较趋势）</h2>
+    <div class="meters">
+      <div class="meter">全机压差 Δp*<br><b class="num" id="dp">—</b><br><span class="hint">无量纲；固定虚构流量 Q*=1 时的示意值</span></div>
+      <div class="meter">累计进尘<br><b class="num" id="in-total">0.0</b><br><span class="hint">虚构颗粒单位</span></div>
+      <div class="meter">袋上现存积尘<br><b class="num" id="on-bags">0.0</b><br><span class="hint">三排之和</span></div>
+      <div class="meter">灰斗现存<br><b class="num" id="hopper">0.0</b><br><span class="hint">虚构颗粒单位</span></div>
+      <div class="meter">已卸灰累计<br><b class="num" id="discharged">0.0</b><br><span class="hint">虚构颗粒单位</span></div>
+      <div class="meter">出口微量累计<br><b class="num" id="outlet">0.0</b><br><span class="hint">示意穿透量（进尘的 1%）</span></div>
+    </div>
+    <p class="hint" id="ledger" style="margin-top:10px">物料衡算：累计进尘 = 袋上现存 + 灰斗现存 + 已卸灰 + 出口微量，当前误差 0.0。</p>
+    <p class="hint"><strong>读清一点：</strong>单排清灰只让该排的 R* 明显下降；全机 Δp* 是三排并联后的读数。
+    喷吹瞬间被清的排暂停过滤、其余排分担，Δp* 微升；该排恢复后 Δp* 比喷吹瞬间低，但与喷吹前一刻的读数相比可升可降——
+    因为其余排在清灰期间仍在积尘。只看单排 R* 才能确认清灰效果，<strong>不宣称“喷吹时全机压差必降”</strong>。
+    EPA 原文亦指出：脉冲清灰一般不引起全机压差或性能的明显变化。</p>
+  </section>
+
+  <section class="card">
+    <h2>和三种易混设备的区别</h2>
+    <table>
+      <tr><th>设备</th><th>分离靠什么</th><th>粉尘/液滴去哪</th><th>和本机的关键区别</th></tr>
+      <tr><td><strong>本机：外滤式脉冲袋式除尘</strong></td><td>含尘气体穿过滤布，粉尘截留在袋外</td><td>滤饼在袋外，脉冲脱落后落入灰斗</td><td>气–固外滤；清灰靠短促脉冲气流使滤布抖动</td></tr>
+      <tr><td>旋风分离器</td><td>旋转气流的离心力</td><td>颗粒甩向器壁下滑入灰斗</td><td>无滤布、无滤饼、无脉冲；靠离心，不靠过滤</td></tr>
+      <tr><td>液滴除沫器（丝网/折板）</td><td>液滴撞上丝网或折板后捕集、聚并、回落</td><td>液滴聚并成大滴后靠重力回落</td><td>处理的是气体中的<strong>液滴</strong>，不是固体粉尘；无滤饼</td></tr>
+      <tr><td>液体筛滤（如滤网过滤液体）</td><td>液体穿过筛网/滤网，固体被筛下</td><td>固体留在筛网上，液体通过</td><td>处理对象是<strong>液体</strong>，不是含尘气体</td></tr>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>原理要点（只引 EPA 资料的原理，不复制其图文）</h2>
+    <ol>
+      <li>外滤：含尘气体从滤袋<strong>外侧流向内侧</strong>，颗粒被截留在滤袋外表面，逐渐形成滤饼；滤饼本身也能提高捕集效果。</li>
+      <li>滤袋下端封闭、上端开口，袋内有骨架支撑；净气经袋内上升进入净气室，再由出口排出。</li>
+      <li>脉冲清灰：短促高压气流经袋顶文丘里喷嘴注入袋内，冲击波使滤布胀开后回弹，滤饼脱落；<strong>逐排</strong>进行，清灰时不必停机，其余滤袋继续过滤。</li>
+      <li>脱落的粉尘落入袋下灰斗；清灰后该排恢复过滤，积尘重新开始积累。</li>
+      <li>来源：U.S. EPA, <em>Air Pollution Control Technology Fact Sheet: Fabric Filter — Pulse-Jet Cleaned Type</em>, EPA-452/F-03-025，见 SOURCES.md。</li>
+    </ol>
+    <p class="hint">本页图、文、模型均为原创自绘/自写；EPA 资料只作原理与来源引用，未复制其文字段落与插图。</p>
+  </section>
+</main>
+<script>
+'use strict';
+// ---- 虚构教学模型（见《技术参考资料》第 3 节；全部为无量纲示意值）----
+// 每 0.5 s 一步；进尘 3.0 单位/步，其中 99% 分给正在过滤的排，1% 计为出口微量。
+// 单排积尘 D* = 袋上量 / 100；单排阻力 R* = 0.20 + 0.80 * D*。
+// 全机 Δp*（固定虚构流量 Q*=1）= 1 / Σ(1/R*)，只对正在过滤的排求和；无过滤排时显示 —。
+// 脉冲：一次只清一排，示意 3 s；结束时该排 90% 袋上量转入灰斗，10% 残留；不产生、不消灭颗粒。
+var ROWS = ['A','B','C'];
+var state = {
+  running: false, dusty: true, cleaning: null,
+  cake: {A:0, B:0, C:0}, hopper: 0, discharged: 0, outlet: 0, inTotal: 0
+};
+var TICK_MS = 500, INLET = 3.0, OUTLET_SHARE = 0.01, SHED = 0.90, PULSE_MS = 3000;
+var pulseToken = 0; // 复位或新脉冲开始时递增，过期定时器不再执行，避免复位后误清灰
+// V0.2：暂停冻结清灰——只记剩余时间，不让旧定时器在暂停期间到期转移物料
+var pulseTimer = null, pulseRemain = 0, pulseEnd = 0, pulseRow = null, pulseMyToken = 0;
+function armPulse(ms, r, myToken){
+  if (pulseTimer) clearTimeout(pulseTimer);
+  pulseEnd = Date.now() + ms; pulseRemain = ms; pulseRow = r; pulseMyToken = myToken;
+  pulseTimer = setTimeout(function(){ finishPulse(r, myToken); }, ms);
+}
+function finishPulse(r, myToken){
+  // 只完成一次：过期回调、已复位、已换排的回调一律不执行；先清状态再转移，防止重入
+  if (myToken !== pulseToken || state.cleaning !== r || pulseRow !== r) return;
+  pulseTimer = null; pulseRemain = 0; pulseRow = null;
+  var shed = state.cake[r] * SHED;
+  state.cake[r] -= shed;            // 只转移，不凭空增减
+  if (state.cake[r] < 0) state.cake[r] = 0;
+  state.hopper += shed;
+  state.cleaning = null;
+  say(r + ' 排清灰完成：约 ' + shed.toFixed(1) + ' 单位粉尘脱落进入灰斗，该排恢复过滤。');
+  render();
+}
+var $ = function(id){ return document.getElementById(id); };
+var msgEl = $('msg');
+function say(t){ msgEl.textContent = t; }
+function filteringRows(){ return ROWS.filter(function(r){ return r !== state.cleaning; }); }
+function D(r){ return state.cake[r] / 100; }
+function R(r){ return 0.20 + 0.80 * D(r); }
+function dpStar(){
+  var rows = filteringRows(), s = 0;
+  if (!rows.length) return null;
+  rows.forEach(function(r){ s += 1 / R(r); });
+  return 1 / s;
+}
+function fmt(n, d){ return n.toFixed(d === undefined ? 2 : d); }
+var fallRowShown = null; // 当前正在显示落尘动画的排（null 表示无）；见 render 内的守卫说明
+function render(){
+  ROWS.forEach(function(r){
+    $('cake-'+r).textContent = fmt(D(r));
+    $('res-'+r).textContent = fmt(R(r));
+    $('bar-'+r).style.width = Math.min(100, D(r)*100) + '%';
+    var st = !state.running ? '已暂停' : (state.cleaning === r ? '清灰中（脉冲示意）' : '过滤中');
+    if (!state.running && state.cake.A === 0 && state.cake.B === 0 && state.cake.C === 0 && state.inTotal === 0) st = '未开始';
+    $('status-'+r).textContent = st;
+    $('card-'+r).classList.toggle('cleaning', state.cleaning === r);
+    $('row-'+r).classList.toggle('cleaning', state.cleaning === r);
+    $('jet-'+r).style.display = state.cleaning === r ? '' : 'none';
+    $('blowout-'+r).style.display = state.cleaning === r ? '' : 'none'; // V0.2：仅清灰排显示袋内→袋外反吹箭头
+    $('filter-'+r).style.display = state.running && state.cleaning !== r ? '' : 'none';
+    $('up-'+r).classList.toggle('off', state.cleaning === r || !state.running);
+    // 袋外积尘点：数量固定 12 个，透明度随 D* 变化（D*>=1 时最浓）
+    var g = $('dust-'+r), dots = g.querySelectorAll('circle');
+    var op = Math.min(1, D(r));
+    dots.forEach(function(c){ c.setAttribute('opacity', (0.15 + 0.85*op).toFixed(2)); });
+  });
+  // V0.2：落尘组只在清灰排变化时重建一次。render 每 0.5 s 调用一次，若每次重建 innerHTML，
+  // CSS 落尘动画会被反复重启动、永远落不到灰斗。落尘 x 取本排三只袋的中心（B/C 不再落在 A 排）。
+  if (fallRowShown !== state.cleaning){
+    ROWS.forEach(function(r2){
+      var f = $('fall-'+r2);
+      if (state.cleaning === r2){
+        var xs = {A:[255,287,319], B:[420,452,484], C:[585,617,649]}[r2];
+        f.innerHTML = '<circle class="falling" cx="' + xs[0] + '" cy="360" r="4"/><circle class="falling" cx="' + xs[1] + '" cy="360" r="4" style="animation-delay:.3s"/><circle class="falling" cx="' + xs[2] + '" cy="360" r="4" style="animation-delay:.6s"/>';
+      } else { f.innerHTML = ''; }
+    });
+    fallRowShown = state.cleaning;
+  }
+  var dp = dpStar();
+  $('dp').textContent = (dp === null || !state.running) ? (state.running ? '—' : '—（未运行）') : fmt(dp, 3);
+  $('in-total').textContent = fmt(state.inTotal, 1);
+  var onBags = state.cake.A + state.cake.B + state.cake.C;
+  $('on-bags').textContent = fmt(onBags, 1);
+  $('hopper').textContent = fmt(state.hopper, 1);
+  $('discharged').textContent = fmt(state.discharged, 1);
+  $('outlet').textContent = fmt(state.outlet, 1);
+  var err = state.inTotal - (onBags + state.hopper + state.discharged + state.outlet);
+  $('ledger').textContent = '物料衡算：累计进尘 = 袋上现存 + 灰斗现存 + 已卸灰 + 出口微量，当前误差 ' + fmt(Math.abs(err), 1) + '。';
+  // 灰斗填充高度（示意，上限 25 px）
+  $('hopper-fill').setAttribute('height', Math.min(25, state.hopper / 8).toFixed(1));
+  $('hopper-fill').setAttribute('y', (585 - Math.min(25, state.hopper / 8)).toFixed(1));
+  $('flow-in').classList.toggle('off', !state.running);
+  $('flow-out').classList.toggle('off', !state.running);
+  $('flow-dirty').classList.toggle('off', !state.running);
+  $('diagram').classList.toggle('paused', !state.running); // V0.2：暂停冻结全部动画
+  $('diagram-note').textContent = !state.running
+    ? (state.inTotal === 0 ? '当前：未开始。点“开始过滤”后，脏气侧气流与各排过滤箭头开始流动，积尘随时间增长。'
+      : (state.cleaning ? '当前：已暂停。' + state.cleaning + ' 排清灰剩余时间已冻结，物料暂不转移；点“开始过滤”恢复后继续完成这一次。'
+        : '当前：已暂停。气流与积尘增长均已冻结；点“开始过滤”可继续。'))
+    : (state.cleaning ? '当前：' + state.cleaning + ' 排正在示意脉冲清灰（该排暂停过滤，气流改道其余排；脱落粉尘落入灰斗）。'
+      : '当前：过滤中。三排都在过滤，积尘在滤袋外侧增长，全机压差为固定虚构流量下的示意值。');
+  $('btn-start').textContent = state.running ? '暂停' : '开始过滤';
+  $('btn-dust').textContent = state.dusty ? '进尘：有尘' : '进尘：无尘';
+}
+// 袋外积尘点：每排 12 个，固定在三只滤袋外表面
+ROWS.forEach(function(r){
+  var g = $('dust-'+r), xs = {A:[238,272,304], B:[403,437,469], C:[568,602,634]}[r];
+  var html = '';
+  xs.forEach(function(x){
+    [180, 220, 260, 300].forEach(function(y){ html += '<circle class="dustdot" cx="' + (x+2) + '" cy="' + y + '" r="3" opacity="0.15"/>'; });
+  });
+  g.innerHTML = html;
+});
+function tick(){
+  if (!state.running) return;
+  var rows = filteringRows();
+  if (state.dusty && rows.length){
+    var toBags = INLET * (1 - OUTLET_SHARE), each = toBags / rows.length;
+    rows.forEach(function(r){ state.cake[r] += each; });
+    state.outlet += INLET * OUTLET_SHARE;
+    state.inTotal += INLET;
+  }
+  render();
+}
+setInterval(tick, TICK_MS);
+function pulse(r){
+  if (!state.running){ say('已暂停：请先点“开始过滤”，再对某排做示意脉冲。'); return; }
+  if (state.cleaning){ say('已有 ' + state.cleaning + ' 排正在清灰（一次只清一排），请稍候。'); return; }
+  if (state.cake[r] < 0.05){ say(r + ' 排袋上基本无积尘：可以脉冲，本次约脱落 0，不会凭空产生粉尘。'); }
+  else { say('正在对 ' + r + ' 排做示意脉冲（约 3 秒）：该排暂停过滤，其余排继续过滤。'); }
+  state.cleaning = r;
+  var myToken = ++pulseToken;
+  render();
+  armPulse(PULSE_MS, r, myToken); // V0.2：计时由 armPulse 管理，暂停时清掉定时器只留剩余时间
+}
+$('btn-start').addEventListener('click', function(){
+  state.running = !state.running;
+  if (!state.running){
+    // V0.2 暂停：冻结剩余清灰时间——清掉定时器，记下剩余毫秒；动画由 .paused 冻结
+    if (state.cleaning && pulseTimer){
+      clearTimeout(pulseTimer); pulseTimer = null;
+      pulseRemain = Math.max(0, pulseEnd - Date.now());
+    }
+    say(state.running ? '开始过滤。' : '已暂停：气流、积尘增长与清灰计时均已冻结。');
+  } else {
+    // V0.2 恢复：若有未完成的清灰，用剩余时间续跑，且只完成一次；剩余恰为 0 则直接完成
+    if (state.cleaning && !pulseTimer){
+      if (pulseRemain > 0) armPulse(pulseRemain, state.cleaning, pulseMyToken);
+      else finishPulse(state.cleaning, pulseMyToken);
+    }
+    say('开始过滤。');
+  }
+  render();
+});
+$('btn-reset').addEventListener('click', function(){
+  if (pulseTimer) clearTimeout(pulseTimer); // V0.2：复位同时清掉定时器，旧回调不再执行
+  pulseTimer = null; pulseRemain = 0; pulseRow = null;
+  pulseToken++; // 作废未到期的脉冲定时器
+  state.running = false; state.cleaning = null; state.dusty = true;
+  state.cake = {A:0, B:0, C:0}; state.hopper = 0; state.discharged = 0; state.outlet = 0; state.inTotal = 0;
+  say('已复位：全部读数归零。');
+  render();
+});
+$('btn-dust').addEventListener('click', function(){
+  state.dusty = !state.dusty;
+  say(state.dusty ? '进尘：有尘。积尘将随过滤继续增长。' : '进尘：无尘。过滤继续，但袋上不再新增积尘，灰斗也不再新增——可用于验证“无粉尘时不凭空产生颗粒”。');
+  render();
+});
+$('btn-discharge').addEventListener('click', function(){
+  if (state.hopper <= 0){ say('灰斗已空，无可卸灰。'); return; }
+  var v = state.hopper; state.hopper = 0; state.discharged += v;
+  say('已卸灰 ' + v.toFixed(1) + ' 单位：灰斗清空，计入“已卸灰累计”，物料衡算不变。');
+  render();
+});
+ROWS.forEach(function(r){
+  $('pulse-'+r).addEventListener('click', function(){ pulse(r); });
+  $('row-'+r).addEventListener('click', function(){ pulse(r); });
+});
+render();
+</script>
+</body>
+</html>

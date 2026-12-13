@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>同一份气样：湿基 8% 为什么变成干基 10%？</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef4f5;color:#183843;font:16px/1.55 system-ui,sans-serif}
+main{max-width:1000px;margin:auto;padding:clamp(14px,4vw,35px)}h1{font-size:clamp(26px,5vw,42px);line-height:1.15;margin:0}h2{font-size:20px;margin:0 0 9px}header p,.muted{color:#48636c}
+.grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:13px}section,details{padding:15px;border:1px solid #c6dadf;border-radius:12px;background:#fff}
+svg{display:block;width:100%;height:auto;background:#f2f7f8;border-radius:8px}svg text{font:15px system-ui,sans-serif;fill:#183843}
+label{display:grid;gap:4px;margin:10px 0}select,input,button{font:inherit;color:#194653;background:white;border:1px solid #83a0a7;border-radius:7px;min-height:42px;padding:5px 8px}button{cursor:pointer}.buttons{display:flex;flex-wrap:wrap;gap:7px}
+dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}dl div{padding:7px;background:#edf5f6;border-radius:7px}dt{font-size:13px;color:#47646e}dd{margin:0;font-variant-numeric:tabular-nums}details{margin-top:13px}summary{cursor:pointer;font-weight:650}
+[hidden]{display:none!important}@media(max-width:720px){.grid{grid-template-columns:1fr}}
+</style>
+<main>
+<header><h1>同一份气样：湿基 8% 为什么变成干基 10%？</h1><p>以原湿气样 100 份摩尔为基准。看氧的份数和总份数分别发生了什么变化。</p></header>
+<div class="grid">
+<section>
+<h2>同一摩尔尺上的两个分母</h2>
+<svg id="chart" viewBox="0 0 490 174" role="img" aria-label="湿基包含全部气体，干基只计非水组分；两行共用原湿样摩尔刻度">
+<text x="10" y="48">湿样</text><text x="10" y="100">非水</text>
+<rect id="wetO" x="72" y="29" height="26" fill="#a45431"/><rect id="wetOther" y="29" height="26" fill="#759796"/><rect id="wetWater" y="29" height="26" fill="#4288ad"/>
+<rect id="dryO" x="72" y="81" height="26" fill="#a45431"/><rect id="dryOther" y="81" height="26" fill="#759796"/>
+<path d="M72 118H460 M72 114V122 M266 114V122 M460 114V122" stroke="#68848c"/>
+<text x="72" y="141" text-anchor="middle">0</text><text x="266" y="141" text-anchor="middle">50</text><text x="460" y="141" text-anchor="end">100 份</text>
+<text x="72" y="161">棕：氧　灰绿：其余干气　蓝：水蒸气</text>
+</svg>
+<dl>
+<div><dt>氧 / 水 / 其余气体（份）</dt><dd id="counts">—</dd></div><div><dt>湿样总份 / 干气总份</dt><dd id="bases">—</dd></div>
+<div><dt>氧的湿基摩尔百分数</dt><dd id="wet">—</dd></div><div><dt>氧的干基摩尔百分数</dt><dd id="dry">—</dd></div>
+</dl>
+<p id="status" role="status"></p>
+</section>
+<section>
+<h2>换算方向</h2>
+<label>给定氧百分数的基准<select id="mode"><option value="forward">湿基 → 干基</option><option value="reverse">干基 → 湿基</option></select></label>
+<label><span id="oxygenLabel">氧湿基（%）</span><input type="number" id="oxygen" min="0" max="100" step="any" value="8"></label>
+<label>水蒸气湿基（%）<input type="number" id="water" min="0" max="100" step="any" value="20"></label>
+<div class="buttons"><button type="button" id="example">载入 8% → 10%</button><button type="button" id="back">载入 10% → 8%</button><button type="button" id="reset">复位</button></div>
+<p class="muted">水蒸气始终以湿样总量为分母。切换方向时，氧数值按新选基准解释。</p>
+</section>
+</div>
+<details><summary>方程与使用边界</summary>
+<p>氧的摩尔份数在同一气样的两种表示中相同。若水占湿样的摩尔分数为 y水，干气份数为湿样的 (1−y水)。氧分数 x干=x湿/(1−y水)，反算为 x湿=x干(1−y水)。</p>
+<p>零水时两种基准相等；全水时没有干气，干基分数无定义。湿基目标与水超过 100% 的输入会被拒绝。示例只展示组成口径，不涉及实际处理气样、排放合规、吹扫或现场操作。</p>
+</details>
+</main>
+<script id="model">
+'use strict';
+function convert(mode,oxygen,water){
+  if(!['forward','reverse'].includes(mode)||![oxygen,water].every(Number.isFinite)||oxygen<0||oxygen>100||water<0||water>100) return {error:'请输入 0–100% 的有限数值。'};
+  const dryCount=100-water;
+  if(mode==='forward'&&oxygen>dryCount&&(dryCount===0||oxygen+water>100)) return {error:'湿基氧加水超过 100%，组成无效。'};
+  if(dryCount===0&&mode==='reverse') return {error:'全水时不存在干基，无法用干基反算。'};
+  const wet=mode==='forward'?oxygen:oxygen*(dryCount/100);
+  const dry=dryCount===0?null:mode==='reverse'?oxygen:Math.min(100,wet/dryCount*100);
+  return {wet,dry,water,dryCount,other:Math.max(0,dryCount-wet)};
+}
+</script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const f=n=>Number(n.toFixed(4)).toString();
+function segment(id,offset,width){
+  el(id).setAttribute('x',72+3.88*offset);
+  el(id).setAttribute('width',3.88*width);
+}
+function render(){
+  const mode=el('mode').value;
+  const s=convert(mode,el('oxygen').valueAsNumber,el('water').valueAsNumber);
+  el('oxygenLabel').textContent=mode==='forward'?'氧湿基（%）':'氧干基（%）';
+  el('chart').hidden=Boolean(s.error);
+  if(s.error){
+    for(const id of ['counts','bases','wet','dry']) el(id).textContent='—';
+    el('status').textContent=s.error;
+    return;
+  }
+  el('counts').textContent=[s.wet,s.water,s.other].map(f).join(' / ');
+  el('bases').textContent='100 / '+f(s.dryCount);
+  el('wet').textContent=f(s.wet)+'%';
+  el('dry').textContent=s.dry===null?'无定义':f(s.dry)+'%';
+  segment('wetO',0,s.wet);segment('wetOther',s.wet,s.other);segment('wetWater',s.dryCount,s.water);
+  segment('dryO',0,s.wet);segment('dryOther',s.wet,s.other);
+  el('status').textContent=s.dry===null?'全水时干气份数为零，不能定义干基。':
+    '两行都是 '+f(s.wet)+' 份氧。湿基分母为 100，干基分母为 '+f(s.dryCount)+'。';
+}
+function preset(mode,oxygen){
+  el('mode').value=mode;el('oxygen').value=oxygen;el('water').value=20;render();
+}
+el('example').addEventListener('click',()=>preset('forward',8));
+el('back').addEventListener('click',()=>preset('reverse',10));
+el('reset').addEventListener('click',()=>preset('forward',8));
+el('mode').addEventListener('change',render);
+for(const id of ['oxygen','water']) el(id).addEventListener('input',render);
+render();
+</script>

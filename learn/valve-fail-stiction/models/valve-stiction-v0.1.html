@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>阀杆静摩擦与速率限制</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf3f5;color:#15313c;font:16px/1.55 system-ui,sans-serif}
+main{max-width:1080px;margin:auto;padding:clamp(14px,4vw,36px)}h1{font-size:clamp(26px,5vw,42px);line-height:1.12;margin:0}h2{font-size:20px;margin:0 0 10px}
+header p,.muted{color:#44606e}.grid{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:14px}
+section,details{border:1px solid #c9dadd;background:white;padding:15px;border-radius:12px}
+svg{width:100%;height:auto;display:block;background:#f4f8fa;border-radius:8px}svg text{fill:#15313c;font:15px system-ui,sans-serif}svg path,svg line{vector-effect:non-scaling-stroke}
+label{display:grid;margin:10px 0;gap:3px}input{width:100%;accent-color:#005d70}
+button{min-height:42px;background:white;color:#164b5a;border:1px solid #799da6;border-radius:7px;padding:5px 10px;font:inherit;cursor:pointer}
+.buttons{display:flex;flex-wrap:wrap;gap:6px}.values{display:flex;flex-wrap:wrap;gap:7px;margin:9px 0}.values span{background:#eef4f5;border-radius:6px;padding:5px 8px}
+.ideal{color:#385c85}.rate{color:#087168}.stick{color:#a04620}
+details{margin-top:14px}summary{cursor:pointer;font-weight:650}
+@media(max-width:730px){.grid{grid-template-columns:1fr}}
+</style>
+<main>
+<header><h1>阀杆静摩擦与速率限制</h1><p>同一指令，三条阀位响应。小步后看谁黏住，大步后保持指令看谁仍在移动。</p></header>
+<div class="grid">
+<section>
+<h2>指令与阀位（% 行程）</h2>
+<svg viewBox="0 0 590 305" role="img" aria-label="三种阀位随时间变化的曲线，理想阀位与指令重合">
+<path d="M45 25V251H560 M45 25H560 M45 138H560" fill="none" stroke="#b6cbd0"/>
+<text x="38" y="31" text-anchor="end">100</text><text x="38" y="144" text-anchor="end">50</text><text x="38" y="257" text-anchor="end">0</text>
+<text x="45" y="278" text-anchor="middle">0</text><text x="174" y="278" text-anchor="middle">8</text><text x="303" y="278" text-anchor="middle">16</text><text x="431" y="278" text-anchor="middle">24</text><text x="560" y="278" text-anchor="middle">32 s</text>
+<path id="limitLine" fill="none" stroke="#087168" stroke-width="4"/>
+<path id="idealLine" fill="none" stroke="#385c85" stroke-width="2" stroke-dasharray="6 4"/>
+<path id="stickLine" fill="none" stroke="#a04620" stroke-width="2" stroke-dasharray="2 3"/>
+<line id="cursor" y1="25" y2="251" stroke="#354e55" stroke-dasharray="4 4"/>
+</svg>
+<label>读图时间 <output id="timeOut"></output><input id="time" type="range" min="0" max="32" step="0.125" value="11"></label>
+<div class="values">
+<span class="ideal" id="idealOut"></span><span class="rate" id="rateOut"></span><span class="stick" id="stickOut"></span>
+</div>
+<p class="muted" id="phase"></p>
+</section>
+<section>
+<h2>对照条件</h2>
+<label>静摩擦释放阈值（百分点） <output id="bandOut"></output><input id="band" type="range" min="0" max="18" step="1" value="6"></label>
+<label>最大阀位速率（百分点/秒） <output id="rateSetting"></output><input id="rate" type="range" min="3" max="15" step="1" value="9"></label>
+<div class="buttons">
+<button type="button" data-time="7">小步保持</button><button type="button" data-time="11">大步后</button><button type="button" data-time="23">慢速反向</button><button id="reset" type="button">复位</button>
+</div>
+<p>蓝虚线为指令与理想跟随，绿实线为速率限制，棕点线为静摩擦。曲线重合时，使用下方的数值区分。</p>
+<p class="muted">阀位与指令均为虚构的行程百分比。保持期间若速率受限阀位尚未追上指令，它仍会移动。</p>
+</section>
+</div>
+<details><summary>状态方程与使用边界</summary>
+<p>理想位置等于限幅指令。速率模型沿误差方向以设定的最大速率追踪，追上后跟随。静摩擦是独立的事件状态机。若指令与上次停住位置的绝对差小于阈值，当前位置不变。达到或超过阈值时，阀位瞬跳至当时指令，并把当前位置作为新的停住位置。阈值为零时直接使用理想曲线。</p>
+<p>静摩擦跳到指令只是一种教学简化。图上跳变代表释放事件，未估算释放瞬态、动摩擦或过冲。三条曲线独立比较，未叠加摩擦和速率限制。此实验为开环教学，禁止用于现场故障判断、整定及选型。</p>
+</details>
+</main>
+<script id="model">
+const END = 32;
+const SIGNAL = [
+  [0,40,0,'初始保持'], [2.5,40,2,'慢升'], [6,48,0,'小步后保持'],
+  [10,78,0,'大步后保持'], [16,78,-2,'慢速反向'],
+  [26,25,0,'反向大步后保持'], [30,25,0,'结束保持'],
+];
+
+const clamp = value => Math.max(0,Math.min(100,value));
+function buildModel(band, rate, signal = SIGNAL, end = END) {
+  let rateStart = clamp(signal[0][1]);
+  let stuck = rateStart;
+  const spans = [];
+  const events = [];
+  signal.forEach(([start,raw,slope,label], index) => {
+    const stop = signal[index+1]?.[0] ?? end;
+    const u = time => clamp(raw+slope*(time-start));
+    if (Math.abs(slope) > rate) throw new RangeError('指令斜率超过实验允许值');
+    const initial = rateStart;
+    const position = time => {
+      const reach = rate*(time-start);
+      return Math.max(initial-reach,Math.min(initial+reach,u(time)));
+    };
+    if (band > 0 && Math.abs(u(start)-stuck) >= band) {
+      events.push({time:start,before:stuck,after:u(start)});
+      stuck=u(start);
+    }
+    if (band > 0 && slope !== 0) {
+      const direction = Math.sign(slope);
+      let target = stuck+direction*band;
+      while (target >= 0 && target <= 100) {
+        const eventTime = start+(target-raw)/slope;
+        if (eventTime <= start || eventTime >= stop) break;
+        events.push({time:eventTime,before:stuck,after:target});
+        stuck=target;
+        target=stuck+direction*band;
+      }
+    }
+    spans.push({start,stop,u,position,label});
+    rateStart=position(stop);
+  });
+  return {spans,events,band,end};
+}
+function sample(m, time, left = false) {
+  const t = Math.max(0,Math.min(m.end,time));
+  const span = m.spans.find(s => left ? t <= s.stop : t < s.stop) ?? m.spans.at(-1);
+  const ideal = span.u(t);
+  let stick = m.spans[0].u(0);
+  for (const event of m.events) {
+    if (event.time > t || (left && event.time === t)) break;
+    stick=event.after;
+  }
+  return {ideal,rate:span.position(t),stick:m.band===0?ideal:stick,label:span.label};
+}
+</script>
+<script>
+const el = id => document.getElementById(id);
+const settings = ['band','rate','time'];
+const defaults = [6,9,11];
+const fmt = value => value.toFixed(2) + '%';
+const px = t => 45+515*t/END;
+const py = value => 251-226*value/100;
+let current;
+function draw(key) {
+  const edges = new Set([...current.spans.slice(1).map(s=>s.start),...current.events.map(e=>e.time)]);
+  const times = [...new Set([...Array.from({length:257},(_,i)=>i/8),...edges])].sort((a,b)=>a-b);
+  const points = times.flatMap(t=>edges.has(t)?[[t,sample(current,t,true)[key]],[t,sample(current,t)[key]]]:[[t,sample(current,t)[key]]]);
+  return points.map(([t,v],i)=>(i?'L':'M')+px(t).toFixed(3)+','+py(v).toFixed(3)).join(' ');
+}
+function readout() {
+  const t=Number(el('time').value);
+  const s=sample(current,t);
+  el('timeOut').textContent=t.toFixed(3).replace(/0+$/,'').replace(/\.$/,'')+' s';
+  el('phase').textContent=s.label;
+  el('idealOut').textContent='指令 / 理想 '+fmt(s.ideal);
+  el('rateOut').textContent='速率限制 '+fmt(s.rate);
+  el('stickOut').textContent='静摩擦 '+fmt(s.stick);
+  el('cursor').setAttribute('x1',px(t));
+  el('cursor').setAttribute('x2',px(t));
+}
+function redraw() {
+  const band=Number(el('band').value);
+  const rate=Number(el('rate').value);
+  current=buildModel(band,rate);
+  el('bandOut').textContent=band+' 个百分点';
+  el('rateSetting').textContent=rate+' 个百分点/秒';
+  el('idealLine').setAttribute('d',draw('ideal'));
+  el('limitLine').setAttribute('d',draw('rate'));
+  el('stickLine').setAttribute('d',draw('stick'));
+  readout();
+}
+function reset() {
+  settings.forEach((id,i)=>el(id).value=defaults[i]);
+  redraw();
+}
+el('band').addEventListener('input',redraw);
+el('rate').addEventListener('input',redraw);
+el('time').addEventListener('input',readout);
+el('reset').addEventListener('click',reset);
+document.querySelectorAll('[data-time]').forEach(button=>button.addEventListener('click',()=>{
+  el('time').value=button.dataset.time;
+  readout();
+}));
+reset();
+</script>

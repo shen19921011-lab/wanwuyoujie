@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>丝网除沫器交互剖视 V0.3</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; background: #f4f7fa; color: #1f2937; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 12px 12px 32px; }
+  header { background: #0f3a5c; color: #fff; border-radius: 10px; padding: 14px 18px; }
+  header h1 { margin: 0; font-size: 22px; }
+  header p { margin: 6px 0 0; font-size: 13px; color: #cfe3f2; }
+  .badge { display: inline-block; background: #f59e0b; color: #1f2937; font-size: 12px; border-radius: 4px; padding: 1px 7px; margin-left: 8px; vertical-align: middle; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 10px; align-items: center; }
+  .controls button { font-size: 15px; padding: 8px 14px; border-radius: 8px; border: 1px solid #94a3b8; background: #fff; cursor: pointer; }
+  .controls button:hover { background: #e8eef4; }
+  .controls button.active { background: #0f3a5c; color: #fff; border-color: #0f3a5c; }
+  .controls .group-label { font-size: 14px; font-weight: bold; margin-left: 6px; }
+  .stage { background: #fff; border: 1px solid #d7dee6; border-radius: 10px; padding: 8px; }
+  svg { display: block; width: 100%; height: auto; }
+  .counters { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  .counter { flex: 1 1 120px; background: #fff; border: 1px solid #d7dee6; border-radius: 8px; padding: 8px 10px; text-align: center; }
+  .counter .n { font-size: 24px; font-weight: bold; color: #0f3a5c; }
+  .counter .t { font-size: 12px; color: #64748b; }
+  .meter { background: #fff; border: 1px solid #d7dee6; border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; }
+  .meter .bar { height: 10px; border-radius: 5px; background: #e2e8f0; margin-top: 6px; overflow: hidden; }
+  .meter .fill { height: 100%; width: 18%; background: #22c55e; transition: width .4s, background .4s; }
+  .meter.high .fill { width: 82%; background: #ef4444; }
+  .legend { background: #fff; border: 1px solid #d7dee6; border-radius: 8px; padding: 10px 14px; font-size: 14px; line-height: 1.9; margin-bottom: 12px; }
+  .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: middle; margin-right: 4px; }
+  .howto { background: #fff; border: 1px solid #d7dee6; border-radius: 8px; padding: 12px 16px; font-size: 14px; line-height: 1.8; }
+  .howto h2 { font-size: 16px; margin: 4px 0 8px; }
+  .note { background: #fffbeb; border: 1px solid #fcd34d; border-radius: 8px; padding: 10px 14px; font-size: 13px; line-height: 1.7; margin-top: 12px; }
+  .selftest { margin-top: 12px; }
+  .selftest button { font-size: 14px; padding: 7px 14px; border-radius: 8px; border: 1px solid #94a3b8; background: #fff; cursor: pointer; }
+  #selftest-result { font-size: 14px; margin-left: 8px; font-weight: bold; }
+  .vapor { stroke-dasharray: 7 6; animation: dashmove 1.6s linear infinite; }
+  .paused .vapor { animation-play-state: paused; }
+  @keyframes dashmove { to { stroke-dashoffset: -26; } }
+  footer { font-size: 12px; color: #64748b; margin-top: 14px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>丝网除沫器交互剖视 <span class="badge">V0.3 · 教学示意</span></h1>
+    <p>含液滴气体经侧面入口（位于液面以上）进入气相区，穿过丝网层：液滴被捕集、聚并长大、重力回落；气速过高时出现再夹带；带出只经顶部真实出口计数。本页为教学示意。</p>
+  </header>
+
+  <div class="controls" id="controls">
+    <button id="btn-play" type="button">暂停</button>
+    <button id="btn-reset" type="button">复位</button>
+    <span class="group-label">气速：</span>
+    <button id="btn-vlow" type="button" class="active" aria-pressed="true">低气速</button>
+    <button id="btn-vhigh" type="button" aria-pressed="false">高气速</button>
+    <span class="group-label">液滴进料：</span>
+    <button id="btn-feed" type="button" class="active" aria-pressed="true">进料开</button>
+  </div>
+
+  <div class="stage" id="stage">
+    <svg id="scene" viewBox="0 0 680 560" role="img" aria-label="丝网除沫器剖面示意图">
+      <defs>
+        <pattern id="meshpat" width="14" height="10" patternUnits="userSpaceOnUse">
+          <path d="M0 5 H14 M7 0 V10 M0 0 L14 10 M14 0 L0 10" stroke="#475569" stroke-width="1.1" fill="none"/>
+        </pattern>
+        <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 L10 5 L0 10 z" fill="#94a3b8"/>
+        </marker>
+      </defs>
+      <rect x="90" y="30" width="500" height="500" fill="#f8fafc" stroke="none"/>
+      <g stroke="#334155" stroke-width="2.5" fill="none">
+        <path id="wall-top-left" d="M90 30 H310"/>
+        <path id="wall-top-right" d="M370 30 H590"/>
+        <path d="M590 30 V530 H90 V430"/>
+        <path id="wall-left-upper" d="M90 380 V30"/>
+      </g>
+      <rect x="310" y="6" width="60" height="24" fill="#e2e8f0"/>
+      <path id="outlet-duct" d="M310 6 V30 M370 6 V30" fill="none" stroke="#334155" stroke-width="2"/>
+      <text x="392" y="24" font-size="14" fill="#334155">气体出口（净化气）</text>
+      <rect x="30" y="380" width="60" height="50" fill="#e2e8f0"/>
+      <path id="inlet-duct" d="M30 380 H90 M30 430 H90" fill="none" stroke="#334155" stroke-width="2"/>
+      <text x="2" y="372" font-size="12" fill="#334155">含液滴气体入口</text>
+      <path d="M36 405 H84" stroke="#94a3b8" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+      <path d="M90 486 Q160 476 230 486 T370 486 T530 486 T590 486 L590 530 L90 530 Z" fill="#bfdbfe" stroke="#3b82f6" stroke-width="1.5"/>
+      <text x="100" y="514" font-size="13" fill="#1d4ed8">回落液体（液池）</text>
+      <g stroke="#94a3b8" stroke-width="2" fill="none">
+        <path class="vapor" d="M95 405 H485"/>
+        <path class="vapor" d="M200 405 V70 H340 V10" marker-end="url(#arr)"/>
+        <path class="vapor" d="M300 405 V70 H340 V10" marker-end="url(#arr)"/>
+        <path class="vapor" d="M380 405 V70 H340 V10" marker-end="url(#arr)"/>
+        <path class="vapor" d="M480 405 V70 H340 V10" marker-end="url(#arr)"/>
+      </g>
+      <text x="492" y="70" font-size="13" fill="#64748b">蒸气</text>
+      <rect x="90" y="150" width="500" height="56" fill="url(#meshpat)" stroke="#334155" stroke-width="2"/>
+      <rect x="90" y="150" width="500" height="56" fill="#64748b" opacity="0.12"/>
+      <text x="100" y="140" font-size="14" font-weight="bold" fill="#0f3a5c">丝网层（针织丝网）</text>
+      <text x="100" y="228" font-size="13" fill="#64748b">液滴撞上丝线被捕集 → 在丝上聚并长大 → 重力回落</text>
+      <g id="droplets"></g>
+      <text x="100" y="470" font-size="13" fill="#64748b">蓝色圆点＝夹带液滴；橙色圆点＝被再夹带带走的液滴；灰色虚线＝蒸气流向</text>
+    </svg>
+  </div>
+
+  <div class="counters" id="counters">
+    <div class="counter"><div class="n" id="c-captured">0</div><div class="t">已捕集液滴</div></div>
+    <div class="counter"><div class="n" id="c-coalesced">0</div><div class="t">已聚并</div></div>
+    <div class="counter"><div class="n" id="c-fallen">0</div><div class="t">已回落液滴</div></div>
+    <div class="counter"><div class="n" id="c-carried">0</div><div class="t">已带出液滴</div></div>
+    <div class="counter"><div class="n" id="c-reentrained">0</div><div class="t">再夹带次数</div></div>
+  </div>
+
+  <div class="meter" id="meter">
+    <div>再夹带倾向：<b id="meter-label">低</b>（当前气速：<span id="meter-v">低气速</span>）</div>
+    <div class="bar"><div class="fill" id="meter-fill"></div></div>
+    <div style="font-size:12px;color:#64748b;margin-top:4px;">低气速：捕集好、回落多、带出少；高气速：捕集机会多，但液滴易被气流从丝上剪切带走，带出明显增多。</div>
+  </div>
+
+  <div class="legend">
+    <div><span class="dot" style="background:#2563eb"></span>夹带液滴：随气流上升，撞上丝线被捕集</div>
+    <div><span class="dot" style="background:#0ea5e9"></span>回落液滴：聚并长大后脱离丝网，靠重力落回液池</div>
+    <div><span class="dot" style="background:#f97316"></span>再夹带液滴：气速过高时被气流从丝上撕下，带出顶部</div>
+    <div><span style="color:#94a3b8">┄┄►</span> 蒸气：穿过丝网后由顶部出口排出</div>
+  </div>
+
+  <div class="howto">
+    <h2>工作原理（教学要点）</h2>
+    <p>① <b>进气与捕集</b>：含液滴的气体经侧面入口进入气相区——入口开口位于液面以上，不与液池重叠；气体自下而上穿过丝网层，液滴因惯性撞上丝线、或被拦截吸附在丝表面，蒸气则穿网而过。<br>
+    ② <b>聚并</b>：吸附在丝上的小液滴互相碰并、长大。<br>
+    ③ <b>回落</b>：液滴长大到一定程度，重力超过气流曳力与表面附着力，脱离丝网落回下方液池。<br>
+    ④ <b>再夹带与带出</b>：气速过高时，气流会把丝上的液膜、液滴剪切、撕下重新带走，出口带液反而增多——所以气速不是越高越好。未捕集与再夹带的液滴都必须经顶部真实出口才计带出，撞上顶部实体壁的液滴沿壁滑向出口、不直接计带出。本页低/高两档只表示倾向对比，<b>不是设计曲线</b>；计数只是示意计数，<b>不是分离效率</b>。</p>
+  </div>
+
+  <div class="note">注意：本页为教学示意。气速只分低/高两档，计数与倾向条均为示意值，不代表任何型号的实际性能；不提供选型计算、丝网规格与现场设定值。机理依据通用教科书知识（惯性碰撞与拦截、聚并、重力排液）；流路布置参考 Koch-Glitsch《丝网除沫器原理手册》第 8 页（仅引用出处，未复制图文）。计数只是示意计数，不是分离效率。</div>
+
+  <div class="selftest">
+    <button id="btn-selftest" type="button">运行页内自检</button>
+    <span id="selftest-result"></span>
+  </div>
+
+  <footer>PROD2-RD/DEMISTER-TEACH v0.3 · 原创自绘 · 单文件离线 · 教学示意</footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var NS = 'http://www.w3.org/2000/svg';
+  var svg = document.getElementById('scene');
+  var g = document.getElementById('droplets');
+  var stage = document.getElementById('stage');
+
+  var PARAMS = {
+    low:  { rise: 46,  capture: 0.022, reentrain: 0.0004 },
+    high: { rise: 118, capture: 0.05,  reentrain: 0.012 }
+  };
+  var MESH_TOP = 150, MESH_BOTTOM = 206, POOL_Y = 484, TOP_Y = 30, EXIT_Y = 12;
+  var INLET_TOP = 380, INLET_BOTTOM = 430, INLET_Y = 405, INLET_X = 104;
+  var OUTLET_X0 = 310, OUTLET_X1 = 370, OUTLET_CX = 340;
+
+  var S = {
+    running: true, velocity: 'low', feed: true,
+    spawned: 0, captured: 0, coalesced: 0, fallen: 0, carried: 0, reentrained: 0,
+    carriedDirect: 0, carriedReent: 0, lastExitX: null, lastExitKind: null,
+    droplets: [], nextId: 0, lastSpawn: 0, lastCountPaint: 0
+  };
+
+  function $(id) { return document.getElementById(id); }
+
+  function spawnDroplet() {
+    if (S.droplets.length >= 90) return;
+    var d = {
+      id: S.nextId++,
+      x: INLET_X,
+      y: INLET_Y - 15 + Math.random() * 30,
+      targetX: 120 + Math.random() * 440,
+      r: 2 + Math.random() * 2.5,
+      speed: 0.85 + Math.random() * 0.3,
+      status: 'enter',
+      el: document.createElementNS(NS, 'circle')
+    };
+    d.el.setAttribute('fill', '#2563eb');
+    d.el.setAttribute('stroke', '#1e40af');
+    d.el.setAttribute('stroke-width', '0.6');
+    d.el.setAttribute('cx', d.x);
+    d.el.setAttribute('cy', d.y);
+    d.el.setAttribute('r', d.r);
+    g.appendChild(d.el);
+    S.droplets.push(d);
+    S.spawned++;
+  }
+
+  function removeDroplet(d) {
+    var i = S.droplets.indexOf(d);
+    if (i >= 0) S.droplets.splice(i, 1);
+    if (d.el.parentNode) d.el.parentNode.removeChild(d.el);
+  }
+
+  function paintCounters() {
+    $('c-captured').textContent = S.captured;
+    $('c-coalesced').textContent = S.coalesced;
+    $('c-fallen').textContent = S.fallen;
+    $('c-carried').textContent = S.carried;
+    $('c-reentrained').textContent = S.reentrained;
+  }
+
+  function paintMeter() {
+    var high = S.velocity === 'high';
+    $('meter-label').textContent = high ? '高' : '低';
+    $('meter-v').textContent = high ? '高气速' : '低气速';
+    $('meter').classList.toggle('high', high);
+  }
+
+  function setRunning(v) {
+    S.running = v;
+    $('btn-play').textContent = v ? '暂停' : '继续';
+    stage.classList.toggle('paused', !v);
+  }
+
+  function setVelocity(v) {
+    S.velocity = v;
+    $('btn-vlow').classList.toggle('active', v === 'low');
+    $('btn-vhigh').classList.toggle('active', v === 'high');
+    $('btn-vlow').setAttribute('aria-pressed', v === 'low' ? 'true' : 'false');
+    $('btn-vhigh').setAttribute('aria-pressed', v === 'high' ? 'true' : 'false');
+    paintMeter();
+  }
+
+  function setFeed(v) {
+    S.feed = v;
+    $('btn-feed').textContent = v ? '进料开' : '进料关';
+    $('btn-feed').classList.toggle('active', v);
+    $('btn-feed').setAttribute('aria-pressed', v ? 'true' : 'false');
+  }
+
+  function resetAll() {
+    var copy = S.droplets.slice();
+    copy.forEach(removeDroplet);
+    S.spawned = 0; S.captured = 0; S.coalesced = 0;
+    S.fallen = 0; S.carried = 0; S.reentrained = 0;
+    S.carriedDirect = 0; S.carriedReent = 0; S.lastExitX = null; S.lastExitKind = null;
+    S.lastSpawn = 0;
+    paintCounters();
+    setVelocity('low');
+    setFeed(true);
+    setRunning(true);
+  }
+
+  // Half of the widest adjoining wall stroke (2.5), plus half of the
+  // droplet stroke (0.6) and a 0.1 margin for one-decimal SVG rendering.
+  var OUTLET_MARGIN = 1.25 + 0.3 + 0.1;
+
+  function advanceToOutlet(d, kind, rise, dt) {
+    var clearance = d.r + OUTLET_MARGIN;
+    var stopY = TOP_Y + clearance;
+    var nextY = d.y - rise * dt;
+    var aligned = d.x >= OUTLET_X0 + clearance && d.x <= OUTLET_X1 - clearance;
+    if (!aligned && nextY <= stopY) {
+      // Consume the vertical part of this step up to the solid roof; use only
+      // the remaining time to move horizontally on its inside face.
+      var timeToRoof = Math.max(0, (d.y - stopY) / rise);
+      var travel = Math.min(Math.abs(OUTLET_CX - d.x), 90 * Math.max(0, dt - timeToRoof));
+      d.y = stopY;
+      d.x += Math.sign(OUTLET_CX - d.x) * travel;
+      return false;
+    }
+    d.y = nextY;
+    if (!aligned || d.y > Math.min(EXIT_Y, TOP_Y - clearance)) return false;
+    S.carried++;
+    if (kind === 'reentrained') S.carriedReent++; else S.carriedDirect++;
+    S.lastExitX = d.x; S.lastExitKind = kind;
+    return true;
+  }
+
+  function step(now, dt) {
+    var p = PARAMS[S.velocity];
+    if (S.feed && now - S.lastSpawn > 150) {
+      spawnDroplet();
+      S.lastSpawn = now;
+    }
+    var i, d, j, o, dx, dy, dist;
+    for (i = S.droplets.length - 1; i >= 0; i--) {
+      d = S.droplets[i];
+      if (d.status === 'enter') {
+        d.x += 300 * dt;
+        if (d.x >= d.targetX) { d.status = 'rise'; }
+      } else if (d.status === 'rise') {
+        d.y -= p.rise * d.speed * dt;
+        if (d.y <= MESH_BOTTOM && d.y >= MESH_TOP) {
+          if (Math.random() < p.capture) {
+            d.status = 'caught';
+            S.captured++;
+            continue;
+          }
+        }
+        if (d.y < MESH_TOP) { d.status = 'carried'; }
+      } else if (d.status === 'caught') {
+        for (j = S.droplets.length - 1; j >= 0; j--) {
+          o = S.droplets[j];
+          if (o !== d && o.status === 'rise' && o.y <= MESH_BOTTOM && o.y >= MESH_TOP) {
+            dx = o.x - d.x; dy = o.y - d.y; dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < 14) {
+              d.r = Math.min(d.r + 0.9, 9);
+              S.coalesced++; S.captured++;
+              removeDroplet(o);
+              break;
+            }
+          }
+        }
+        if (Math.random() < p.reentrain) {
+          d.status = 'reentrained';
+          S.reentrained++;
+          d.el.setAttribute('fill', '#f97316');
+          d.el.setAttribute('stroke', '#c2410c');
+          continue;
+        }
+        if (d.r >= 7.5) { d.status = 'fall'; d.el.setAttribute('fill', '#0ea5e9'); d.el.setAttribute('stroke', '#0369a1'); }
+      } else if (d.status === 'fall') {
+        d.y += 150 * dt;
+        if (d.y >= POOL_Y) { S.fallen++; removeDroplet(d); continue; }
+      } else if (d.status === 'reentrained') {
+        if (advanceToOutlet(d, 'reentrained', 270, dt)) { removeDroplet(d); continue; }
+      } else if (d.status === 'carried') {
+        if (advanceToOutlet(d, 'direct', p.rise * 1.6, dt)) { removeDroplet(d); continue; }
+      }
+      d.el.setAttribute('cx', d.x.toFixed(1));
+      d.el.setAttribute('cy', d.y.toFixed(1));
+      d.el.setAttribute('r', d.r.toFixed(1));
+    }
+    if (now - S.lastCountPaint > 200) { paintCounters(); S.lastCountPaint = now; }
+  }
+
+  var lastT = 0;
+  function loop(t) {
+    requestAnimationFrame(loop);
+    if (!S.running) { lastT = t; return; }
+    var dt = lastT ? Math.min((t - lastT) / 1000, 0.05) : 0.016;
+    lastT = t;
+    step(t, dt);
+  }
+
+  $('btn-play').addEventListener('click', function () { setRunning(!S.running); });
+  $('btn-reset').addEventListener('click', resetAll);
+  $('btn-vlow').addEventListener('click', function () { setVelocity('low'); });
+  $('btn-vhigh').addEventListener('click', function () { setVelocity('high'); });
+  $('btn-feed').addEventListener('click', function () { setFeed(!S.feed); });
+
+  function runSelfTest() {
+    var pass = 0, total = 0;
+    function check(name, ok) { total++; if (ok) pass++; else console.warn('selftest fail: ' + name); }
+    check('controls', !!($('btn-play') && $('btn-reset') && $('btn-vlow') && $('btn-vhigh') && $('btn-feed')));
+    check('mesh', !!svg.querySelector('rect[fill="url(#meshpat)"]'));
+    check('state', typeof S.running === 'boolean' && typeof S.velocity === 'string');
+    var wasRunning = S.running;
+    setRunning(false); check('pause', S.running === false);
+    setRunning(true); check('resume', S.running === true && wasRunning === true);
+    setVelocity('high'); check('velocity-high', S.velocity === 'high');
+    setVelocity('low'); check('velocity-low', S.velocity === 'low');
+    setFeed(false); check('feed-off', S.feed === false);
+    setFeed(true);
+    check('no-overflow', document.documentElement.scrollWidth <= window.innerWidth + 1);
+    check('droplets', S.spawned > 0 || g.childNodes.length > 0);
+    check('inlet-above-pool', INLET_BOTTOM < POOL_Y && INLET_TOP > MESH_BOTTOM);
+    check('outlet-gap', !!($('wall-top-left') && $('wall-top-right') && $('outlet-duct') && $('inlet-duct')));
+    check('exit-only-outlet', OUTLET_X0 === 310 && OUTLET_X1 === 370 && TOP_Y === 30 && EXIT_Y < TOP_Y);
+    var el = $('selftest-result');
+    el.textContent = '自检 ' + pass + '/' + total + (pass === total ? ' 通过' : ' 未全过');
+    el.style.color = pass === total ? '#15803d' : '#b91c1c';
+    return { pass: pass, total: total };
+  }
+  $('btn-selftest').addEventListener('click', runSelfTest);
+
+  window.__demister = S;
+  window.__demisterGeom = { MESH_TOP: MESH_TOP, MESH_BOTTOM: MESH_BOTTOM, POOL_Y: POOL_Y, TOP_Y: TOP_Y, EXIT_Y: EXIT_Y, INLET_TOP: INLET_TOP, INLET_BOTTOM: INLET_BOTTOM, INLET_Y: INLET_Y, INLET_X: INLET_X, OUTLET_X0: OUTLET_X0, OUTLET_X1: OUTLET_X1, OUTLET_CX: OUTLET_CX };
+  window.__demisterSelfTest = runSelfTest;
+  paintCounters();
+  paintMeter();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

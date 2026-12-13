@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>气流夹带的是固体粉尘，还是液滴？</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#edf2f3;color:#173036;font:17px/1.65 system-ui,sans-serif}
+main{max-width:940px;margin:auto;padding:2.5rem 1rem 3rem}
+h1{font-size:clamp(1.8rem,5.2vw,2.8rem);line-height:1.2;margin:0 0 1.15rem}
+h2{font-size:1.25rem;margin:0 0 .55rem}
+p{margin:.55rem 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:1rem;margin:1.2rem 0}
+section{padding:1.05rem 1.2rem;background:#fff;border:1px solid #cbd8dc;border-radius:12px}
+a,summary{color:#085662;font-weight:700}
+a:focus-visible,summary:focus-visible{outline:3px solid #085662;outline-offset:4px}
+details{margin:.9rem 0 .3rem;padding:.65rem .9rem;background:#e6f0f2;border-radius:8px}
+summary{cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+<h1>气流夹带的是固体粉尘，还是液滴？</h1>
+<p>看清夹带物在哪里留下，以及留下以后去了哪里。两个原课在当前标签页打开，观察后用浏览器「后退」回到本页。</p>
+<div class="cards">
+<section>
+<h2>液滴聚并后落回液池</h2>
+<p><a href="models/demister-v0.3.html">打开丝网除沫器 V0.3</a></p>
+<p>点「复位」，保持「低气速」和「进料开」，让动画继续。观察小液滴在丝网上捕集、聚并成大滴，再向下穿过气相区回到液池。对照「已捕集液滴」「已聚并」「已回落液滴」三项计数。</p>
+</section>
+<section>
+<h2>干颗粒从滤袋外侧落入灰斗</h2>
+<p><a href="models/baghouse-v0.3.html">打开脉冲袋式除尘 V0.3</a></p>
+<p>点「开始过滤」，等 B 排出现袋上积尘，再点「对 B 排示意脉冲」。看 B 排由袋外向内的过滤箭头切换为由袋内向外的反吹箭头。清灰结束后，对照 B 排袋上量减少和灰斗现存增加。</p>
+</section>
+</div>
+<section>
+<h2>练习｜压降升高，夹带物是什么？</h2>
+<p>虚构实验中，气体经一段冷却管后进入透明试验段。流量读数保持不变，试验段压降增大，出口看起来发白。管壁有少量湿痕，量很少且未测定来源。入口没有分别测得干颗粒量或液滴量。仅凭这些线索，能判断夹带物以哪一类为主，进而选设备吗？</p>
+<details id="answer">
+<summary>展开参考答案</summary>
+<p>证据不足。湿痕说明壁面有液体，也可能来自壁面局部冷凝，无法代表气流中夹带的液滴量。发白和压降变化也无法区分干颗粒与液滴，两者还可能同时存在。要判断主导相，需要同一工况下分别识别并量化气流中的干颗粒和液滴。压降只反映气流所遇阻力，不能单独用于设备选择。</p>
+</details>
+</section>
+</main>
+</body>
+</html>
