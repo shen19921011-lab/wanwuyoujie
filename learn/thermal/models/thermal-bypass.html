@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>旁路比变化，混合温度怎样算？</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef4f5;color:#173743;font:16px/1.55 system-ui,sans-serif}
+main{max-width:1030px;margin:auto;padding:clamp(14px,4vw,36px)}h1{margin:0;font-size:clamp(26px,5vw,42px);line-height:1.15}h2{font-size:20px;margin:0 0 9px}header p,.muted{color:#47636e}
+.grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:13px}section,details{background:white;border:1px solid #c6dade;border-radius:12px;padding:15px}
+svg{width:100%;height:auto;display:block;background:#f2f7f8;border-radius:8px}svg text{font:16px system-ui,sans-serif;fill:#173743}
+label{display:grid;gap:4px;margin:10px 0}input{width:100%;accent-color:#0e6c77}button{font:inherit;min-height:42px;border:1px solid #80a1a7;border-radius:7px;background:white;color:#164653;padding:5px 8px;cursor:pointer}.buttons{display:flex;flex-wrap:wrap;gap:7px}
+dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}dl div{background:#edf5f6;border-radius:7px;padding:7px}dt{font-size:13px;color:#48646e}dd{margin:0;font-variant-numeric:tabular-nums}details{margin-top:13px}summary{cursor:pointer;font-weight:650}
+@media(max-width:710px){.grid{grid-template-columns:1fr}}
+</style>
+<main>
+<header><h1>旁路比变化，混合温度怎样算？</h1><p>冷旁路固定 20 °C，热支路固定 80 °C。先试冷∶热质量流量为 1∶3，再试只开一路和双零。</p></header>
+<div class="grid">
+<section>
+<h2>两股同种液体汇合</h2>
+<svg viewBox="0 0 480 245" role="img" aria-label="两支路汇合，线宽示意质量流量，出口温标介于两支温度之间">
+<path id="coldPipe" d="M30 61H136L233 112" stroke="#2683a3" fill="none"/>
+<path id="hotPipe" d="M30 163H136L233 112" stroke="#b55d39" fill="none"/>
+<path id="mixPipe" d="M233 112H452" stroke="#4f747b" fill="none"/>
+<text x="29" y="37">冷旁路 20 °C</text><text x="29" y="200">热支路 80 °C</text>
+<text id="outSvg" x="450" y="85" text-anchor="end"></text>
+<path d="M264 185H443" stroke="#9fb9bf" stroke-width="2"/>
+<text x="264" y="216" text-anchor="middle">20 °C</text><text x="443" y="216" text-anchor="middle">80 °C</text>
+<circle id="point" cy="185" r="7" fill="#1b6976" stroke="white" stroke-width="1"/>
+</svg>
+<dl>
+<div><dt>冷旁路质量占比</dt><dd id="fraction"></dd></div><div><dt>混合出口温度</dt><dd id="temp"></dd></div>
+<div><dt>冷支吸热 / 热支放热</dt><dd id="transfer"></dd></div><div><dt>稳流焓率（入 / 出 / 差）</dt><dd id="ledger"></dd></div>
+</dl>
+<p id="status" role="status"></p>
+</section>
+<section>
+<h2>质量流量</h2>
+<label>冷旁路（kg/s）<output id="coldOut"></output><input id="cold" type="range" min="0" max="6" step=".25" value="1"></label>
+<label>热支路（kg/s）<output id="hotOut"></output><input id="hot" type="range" min="0" max="6" step=".25" value="3"></label>
+<div class="buttons"><button id="allHot" type="button">0% 旁路</button><button id="allCold" type="button">100% 旁路</button><button id="none" type="button">双零</button><button id="reset" type="button">复位 1∶3</button></div>
+<p class="muted">按质量流量加权。若只有流速 v，先各自用 ṁ=ρAv 换算。同密度、同速度但截面积 1∶3，与同密度、同面积但速度 1∶3，都会得到质量流量比 1∶3。</p>
+</section>
+</div>
+<details><summary>能量账与使用边界</summary>
+<p>同种液体，恒比热 cₚ=4.2 kJ/(kg·K)。稳态、绝热、无轴功，忽略动能和位能差。以同一参考温度计算显热焓，ṁ冷cₚT冷+ṁ热cₚT热=(ṁ冷+ṁ热)cₚT混。约掉 cₚ 后，混温是按质量流量加权的平均。仅两支质量流量相等时，本例才等于入口温度的算术平均。</p>
+<p>旁路质量占比为 ṁ冷/(ṁ冷+ṁ热)。正总流量时，混温必在 20–80 °C 之间；双零时没有混合出口状态。本课固定支路温度，不模拟换热设备随流量改变的响应，也不用于现场温控或选型。</p>
+</details>
+</main>
+<script id="model">
+'use strict';
+const COLD=20,HOT=80,CP=4.2;
+function mix(cold,hot){
+  if(![cold,hot].every(Number.isFinite)||cold<0||hot<0) throw new RangeError('质量流量无效');
+  const total=cold+hot;
+  if(total===0) return null;
+  const fraction=cold/total;
+  const temp=COLD+((HOT-COLD)*hot)/total;
+  const input=CP*(cold*COLD+hot*HOT),output=CP*total*temp;
+  return {total,fraction,temp,input,output,residual:input-output,coldGain:CP*cold*(temp-COLD),hotLoss:CP*hot*(HOT-temp)};
+}
+</script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const f=n=>n.toFixed(2);
+function render(){
+  const cold=Number(el('cold').value),hot=Number(el('hot').value),s=mix(cold,hot);
+  el('coldOut').textContent=f(cold)+' kg/s';
+  el('hotOut').textContent=f(hot)+' kg/s';
+  for(const [id,value] of [['coldPipe',cold],['hotPipe',hot],['mixPipe',cold+hot]]){
+    el(id).setAttribute('stroke-width',value===0?0:2+value);
+  }
+  el('point').setAttribute('visibility',s?'visible':'hidden');
+  if(!s){
+    for(const id of ['fraction','temp','transfer','ledger']) el(id).textContent='—';
+    el('outSvg').textContent='无混合出口';
+    el('status').textContent='两支流量均为零，混合温度和旁路占比无定义。';
+    return;
+  }
+  el('point').setAttribute('cx',264+179*(s.temp-COLD)/(HOT-COLD));
+  el('outSvg').textContent='出口 '+f(s.temp)+' °C';
+  el('fraction').textContent=f(s.fraction*100)+'%';
+  el('temp').textContent=f(s.temp)+' °C';
+  el('transfer').textContent=f(s.coldGain)+' / '+f(s.hotLoss)+' kW';
+  el('ledger').textContent=f(s.input)+' / '+f(s.output)+' / '+s.residual.toExponential(1)+' kW';
+  el('status').textContent='总质量流量 '+f(s.total)+' kg/s，混温位于 20–80 °C（含端点）。';
+}
+for(const [id,[cold,hot]] of Object.entries({allHot:[0,4],allCold:[4,0],none:[0,0],reset:[1,3]})){
+  el(id).addEventListener('click',()=>{el('cold').value=cold;el('hot').value=hot;render();});
+}
+for(const id of ['cold','hot']) el(id).addEventListener('input',render);
+render();
+</script>
