@@ -1,0 +1,27 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>把离心泵讲明白 · 三分钟结课</title>
+<style>
+*{box-sizing:border-box}body{background:#edf3f4;color:#19374a;font:16px/1.6 system-ui;margin:0}main{max-width:680px;margin:auto;padding:22px 16px}header{background:#12384b;color:white;border-radius:18px;padding:20px}h1{margin:5px 0;font-size:26px}small{color:#486272}header small{color:#98e6d7}section{background:white;padding:16px;margin:12px 0;border-radius:14px}b{color:#00685e}button{font:inherit;font-weight:bold;border:0;border-radius:10px;cursor:pointer;background:#00685e;color:white;padding:12px;width:100%}label{display:block;padding:10px 0;border-bottom:1px solid #dae6e6}input{accent-color:#00685e;width:18px;height:18px;vertical-align:middle}h2{font-size:18px;margin:8px 0}#again{background:#23475a}p{margin:8px 0}
+</style><main><header><small>离心泵试学　/　03:00　结课卡</small><h1>把离心泵讲给同学听</h1>合上课件，按建议时长连讲两分钟，留一分钟核对。自己计时，无需录音。</header>
+<div id="talk">
+<section><b>00:00 — 00:30　从剖面说起</b><p>想象把手指放在吸入口。沿着液体走一遍，再说说谁带动谁。</p></section>
+<section><b>00:30 — 01:20　把两幅图讲成一句对比</b><p>工作点在哪里？增阻和降速后，流量都下降了。分别说清哪条曲线改变、交点往哪走、扬程为什么不同。</p></section>
+<section><b>01:20 — 02:00　给结论划条线</b><p>回忆滑块停在 3.01 m 时的判词。用“我能说明……还不能断定……还缺……”收尾，再举一个相似现象有不同原因的例子。</p></section>
+<button id="done">我讲完了，展开自评</button></div>
+<div hidden id="review"><section><b>02:00 — 03:00　只勾刚才主动说出的内容</b>
+<h2>结构 · 回看「先识部件」</h2>
+<label><input type="checkbox"> 说出泵轴带动叶轮，并把液体路径讲连贯了。从吸入口进入叶轮眼，经叶道到外缘，再由蜗壳导向出口。</label>
+<h2>曲线 · 回看「工作点预测」</h2>
+<label><input type="checkbox"> 说明两条曲线在同一流量下扬程相等，交点就是这组虚构工况的工作点。</label>
+<label><input type="checkbox"> 同泵同转速、静扬程不变时，增阻使同一正流量所需扬程提高，交点沿原泵曲线向左上移。</label>
+<label><input type="checkbox"> 单独降速使泵曲线下移，交点沿原管网曲线向左下移。说清了这次扬程也下降。</label>
+<h2>边界 · 回看「回看理由」</h2>
+<label><input type="checkbox"> 同一假想试验中，NPSHa 为 3.01 m，高于 NPSH₃ 的 3.00 m，只支持一级总扬程下降未达 3%。不能保证无汽蚀或裕量合格，还缺厂家 NPSHr 和项目裕量要求。</label>
+<label><input type="checkbox"> 举出共同现象和至少两种可能原因。例如流量下降伴噪声增大，汽蚀或吸入侧堵塞都可能，凭这些现象无法唯一归因。</label>
+<p id="result" aria-live="polite"></p></section><button id="again">收起要点，清空重讲</button></div>
+<p><small>依据离心泵精品路径 v0.2 的三维剖面、工作点练习和两题解析。虚构教学，勾选仅供自评，不作现场判断。刷新后清空。</small></p></main>
+<script>
+const get=id=>document.getElementById(id),items=[...document.querySelectorAll('input')];
+function update(){const n=items.filter(i=>i.checked).length;get('result').textContent='已讲到 '+n+' / 6 项。'+(n===6?'合上卡片，试着再讲一遍。':'选一条漏项，收起卡片后用自己的话补讲。')}
+function show(review){get('talk').hidden=review;get('review').hidden=!review;items.forEach(i=>i.checked=false);update();window.scrollTo(0,0)}
+items.forEach(i=>i.onchange=update);get('done').onclick=()=>show(true);get('again').onclick=()=>show(false);show(false)
+</script></html>

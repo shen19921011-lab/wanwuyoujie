@@ -1,0 +1,69 @@
+<!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>工作点往哪走？｜离心泵迁移练习</title>
+<style>
+body{margin:0;background:#edf3f4;color:#123246;font:16px/1.55 system-ui}main{max-width:660px;margin:auto;padding:20px}small{color:#466476}h1{font-size:26px;margin:6px 0}section{background:white;padding:16px;border-radius:16px;margin:12px 0}svg{width:100%;display:block}button,select{font:inherit;padding:10px;border:1px solid #abc;border-radius:9px;background:white;color:inherit;max-width:100%}button{cursor:pointer;margin:4px 2px}button:hover,button:focus{background:#def3ed}select{width:100%}#feedback{border-left:4px solid #007d70;padding-left:12px}summary{cursor:pointer}b{color:#006e64}
+</style><main><small>设备试学　/　离心泵　·　教学 01</small><h1>工作点往哪走？</h1>
+单泵，静扬程 20 m。每次从 A 点出发，只改变一项。<section>
+<select aria-label="选择虚构工况" id="scene"><option>阻力系数 K 加倍，转速不变</option><option>阻力系数 K 减半，转速不变</option><option>转速降至 2320 rpm，K 不变</option></select>
+<svg viewBox="0 0 350 231" role="img" aria-label="流量与扬程曲线，交点数值见图下" id="plot"></svg>
+<small style="color:#17529a">━ 泵曲线</small>　<small style="color:#00776b">━ 管网曲线</small>　<small id="key" hidden>┄ 改变后</small>
+<div>A　80.00 m³/h · 48.00 m</div><div id="after"></div></section>
+<strong>先预测新交点 B，再看曲线验证</strong><br>
+<div id="choices"><button>流量↓ 扬程↑</button><button>流量↑ 扬程↓</button><button>流量↓ 扬程↓</button><button>交点不变</button></div>
+<div aria-live="polite" id="feedback"></div><button id="reset">重新预测</button>
+<details><summary>模型来源与适用范围</summary>沿用 P2-PNET-01 V1.1 的单泵曲线与二分求交函数。起点 2900 rpm，K = 0.004375，Q 用 m³/h，H 用 m。泵 H = 60(n/2900)² − 0.001875Q²，管网 H = 20 + KQ²。只比较图示稳态正交点，虚构数据，仅作教学，不用于现场控制。</details></main>
+<script>
+"use strict";
+var G=9.81, H0=60, N0=2900, A=0.001875, EMAX=0.72, QBEP=80, QMIN=24, PSUC=0.15;
+var S={scen:"normal",mode:"single",n:2900,Hst:20,Kp:0.004375,valve:1,rho:1000,dem:10,
+  playing:true,spd:1,t:0,cum:0,trend:"valve"};
+function $(id){return document.getElementById(id);}
+function Ktot(p){p=p||S;return p.Kp+0.0175*Math.pow(1-p.valve,2);}
+function pumpH1(Q,n){return H0*Math.pow(n/N0,2)-A*Q*Q;}
+function Hcomb(Q,p){p=p||S;if(p.mode==="series")return 2*pumpH1(Q,p.n);if(p.mode==="parallel")return pumpH1(Q/2,p.n);return pumpH1(Q,p.n);}
+function Hsys(Q,p){p=p||S;return p.Hst+Ktot(p)*Q*Q;}
+function curveModel(p){
+  var speed=p.n/N0, parallel=p.mode==="parallel", series=p.mode==="series";
+  return {h0:(series?2:1)*H0*speed*speed,a:(series?2:parallel?0.25:1)*A,
+    qBepOne:QBEP*speed, qBepTotal:QBEP*speed*(parallel?2:1),qMinOne:0.3*QBEP*speed,
+    qMinTotal:0.3*QBEP*speed*(parallel?2:1)};
+}
+function solve(p){
+  p=p||S;
+  var c=curveModel(p), k=Ktot(p);
+  if(!(Number.isFinite(c.h0)&&c.a>0&&Number.isFinite(k)&&k>=0&&Number.isFinite(p.Hst)&&p.Hst>=0&&p.n>0))return null;
+  function diff(q){return Hcomb(q,p)-Hsys(q,p);}
+  if(diff(0)<=0)return null;
+  var lo=0,hi=Math.sqrt(c.h0/c.a),i;
+  // Derive the nonnegative-head boundary from the active combined pump curve.
+  if(!(diff(hi)<=1e-10))return null;
+  for(i=0;i<65;i++){var mid=(lo+hi)/2;if(diff(mid)>0)lo=mid;else hi=mid;}
+  var q=(lo+hi)/2;
+  return q>0&&Math.abs(diff(q))<1e-8*Math.max(1,c.h0)?q:null;
+}
+const scene=$('scene'),base={...S},blue='#17529a',green='#00776b';
+function draw(p){
+let s='',X=q=>36+2.35*q,Y=h=>196-2.7*h;
+function line(d,c,w=1,dash=''){s+='<path fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-dasharray="'+dash+'" d="'+d+'"/>'}
+function label(x,y,t){s+='<text x="'+x+'" y="'+y+'" fill="#16364a" font-size="12">'+t+'</text>'}
+for(let h=0;h<=60;h+=20){line('M36 '+Y(h)+'H330','#cedde2');label(13,Y(h)+4,h)}
+for(let q=0;q<=120;q+=40){line('M'+X(q)+' 25V196','#cedde2');label(X(q)-6,212,q)}
+label(8,16,'扬程 H / m');label(215,228,'流量 Q / (m³/h)')
+function curve(fn,a,c,d=''){let path='';for(let i=0;i<=500;i++){let q=i/4,h=fn(q,a);if(h>=0&&h<=63)path+=(path?'L':'M')+X(q)+' '+Y(h)}line(path,c,2.4,d)}
+curve(Hcomb,base,blue);curve(Hsys,base,green);
+if(p)p.n===base.n?curve(Hsys,p,green,'6 4'):curve(Hcomb,p,blue,'6 4');
+function dot(a,t){let q=solve(a),x=X(q),y=Y(Hcomb(q,a));s+='<circle cx="'+x+'" cy="'+y+'" r="5" stroke="white" fill="#bc410c"/>';label(x-4,y-10,t)}
+dot(base,'A');if(p)dot(p,'B');$('plot').innerHTML=s
+}
+const buttons=[...$('choices').children];
+function reset(){draw();$('after').textContent=$('feedback').textContent='';$('key').hidden=true;buttons.forEach(b=>b.disabled=false)}
+scene.onchange=$('reset').onclick=reset;
+buttons.forEach((b,i)=>b.onclick=()=>{
+let j=scene.selectedIndex,p={...base,Kp:base.Kp*[2,.5,1][j],n:j===2?2320:2900},q=solve(p),h=Hcomb(q,p);
+draw(p);$('key').hidden=false;buttons.forEach(x=>x.disabled=true);
+$('after').textContent='B　'+q.toFixed(2)+' m³/h · '+h.toFixed(2)+' m';
+$('feedback').innerHTML='<p><b>'+(i===j?'预测正确':'你选了「'+b.textContent+'」，再看交点')+'。实际为'+buttons[j].textContent+'。</b></p>'+[
+'同一流量下，管网所需扬程增大。原来的 A 点已无法满足要求，B 沿原泵曲线向左上移动。',
+'同一流量下，管网所需扬程减小。B 沿原泵曲线向右下移动。',
+'降速使泵曲线下移，管网曲线保持不变。B 沿原管网曲线向左下移动。流量同样下降，扬程却与增阻时相反。'][j]+(j===2?'':' 同泵、同转速，改变的是管网曲线，泵曲线没有移动。')
+});reset()
+</script></html>

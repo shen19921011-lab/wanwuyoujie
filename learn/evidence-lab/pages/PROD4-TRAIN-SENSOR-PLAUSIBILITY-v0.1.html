@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>一条平线，三份记录｜液位证据练习</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f1;color:#142f38;font:16px/1.65 system-ui,sans-serif}main{max-width:850px;margin:auto;padding:30px 16px}header,article,section{padding:clamp(16px,3vw,28px);border-radius:19px;margin:15px 0;background:white}header{background:#103540;color:white}small,footer{font-size:14px;color:#50656a}header small{color:#99e3ce;letter-spacing:2px}h1,h2,p{margin:0 0 10px}h1{font-size:clamp(25px,5vw,37px)}h2,legend{font-size:19px;font-weight:700}svg{display:block;width:100%;max-width:580px;margin:auto}fieldset{border:none;padding:0;margin:0 0 19px;min-width:0}label,button{display:block;cursor:pointer;padding:11px;border-radius:10px;font:inherit}label{background:#f2f6f5;margin:6px 0;border:1px solid transparent}label:has(:checked){background:#e1f6ed;border-color:#08735e}input{accent-color:#08735e;margin-right:8px}button{background:#086856;color:white;border:none;font-weight:bold}button:disabled{background:#647779;cursor:default}nav{display:flex;gap:7px;margin:14px 0}nav button{flex:1;background:#edf1ee;color:#234}nav [aria-pressed=true]{background:#153e4b;color:white}strong{color:#056452}aside{background:#fff3dc;padding:13px;border-radius:10px;margin:10px 0}footer{overflow-wrap:anywhere}summary{cursor:pointer}#result{border-top:4px solid #12836e}button:focus-visible,summary:focus-visible{outline:3px solid #dc8520}
+</style>
+<main>
+<header><small>证据训练　/　液位　 01</small><h1>一条平线，能说明什么？</h1>
+<p>虚构水箱的显示通道 A 连续六次报出同一个数。时间等距，纵轴用相对格数。你能判断箱里的水位有没有变吗？</p>
+<div id="plot"></div></header>
+<article id="first">
+<fieldset id="initial"><legend>01　只看 A，最有依据的判断是？</legend></fieldset>
+<fieldset id="extra"><legend>02　优先找哪一组补证？</legend></fieldset>
+<button id="open" disabled>选完两项，解锁记录</button></article>
+<section id="second" hidden>
+<h2 tabindex="-1" id="checkpoint">先核对证据来源</h2><p id="feedback"></p>
+<p>下面是三个独立故事，A 都显示 5 格。任选一份，把新证据和 A 对齐，再判断一次。</p>
+<nav aria-label="切换记录"></nav>
+<div id="story"></div>
+<fieldset id="again"><legend>03　这份记录最支持哪种判断？</legend></fieldset>
+<button id="check" disabled>核对理由</button>
+<div id="result" role="status" hidden></div>
+</section>
+<button id="reset">重新练习</button>
+<footer><p>试学 · v0.1　仅供推理训练，所有数据均为虚构，无现场操作含义。</p>
+<details><summary>模型、来源与边界</summary>
+本题设定等截面水箱、密度恒定、无相变，所有进出均计入。每段净流入体积除以截面积就是该段液位变化。用格数表示，正值为净流入。相邻采样之间仍可能有未记录的波动。独立记录不能取自 A 的复制、换算或同一缓存。<br>
+原理参考 APMonitor《Control a Water Tank Level》中的水箱质量衡算（原例无出流，本题扩展为净流入）。https://apmonitor.com/pdc/index.php/Main/TankLevel<br>
+情境、曲线、题目与解析均为原创。网页无需联网，不记录个人信息。</details></footer>
+</main>
+<script>
+const $=id=>document.getElementById(id), flat=[5,5,5,5,5,5],choices=['真实液位在采样精度内稳定','A 的测量或显示链未跟随真实变化','证据仍不足以区分以上情况'];
+function chart(b){
+let color=b?'#204553':'#d2eee8',x=i=>36+62*i,y=n=>132-13*n;
+function line(a,c,d){return '<polyline fill="none" stroke="'+c+'" stroke-width="3" stroke-dasharray="'+d+'" points="'+a.map((v,i)=>x(i)+','+y(v)).join(' ')+'"/>'+a.map((v,i)=>'<circle cx="'+x(i)+'" cy="'+y(v)+'" r="4" fill="'+c+'"/>').join('')}
+return '<svg viewBox="0 0 380 173" role="img" aria-label="A 六次均为5格'+(b?'，B 依次为'+b.join('、')+'格':'')+'"><g font-size="13" fill="'+color+'">'+[3,5,7,9].map(n=>'<text x="9" y="'+(y(n)+4)+'">'+n+'</text><path stroke="currentColor" opacity=".23" d="M30 '+y(n)+'h328" style="color:'+color+'"/>').join('')+flat.map((_,i)=>'<text x="'+(x(i)-8)+'" y="119">t'+i+'</text>').join('')+line(flat,b?'#146b79':'#6deaca','none')+(b?line(b,'#b84e16','6 5'):'')+'<text x="31" y="150">━ A　显示值 5 格</text>'+(b?'<text fill="#a44010" x="192" y="150">┄ B　独立读数</text>':'')+'</g></svg>'}
+$('plot').innerHTML=chart();
+function options(id,labels,fn){$(id).querySelectorAll('label').forEach(l=>l.remove());labels.forEach((s,i)=>{let l=document.createElement('label');l.innerHTML='<input type="radio" name="'+id+'" value="'+i+'">'+s;l.onchange=fn;$(id).append(l)})}
+const pick=id=>document.querySelector('input[name="'+id+'"]:checked')?.value;
+function ready(){$('open').disabled=pick('initial')==null||pick('extra')==null}
+options('initial',choices,ready);options('extra',['再看一张由 A 导出的报表','找时间对齐、来源独立的液位或完整收支记录','只比较观察窗起点和终点的总量'],ready);
+const cases=[
+['独立收支簿','另一路计量独立于 A。五段进量依次为 2、1、3、2、1，出量也依次为 2、1、3、2、1，均已折成等效液位格数。收支完整且视为精确。',0,'逐段相减都是 0，所以六个采样时刻液位相同。期间的流动并未停止。','稳定时，即使 A 恰好冻结也会显示相同结果。没有真实变化，无法证明 A 能响应，也不能排除两次采样之间的波动。'],
+['独立液位记录','B 采用独立原理和独立记录链，已验证可信。两路同基准、同步，分辨率均为 0.1 格。每段变化后留足正常响应时间。B 依次读出 5、6、7、8、8、8 格。',1,'B 上升了 3 格，A 却始终为 5。按题设，正常响应时间和分辨率解释不了差异，支持 A 链未响应。','无法定位到传感元件、传输还是显示缓存。若 B 也不可信或时钟错位，仅凭冲突无法锁定 A。'],
+['只剩总账','独立总账只保留 t0 至 t5 的累计进量和出量，各为 10 格等效量。没有逐段数据。另一张平线截图来自 A 的同一缓存。',2,'全程净变化为 0，只能推出终点回到起点。截图重复使用了 A，不能算第二个来源。','两种可能都满足总账。每段出量均为 2，若进量均为 2，各采样点液位均为 5。若进量为 3、3、2、1、1，液位就是 5、6、7、7、6、5，冻结的 A 也能给出原平线。仍缺独立的中间记录。']];
+let current=0,done=new Set(),nav=document.querySelector('nav');
+function show(i){current=i;[...nav.children].forEach((e,j)=>{e.setAttribute('aria-pressed',i===j);e.textContent='记录'+'甲乙丙'[j]+(done.has(j)?' ✓':'')});let c=cases[i];$('story').innerHTML='<h2>'+c[0]+'</h2><p>'+c[1]+'</p>'+(i===1?chart([5,6,7,8,8,8]):'');$('result').hidden=true;$('result').innerHTML='';$('check').disabled=true;options('again',choices,()=>{$('check').disabled=false;$('result').hidden=true})}
+cases.forEach((_,i)=>{let b=document.createElement('button');b.onclick=()=>show(i);nav.append(b)});
+$('open').onclick=()=>{$('first').hidden=true;$('second').hidden=false;$('feedback').textContent=(pick('initial')==='2'?'初判正确。':'初判过早。')+'单看 A，只知道显示没变。'+['同源报表会复制原有误差。','补证方向正确。','首尾相同可能漏掉中途变化。'][pick('extra')]+'要区分两种解释，关键是独立且时间对齐的证据。';show(0);$('checkpoint').focus()};
+$('check').onclick=()=>{let c=cases[current];done.add(current);nav.children[current].textContent='记录'+'甲乙丙'[current]+' ✓';$('result').innerHTML='<p><strong>'+(+pick('again')===c[2]?'判断吻合':'再想一步')+' · '+choices[c[2]]+'</strong></p>'+c[3]+'<aside>'+c[4]+'</aside><small>已核对 '+done.size+' / 3　'+(done.size===3?'三份记录完成。判断液位和判断测量响应能力是两个问题。':'可切换上方记录继续。')+'</small>';$('result').hidden=false;$('result').scrollIntoView({block:'nearest'})};
+$('reset').onclick=()=>{done.clear();document.querySelectorAll('input').forEach(e=>e.checked=false);$('second').hidden=true;$('first').hidden=false;ready();show(0);window.scrollTo(0,0)};
+</script></html>
