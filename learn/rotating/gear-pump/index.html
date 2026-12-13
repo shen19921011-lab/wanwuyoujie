@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>外啮合齿轮泵｜齿间搬运与回漏</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf4f4;color:#17333c;font:16px/1.55 system-ui,sans-serif}
+main{max-width:1050px;margin:auto;padding:clamp(14px,4vw,36px)}h1{font-size:clamp(27px,5vw,43px);line-height:1.15;margin:0}h2{font-size:20px;margin:0 0 10px}header p,.muted{color:#48636d}
+.grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:13px}
+section,details{background:#fff;border:1px solid #c8dcdd;border-radius:12px;padding:15px}
+svg{display:block;width:100%;height:auto;background:#f2f8f8;border-radius:8px}svg text{font:17px system-ui,sans-serif;fill:#17333c}
+label{display:grid;gap:4px;margin:10px 0}input{width:100%;accent-color:#087078}.buttons{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;color:#214f57;background:white;border:1px solid #82a2a9;min-height:42px;border-radius:7px;padding:6px 10px;cursor:pointer}
+dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}dl div{background:#eef5f5;padding:7px;border-radius:7px}dd{margin:0;font-variant-numeric:tabular-nums}dt{font-size:13px}
+details{margin-top:14px}summary{font-weight:650;cursor:pointer}#status{min-height:3em}#status.outside{color:#923c24}
+@media(max-width:720px){.grid{grid-template-columns:1fr}}
+</style>
+<main>
+<header><h1>外啮合齿轮泵</h1><p>齿间容积随两齿轮沿壳体外周搬运液体。改变压差和黏度，观察回漏如何扣减示意净量。</p></header>
+<div class="grid">
+<section>
+<h2>齿间搬运剖视</h2>
+<svg viewBox="0 0 520 410" role="img" aria-label="双齿轮啮合，液体绕上齿轮顶部与下齿轮底部，回漏另列">
+<defs>
+<marker id="blue" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#117782"/></marker>
+<marker id="amber" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#a35d25"/></marker>
+</defs>
+<path d="M70 177 H198 Q187 160 194 137 A66 66 0 0 1 326 137 Q333 160 322 177 H450 V223 H322 Q333 240 326 263 A66 66 0 0 1 194 263 Q187 240 198 223 H70Z" fill="#d5edf0"/>
+<path d="M70 177 H198 Q187 160 194 137 A66 66 0 0 1 326 137 Q333 160 322 177 H450 M70 223 H198 Q187 240 194 263 A66 66 0 0 0 326 263 Q333 240 322 223 H450" fill="none" stroke="#587983" stroke-width="3"/>
+<g id="mainFlow" fill="none" stroke="#117782" stroke-width="2" marker-end="url(#blue)">
+<path d="M75 200H168"/><path d="M202 150 A58 58 0 0 1 318 150"/><path d="M202 250 A58 58 0 0 0 318 250"/><path d="M350 200H446"/>
+</g>
+<g id="topGear"><path id="topTeeth" fill="#7c99a3" stroke="#294c59" stroke-width="1.5"/><circle r="13" fill="#e4eff1" stroke="#294c59"/></g>
+<g id="bottomGear"><path id="bottomTeeth" fill="#94a7ad" stroke="#294c59" stroke-width="1.5"/><circle r="13" fill="#e4eff1" stroke="#294c59"/></g>
+<g id="packets" fill="#047482"/>
+<text x="72" y="164">入口 · 低压侧</text><text x="448" y="164" text-anchor="end">出口 · 高压侧</text>
+<path d="M267 201 H327 V239 H332" fill="none" stroke="#355564" stroke-width="1.2"/>
+<text x="336" y="244" style="font-size:13px">啮合阻断主流</text>
+<text x="260" y="342" text-anchor="middle">回漏抽象图（与剖视流路分开）</text>
+<path id="leakArrow" d="M420 367H100" fill="none" stroke="#a35d25" stroke-width="3" stroke-dasharray="7 5" marker-end="url(#amber)"/>
+<text x="79" y="392">低压</text><text x="441" y="392" text-anchor="end">高压</text>
+<text id="leakLabel" x="260" y="392" text-anchor="middle" style="font-size:14px"></text>
+</svg>
+<dl>
+<div><dt>理想量 q₀*</dt><dd id="ideal"></dd></div><div><dt>回漏量 s</dt><dd id="leak"></dd></div><div><dt>净量 / 公式外推</dt><dd id="net"></dd></div>
+</dl>
+</section>
+<section>
+<h2>虚构工况</h2>
+<label>转速 n* <output id="speedLabel"></output><input id="speed" type="range" min="0" max="2" step="0.25" value="1"></label>
+<label>压差 Δp* <output id="pressureLabel"></output><input id="pressure" type="range" min="0" max="2" step="0.25" value="1"></label>
+<label>黏度 μ* <output id="viscosityLabel"></output><input id="viscosity" type="range" min="0.5" max="2" step="0.25" value="1"></label>
+<div class="buttons"><button id="pause" type="button">暂停示意</button><button id="reset" type="button">复位</button></div>
+<p id="status" role="status"></p>
+<p class="muted">蓝点在齿间随轮转动，两条外周路径都指向出口。下方橙色虚线只表示压差驱动的高压侧到低压侧回漏。</p>
+</section>
+</div>
+<details><summary>方程与适用边界</summary>
+<p>所有量均为虚构无量纲。q₀*=n*，s=0.15Δp*/μ*，q*=q₀*−s。0.15 为教学系数。以既定出口为高压侧，Δp* 取非负值。</p>
+<p>模型只适用于示例的正净输送。q*≤0 时保留代数值并标出范围外，停止显示正输送粒子。转速为零时没有齿间搬运。橙色箭头只表达给定正压差下的抽象回漏方向，不表示真实停转特性。动画路径和齿廓都是示意。禁止用于现场操作、性能预测和选型。</p>
+</details>
+</main>
+<script id="model">
+function balance(speed,pressure,viscosity){
+  if (![speed,pressure,viscosity].every(Number.isFinite)||speed<0||pressure<0||viscosity<=0) throw new RangeError('无效教学参数');
+  const ideal=speed;
+  const leak=0.15*pressure/viscosity;
+  const net=ideal-leak;
+  return {ideal,leak,net,positive:net>0};
+}
+const TEETH=10;
+const STEP=360/TEETH;
+function pocketAngle(index,rotation){
+  return ((index*STEP+STEP/2+rotation)%360+360)%360;
+}
+function outerPocket(angle,upper){
+  return upper ? angle>180&&angle<360 : angle>0&&angle<180;
+}
+function gearPath(){
+  const points=[];
+  for(let tooth=0;tooth<TEETH;tooth++){
+    for(const [offset,r] of [[-15,44],[-7,54],[7,54],[15,44]]){
+      const angle=(tooth*STEP+offset)*Math.PI/180;
+      points.push([r*Math.cos(angle),r*Math.sin(angle)]);
+    }
+  }
+  return points.map(([x,y],i)=>(i?'L':'M')+x.toFixed(3)+','+y.toFixed(3)).join(' ')+'Z';
+}
+</script>
+<script>
+const el=id=>document.getElementById(id);
+const ids=['speed','pressure','viscosity'];
+const values=()=>ids.map(id=>Number(el(id).value));
+const fmt=value=>value.toFixed(2);
+let paused=false, angle=0, lastTime=null, state;
+function show(id,visible){el(id).setAttribute('visibility',visible?'visible':'hidden')}
+function draw(){
+  const top=angle;
+  const bottom=18-angle;
+  el('topGear').setAttribute('transform','translate(260 150) rotate('+top+')');
+  el('bottomGear').setAttribute('transform','translate(260 250) rotate('+bottom+')');
+  const points=[];
+  if(state.positive) for(const [center,rotation,upper] of [[150,top,true],[250,bottom,false]]){
+    for(let tooth=0;tooth<TEETH;tooth++){
+      const phase=pocketAngle(tooth,rotation);
+      if(!outerPocket(phase,upper)) continue;
+      const radians=phase*Math.PI/180;
+      points.push('<circle r="3.4" cx="'+(260+48*Math.cos(radians)).toFixed(2)+'" cy="'+(center+48*Math.sin(radians)).toFixed(2)+'"/>');
+    }
+  }
+  el('packets').innerHTML=points.join('');
+}
+function update(){
+  const [speed,pressure,viscosity]=values();
+  state=balance(speed,pressure,viscosity);
+  for(const [i,value] of [speed,pressure,viscosity].entries()) el(ids[i]+'Label').textContent=fmt(value);
+  for(const key of ['ideal','leak','net']) el(key).textContent=fmt(state[key]);
+  show('mainFlow',state.positive);
+  show('leakArrow',state.leak>0);
+  el('leakLabel').textContent=state.leak>0?'高压 → 低压':'零压差，示意回漏为零';
+  el('status').classList.toggle('outside',!state.positive);
+  el('status').textContent=state.positive?'正输送示例：净量为理想量扣除回漏。':
+    '超出正输送示例：仅显示公式结果。'+(speed===0?' 停转，齿间搬运为零。':'');
+  draw();
+}
+function frame(now){
+  if(lastTime!==null&&!paused){
+    angle=(angle+48*Number(el('speed').value)*Math.min(0.05,(now-lastTime)/1000))%360;
+    draw();
+  }
+  lastTime=now;
+  requestAnimationFrame(frame);
+}
+ids.forEach(id=>el(id).addEventListener('input',update));
+el('pause').addEventListener('click',()=>{
+  paused=!paused;
+  el('pause').textContent=paused?'继续示意':'暂停示意';
+});
+el('reset').addEventListener('click',()=>{
+  ids.forEach(id=>el(id).value=1);
+  angle=0;
+  paused=false;
+  lastTime=null;
+  el('pause').textContent='暂停示意';
+  update();
+});
+for(const id of ['topTeeth','bottomTeeth']) el(id).setAttribute('d',gearPath());
+update();
+requestAnimationFrame(frame);
+</script>
