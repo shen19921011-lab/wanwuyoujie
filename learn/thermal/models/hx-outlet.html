@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>不知道出口温度，怎样用有效度预测？</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf4f5;color:#173845;font:16px/1.55 system-ui,sans-serif}
+main{max-width:1040px;margin:auto;padding:clamp(14px,4vw,36px)}h1{font-size:clamp(27px,5vw,42px);line-height:1.15;margin:0}h2{font-size:20px;margin:0 0 9px}
+header p,.muted{color:#466370}.grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:13px}
+section,details{background:#fff;border:1px solid #c7dadd;border-radius:12px;padding:15px}
+svg{display:block;width:100%;height:auto;background:#f2f7f8;border-radius:8px}svg text{font:16px system-ui,sans-serif;fill:#173845}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}label{display:grid;gap:3px;font-size:14px}
+input,button{min-width:0;font:inherit;min-height:42px;background:#fff;color:#164753;border:1px solid #809fa6;border-radius:7px;padding:5px 8px}button{cursor:pointer}.buttons{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:0}dl div{background:#edf5f6;border-radius:7px;padding:7px}dt{font-size:13px;color:#45616c}dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+details{margin-top:13px}summary{cursor:pointer;font-weight:650}
+@media(max-width:710px){.grid{grid-template-columns:1fr}}
+</style>
+<main>
+<header><h1>不知道出口温度，怎样用有效度预测？</h1><p>给定两侧入口、热容率和 UA，算出两个出口，再按同一端配对比较温差。</p></header>
+<div class="grid">
+<section>
+<h2>逆流两端配对</h2>
+<svg viewBox="0 0 490 188" role="img" aria-label="热流向右，冷流向左；左端热入口与冷出口同端，右端热出口与冷入口同端">
+<defs>
+<marker id="hotArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#a54d2c"/></marker>
+<marker id="coldArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#146e87"/></marker>
+</defs>
+<path d="M48 70H440" stroke="#a54d2c" stroke-width="4" marker-end="url(#hotArrow)"/>
+<path d="M440 120H48" stroke="#146e87" stroke-width="4" marker-end="url(#coldArrow)"/>
+<path d="M70 78V112 M418 78V112" stroke="#597986" stroke-dasharray="4 4"/>
+<text id="hotInSvg" x="43" y="54"></text><text id="hotOutSvg" x="447" y="54" text-anchor="end"></text>
+<text id="coldOutSvg" x="43" y="146"></text><text id="coldInSvg" x="447" y="146" text-anchor="end"></text>
+<text id="leftSvg" x="43" y="174"></text><text id="rightSvg" x="447" y="174" text-anchor="end"></text>
+</svg>
+<dl>
+<div><dt>NTU / Cr</dt><dd id="groups">—</dd></div><div><dt>有效度 ε</dt><dd id="effectiveness">—</dd></div>
+<div><dt>最大可能热量率 Qmax</dt><dd id="qmax">—</dd></div><div><dt>计算换热量率 Q</dt><dd id="heat">—</dd></div>
+<div><dt>热侧放热 / 冷侧吸热</dt><dd id="balance">—</dd></div><div><dt>两侧热量率差</dt><dd id="residual">—</dd></div>
+</dl>
+<p id="status" role="status"></p>
+</section>
+<section>
+<h2>入口条件与换热能力</h2>
+<div class="fields">
+<label>热入口（°C）<input id="hot" type="number" min="0" max="200" step="any" value="80"></label>
+<label>冷入口（°C）<input id="cold" type="number" min="0" max="200" step="any" value="20"></label>
+<label>热侧 Cₕ（kW/K）<input id="ch" type="number" min=".1" max="100" step="any" value="2"></label>
+<label>冷侧 C꜀（kW/K）<input id="cc" type="number" min=".1" max="100" step="any" value="3"></label>
+<label>UA（kW/K）<input id="ua" type="number" min="0" max="200" step="any" value="3"></label>
+</div>
+<div class="buttons">
+<button id="cross" type="button">冷出口更高的反例</button><button id="near" type="button">近等热容</button>
+<button id="noUA" type="button">UA = 0</button><button id="reset" type="button">复位</button>
+</div>
+<p class="muted">左端配对：热入口与冷出口。右端配对：热出口与冷入口。出口温度分别位于相反两端。</p>
+</section>
+</div>
+<details><summary>方程与适用边界</summary>
+<p>恒物性、单相、稳态、对外绝热纯逆流。Cmin 是较小热容率，Cr = Cmin/Cmax，NTU = UA/Cmin。Qmax = Cmin(Th,in−Tc,in)，Q = εQmax。热出口为热入口减 Q/Cₕ，冷出口为冷入口加 Q/C꜀。</p>
+<p>Cr&lt;1 时，令 x = NTU(1−Cr)，ε = (1−e<sup>−x</sup>)/(1−Cr·e<sup>−x</sup>)。Cr=1 时，极限为 ε = NTU/(1+NTU)。在本模型中，两流同位置温差的变化率与温差本身成正比，正温差沿程保持同号。</p>
+<p>数值为虚构示例，单相由题设保证。停留时间、热损失、结垢、相变与流型变化均未建模。禁止用于现场故障判断或选型。</p>
+</details>
+</main>
+<script id="model">
+'use strict';
+function solve(hot,cold,ch,cc,ua){
+  if(![hot,cold,ch,cc,ua].every(Number.isFinite)||hot<=cold||ch<=0||cc<=0||ua<0) throw new RangeError('教学参数无效');
+  const min=Math.min(ch,cc),max=Math.max(ch,cc);
+  const ntu=ua/min,cr=min/max;
+  const delta=(max-min)/max;
+  let epsilon;
+  if(ua===0) epsilon=0;
+  else if(delta===0) epsilon=ntu/(1+ntu);
+  else{
+    const n=-Math.expm1(-ntu*delta);
+    epsilon=n/(delta+cr*n);
+  }
+  const qmax=min*(hot-cold),q=epsilon*qmax;
+  const hotOut=hot-q/ch,coldOut=cold+q/cc;
+  const hotQ=ch*(hot-hotOut),coldQ=cc*(coldOut-cold);
+  return {ntu,cr,epsilon,qmax,q,hotOut,coldOut,hotQ,coldQ,left:hot-coldOut,right:hotOut-cold};
+}
+</script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const fields=['hot','cold','ch','cc','ua'];
+const output=['groups','effectiveness','qmax','heat','balance','residual','hotInSvg','hotOutSvg','coldInSvg','coldOutSvg','leftSvg','rightSvg'];
+const f=n=>n.toFixed(2);
+const temp=n=>f(n)+' °C';
+function update(){
+  const inputs=fields.map(id=>el(id).valueAsNumber);
+  if(fields.some(id=>!el(id).validity.valid)||!inputs.every(Number.isFinite)||inputs[0]<=inputs[1]){
+    output.forEach(id=>el(id).textContent='—');
+    el('status').textContent='请填写范围内的参数，热入口须高于冷入口。';
+    return;
+  }
+  const s=solve(...inputs);
+  el('groups').textContent=s.ntu.toPrecision(5)+' / '+s.cr.toPrecision(7);
+  el('effectiveness').textContent=s.epsilon.toFixed(6);
+  el('qmax').textContent=f(s.qmax)+' kW';
+  el('heat').textContent=f(s.q)+' kW';
+  el('balance').textContent=f(s.hotQ)+' / '+f(s.coldQ)+' kW';
+  el('residual').textContent=(s.hotQ-s.coldQ).toExponential(2)+' kW';
+  el('hotInSvg').textContent='热入口 '+temp(inputs[0]);
+  el('hotOutSvg').textContent='热出口 '+temp(s.hotOut);
+  el('coldOutSvg').textContent='冷出口 '+temp(s.coldOut);
+  el('coldInSvg').textContent='冷入口 '+temp(inputs[1]);
+  el('leftSvg').textContent='左端温差 '+f(s.left)+' K';
+  el('rightSvg').textContent='右端温差 '+f(s.right)+' K';
+  el('status').textContent=s.coldOut>s.hotOut
+    ? '冷出口高于热出口。它们位于相反两端。局部传热方向要看图中的同端配对温差。'
+    : s.q===0?'UA 为零，无换热，两侧出口各等于入口。':'按同一端配对，检查两端热侧温度与冷侧温度之差。';
+}
+const presets={cross:[80,20,2,2,6],near:[80,20,2,2.000001,6],noUA:[80,20,2,3,0],reset:[80,20,2,3,3]};
+fields.forEach(id=>el(id).addEventListener('input',update));
+for(const [id,values] of Object.entries(presets)){
+  el(id).addEventListener('click',()=>{fields.forEach((id,i)=>el(id).value=values[i]);update();});
+}
+update();
+</script>
