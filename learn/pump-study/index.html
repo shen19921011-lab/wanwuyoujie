@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>离心泵试学 v0.4｜从构造到自测</title>
+<style>
+  *{box-sizing:border-box}
+  body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;margin:auto;max-width:46rem;padding:1rem;line-height:1.65;color:#173148;background:#fafcff}
+  section{margin:1rem 0;background:#fff;border:1px solid #ccdce8;border-radius:.7rem;padding:.9rem 1rem}
+  h1{font-size:1.45rem;margin:.4rem 0}
+  h2{font-size:1.1rem;margin:.2rem 0 .6rem}
+  .step{display:inline-block;background:#e8f1f8;border-radius:.4rem;padding:.05rem .5rem;font-size:.85rem;font-weight:650}
+  .note{color:#4a6478;font-size:.92rem}
+  a{overflow-wrap:anywhere}
+  input[type=range]{width:100%}
+  .readout{display:flex;gap:1rem;flex-wrap:wrap;margin:.4rem 0}
+  .readout div{background:#f2f7fb;border-radius:.5rem;padding:.3rem .7rem}
+  .status{border-radius:.5rem;padding:.5rem .8rem;background:#eef4f9}
+  .status.bad{background:#fdecec}
+  fieldset{border:1px solid #ccdce8;border-radius:.6rem;margin:.7rem 0}
+  legend{font-weight:650;padding:0 .4rem}
+  label{display:block;margin:.35rem 0;cursor:pointer}
+  button{font:inherit;border:1px solid #9db8cc;background:#e8f1f8;border-radius:.5rem;padding:.4rem 1rem;cursor:pointer}
+  button:disabled{opacity:.55;cursor:default}
+  details{margin:.6rem 0;background:#f7fafc;border:1px solid #dde8f1;border-radius:.6rem;padding:.6rem .8rem}
+  summary{cursor:pointer;font-weight:650}
+  .verdict{font-weight:650}
+</style>
+</head>
+<body>
+<main>
+<h1>离心泵试学｜从构造到自测</h1>
+<p>先识部件，再调变量，接着预测工作点。答完原两题后，展开解析看理由。</p>
+<section id="structure">
+  <span class="step">第 0 步</span>
+  <h2>先识部件</h2>
+  <p>在三维部件列表中找到吸入口、叶轮和泵轴。切到「剖面」看看叶轮与泵轴的位置关系，再进入变量练习。</p>
+  <iframe title="离心泵 O-3D 结构查看器" src="./structure/O-3D.html" style="display:block;width:100%;height:34rem;border:1px solid #ccdce8" allowfullscreen></iframe>
+  <p><a href="./structure/O-3D.html">单独打开三维查看器</a>（用浏览器返回键回到试学页）</p>
+  <p><a href="#variables">继续：调整 NPSHa</a></p>
+  <p class="note">三维视图需要 WebGL。部件高亮用于结构辨识。变量和答题使用原课的虚构教学工况。</p>
+</section>
+
+<section id="variables">
+  <span class="step">第 1 步</span>
+  <h2>一个可操作变量：NPSHa（NPSH₃ 固定 3.00 m）</h2>
+  <p>同一假想恒定流量、转速试验。拖动滑块，依次停在 <b>2.99、3.00、3.01 m</b>，
+  记录每个位置的判词，再进入工作点预测。</p>
+  <label for="npsha">NPSHa：<span id="npshaOut">3.01 m</span></label>
+  <input id="npsha" type="range" min="2.80" max="3.20" step="0.01" value="3.01">
+  <div class="readout">
+    <div>差值 NPSHa − NPSH₃：<span id="margin">+0.01</span> m</div>
+    <div>区位：<span id="zone">严格高于 NPSH₃</span></div>
+  </div>
+  <p class="status" id="status"></p>
+  <p class="note">判词口径来自汽蚀补页 ANI-CAV-01 V1.1.1：低于 / 等于 / 严格高于判据，
+  分别对应同一假想试验中一级总扬程下降超过 / 恰为 / 未达 3%。</p>
+</section>
+
+<section id="prediction">
+  <h2>工作点预测</h2>
+  <p class="note">这是独立练习，不沿用上面的滑块数值。选好方向后，对照曲线看解释。</p>
+  <iframe title="工作点往哪走？" src="./practice/point.html" style="display:block;width:100%;height:clamp(26rem,76vh,54rem);border:1px solid #ccdce8"></iframe>
+  <details id="units">
+    <summary>选做 · 扬程与压差读表（Pa / kPa）</summary>
+    <iframe title="扬程与压差单位判读" src="./practice/head-pressure.html" style="display:block;width:100%;height:76vh;border:0"></iframe>
+    <p><a href="#prediction">返回工作点预测</a>　<a href="#quiz">继续答原两题</a></p>
+  </details>
+  <p><a href="#variables">返回变量试验</a>　<a href="#quiz">回到试学，答原两题并看解析</a></p>
+</section>
+
+<section id="quiz">
+  <span class="step">第 2 步</span>
+  <h2>关提示答题（提交前不看解析）</h2>
+
+  <fieldset>
+    <legend>题 1（复用既有诊断题）</legend>
+    <p>同一假想恒定流量、转速试验，NPSH₃ = 3.00 m，NPSHa = 3.01 m。
+    有人据此判定“无汽蚀、裕量合格”。仅依据此信息，这句话能否成立？</p>
+    <label><input type="radio" name="q1" value="yes"> 能成立，NPSHa 已高于 NPSH₃</label>
+    <label><input type="radio" name="q1" value="no"> 不能成立，证据不足</label>
+  </fieldset>
+
+  <fieldset>
+    <legend>题 2（新题：信息不足不能唯一归因）</legend>
+    <p>虚构工况：某离心泵运行中流量下降约 8%，泵体噪声变大，出口压力出现波动。
+    除此之外没有其他记录。仅凭这些现象，能否唯一断定原因？</p>
+    <label><input type="radio" name="q2" value="cav"> 能，就是汽蚀</label>
+    <label><input type="radio" name="q2" value="air"> 能，就是进气（气缚）</label>
+    <label><input type="radio" name="q2" value="insufficient"> 不能，信息不足，多种原因都可能</label>
+  </fieldset>
+
+  <button id="submit" type="button">提交并看评分</button>
+  <p class="verdict" id="score" aria-live="polite"></p>
+</section>
+
+<section>
+  <span class="step">第 3 步</span>
+  <h2 id="reasons" tabindex="-1">回看理由（作答后再展开）</h2>
+  <details>
+    <summary>题 1 解析与评分</summary>
+    <p>选“不能成立”得 1 分。严格高于 NPSH₃ 只支持同一假想条件下
+    一级总扬程下降未达 3%，不证明汽蚀不存在，也不证明裕量符合要求；
+    后者还需要厂家 NPSHr 与适用项目裕量要求，是另外两类证据。
+    三维查看器高亮叶轮等结构选中状态，也不是汽蚀观察。</p>
+    <p class="note">出处：汽蚀补页 ANI-CAV-01 V1.1.1 判词；一次虚构诊断页解析；
+    前/后/7 日测评统一评分第 1 题口径。</p>
+  </details>
+  <details>
+    <summary>题 2 解析与评分</summary>
+    <p>选“不能，信息不足”得 1 分。流量下降、噪声变大、出口压力波动
+    只是现象组合，汽蚀、进气（气缚）、吸入侧堵塞、吸入液位过低等
+    多种原因都可能产生类似表现；把噪声或流量变化直接判为汽蚀或进气，
+    是无根据的唯一归因。要辨别，需要补充不同类别的证据，例如
+    吸入压力与 NPSHa、吸入液位、介质温度与蒸气压、吸入过滤器压差、
+    介质含气情况等，再对照判据判断。</p>
+    <p class="note">出处：本路径新题，判据边界沿用汽蚀补页与诊断页
+    “证据不足不唯一归因”的口径；工况为虚构，不给现场操作建议。</p>
+  </details>
+  <p class="note">文字教师约束（本路径同样适用）：只用课内来源、能指出处、
+  证据不足就不答；不接模型 API，不做语音。</p>
+</section>
+<details id="teachback">
+  <summary>第 4 步 · 展开三分钟口述自评卡</summary>
+  <iframe title="三分钟口述自评卡" src="./practice/teachback.html" style="display:block;width:100%;height:76vh;border:0"></iframe>
+  <p><a href="#reasons">返回第 3 步 · 回看理由</a></p>
+</details>
+
+<p class="note">离心泵试学页 v0.4。<a href="#structure">回到部件观察</a>。来源见包内 README.md。</p>
+</main>
+
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const NPSH3 = 3.00;
+function zoneOf(ha){
+  if (ha < NPSH3) return {key:'below', label:'低于 NPSH₃',
+    text:'低于 NPSH₃：在同一假想恒定流量、转速试验条件下，一级扬程下降超过 3%。'};
+  if (ha === NPSH3) return {key:'equal', label:'等于 NPSH₃',
+    text:'等于 NPSH₃：在同一假想恒定流量、转速试验条件下，一级扬程恰降 3%。'};
+  return {key:'above', label:'严格高于 NPSH₃',
+    text:'严格高于 NPSH₃：在同一假想恒定流量、转速试验条件下，一级扬程下降未达 3%。'};
+}
+function update(){
+  const ha = +el('npsha').value;
+  const margin = ha - NPSH3;
+  const z = zoneOf(ha);
+  el('npshaOut').textContent = ha.toFixed(2) + ' m';
+  el('margin').textContent = (margin >= 0 ? '+' : '') + margin.toFixed(2);
+  el('zone').textContent = z.label;
+  const st = el('status');
+  st.className = 'status' + (z.key === 'below' ? ' bad' : '');
+  st.textContent = z.text + '不表示无汽蚀，不表示裕量合格。';
+}
+el('npsha').addEventListener('input', update);
+update();
+
+el('submit').addEventListener('click', () => {
+  const q1 = document.querySelector('input[name="q1"]:checked');
+  const q2 = document.querySelector('input[name="q2"]:checked');
+  if (!q1 || !q2) {
+    el('score').textContent = '两题都选完再提交。';
+    return;
+  }
+  let score = 0;
+  const parts = [];
+  if (q1.value === 'no') { score += 1; parts.push('题 1 正确（1 分）'); }
+  else parts.push('题 1 不正确（0 分）：严格高于判据不证明无汽蚀与裕量合格');
+  if (q2.value === 'insufficient') { score += 1; parts.push('题 2 正确（1 分）'); }
+  else parts.push('题 2 不正确（0 分）：现象组合不能唯一归因');
+  el('score').textContent = '得分 ' + score + ' / 2。' + parts.join('；') + '。展开第 3 步回看理由。';
+});
+</script>
+</body>
+</html>
