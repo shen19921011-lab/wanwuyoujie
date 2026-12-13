@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>调节阀导学｜失气位、黏滞与速率限制</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f5f3;color:#182c29;font:17px/1.65 system-ui,sans-serif}
+main{max-width:960px;margin:auto;padding:2rem 1rem 3rem}
+h1{font-size:clamp(1.7rem,5vw,2.7rem);line-height:1.2;margin:0 0 1rem}
+h2{font-size:1.25rem;margin:0 0 .5rem}
+p{margin:.55rem 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:1rem;margin:1.4rem 0}
+section{background:#fff;border:1px solid #ccd9d3;border-radius:12px;padding:1rem 1.2rem}
+a, summary{color:#07574b;font-weight:700}
+a:focus-visible, summary:focus-visible{outline:3px solid #07574b;outline-offset:4px}
+table{width:100%;border-collapse:collapse;font-size:.95rem}
+th,td{border-bottom:1px solid #dae4df;padding:.5rem;text-align:left}
+th{background:#e7f0ec}
+details{margin-top:1rem;padding:.65rem .8rem;background:#e7f0ec;border-radius:8px}
+summary{cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+<h1>调节阀的失气位、黏滞与速率限制</h1>
+<p>沿时间对照三条信息：阀位指令、位置反馈和气源状态。失气位说明气源中断后的设计去向。黏滞与速率限制说明有气条件下阀位怎样跟随指令。</p>
+<p>两个原模型均在当前标签页打开。观察后用浏览器「后退」回到导学。</p>
+<div class="cards">
+<section>
+<h2>气源中断后，阀往哪边走？</h2>
+<p><a href="models/cv3d-v0.3.html">打开 CV3D V0.3</a></p>
+<p>保持「设定开度」50%，选「失气关 · 弹簧上置」，点「模拟失气（气源中断）」，等位置反馈到 0%。点「恢复供气」，等反馈回到 50%。选「失气开 · 弹簧下置」再模拟失气，反馈走向 100%。两次指令都保持 50%。</p>
+<p>这里的 0% 和 100% 是这两种弹簧复位构型的教学设计端位。</p>
+</section>
+<section>
+<h2>有气时，阀位是停后跳，还是连续追赶？</h2>
+<p><a href="models/valve-stiction-v0.1.html">打开 VALVE-STICTION V0.1</a></p>
+<p>点击「复位」，保持阈值 6 个百分点、最大速率 9 个百分点/秒。点「小步保持」（7 s），指令为 48%，静摩擦曲线仍停在 46%。点「大步后」（11 s），指令保持 78%，静摩擦曲线已跳至 78%，速率限制曲线此时为 57%，仍在连续追赶。</p>
+<p>模型以供气可用为比较前提。棕线上的跳变表示释放事件，跳幅和瞬时到达是教学简化。</p>
+</section>
+</div>
+<section>
+<h2>辨析练习</h2>
+<p>以下是三段独立的虚构趋势。数值依次对应同一行的采样时刻。甲的教学构型预先设为 FC。判断哪段符合设计失气位、黏住后滑跳、单纯速率限制。</p>
+<table>
+<thead><tr><th scope="col">片段</th><th scope="col">时刻（s）</th><th scope="col">指令（%）</th><th scope="col">位置反馈（%）</th><th scope="col">气源状态</th></tr></thead>
+<tbody>
+<tr><th scope="row">甲</th><td>0 / 1 / 2 / 5</td><td>50 / 50 / 50 / 50</td><td>50 / 50 / 4 / 0</td><td>正常 / 中断 / 中断 / 中断</td></tr>
+<tr><th scope="row">乙</th><td>0 / 1 / 2 / 3</td><td>40 / 42 / 44 / 46</td><td>40 / 40 / 40 / 46</td><td>均正常</td></tr>
+<tr><th scope="row">丙</th><td>0 / 1 / 2 / 3</td><td>40 / 67 / 67 / 67</td><td>40 / 49 / 58 / 67</td><td>均正常</td></tr>
+</tbody>
+</table>
+<details id="answer">
+<summary>展开参考答案</summary>
+<ul>
+<li>甲符合 FC 的设计失气响应。气源中断，指令保持 50%，反馈最后到关闭端。</li>
+<li>乙符合简化黏滞模型。指令逐步升高，反馈先停住，再在指令与反馈的差达到阈值时跳变。</li>
+<li>丙符合单纯速率限制。指令阶跃后保持，反馈以每秒 9 个百分点持续追赶，直至到达指令。</li>
+</ul>
+</details>
+<p>单一位置点无法表明先后顺序、气源状态或运动形态，不能据此判定真实装置故障。这里的数字和分类只用于教学。</p>
+</section>
+</main>
+</body>
+</html>
