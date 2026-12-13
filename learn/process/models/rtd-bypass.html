@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>旁路短路怎样改变示踪响应</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf3f3;color:#173039;font:16px/1.55 system-ui,sans-serif}
+main{max-width:1120px;margin:auto;padding:clamp(14px,4vw,38px)}h1{font-size:clamp(26px,5vw,44px);line-height:1.14;margin:0}h2{font-size:20px;margin:0 0 10px}
+header p,.muted{color:#48636b}.grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:14px}
+section,details{background:white;border:1px solid #cbdcde;border-radius:13px;padding:15px}
+svg{display:block;width:100%;height:auto;background:#f4f8f8;border-radius:8px}svg text{fill:#173039;font:16px system-ui,sans-serif}
+svg path,svg line{vector-effect:non-scaling-stroke} .teal{color:#056a70}.blue{color:#375f94}
+label{display:grid;gap:4px;margin:10px 0}input[type=range]{width:100%;accent-color:#056a70}
+.buttons{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}button{font:inherit;min-height:42px;background:white;color:#184247;border:1px solid #86a5a9;border-radius:8px;padding:6px 10px;cursor:pointer}button[aria-pressed=true]{background:#0c6267;color:white}
+dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:0}dl div{background:#eff5f5;padding:8px;border-radius:8px}dt{font-size:13px;color:#456068}dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+details{margin-top:14px;overflow-wrap:anywhere}summary{font-weight:650;cursor:pointer}.note{min-height:3em}
+@media(max-width:740px){.grid{grid-template-columns:1fr}}
+</style>
+<main>
+<header><h1>旁路短路怎样改变示踪响应</h1><p>示踪水分流、各自传输，再重汇合。切换「晚到旁路」，比较同一早到窗口里的通过比例。</p></header>
+<div class="grid">
+<section aria-labelledby="plotTitle">
+<h2 id="plotTitle">出口累计通过率 F</h2>
+<svg viewBox="0 0 580 320" role="img" aria-labelledby="svgTitle svgDesc">
+<title id="svgTitle">旁路方案与无旁路基线的累计通过率</title>
+<desc id="svgDesc">横轴为时间，纵轴为累计分率。旁路到达时的竖线表示累计值跃升。</desc>
+<path d="M52 28V272H550" fill="none" stroke="#6b8a92"/>
+<path d="M52 28H550 M52 150H550 M52 272H550" fill="none" stroke="#d0dee0"/>
+<text x="43" y="34" text-anchor="end">100%</text><text x="43" y="156" text-anchor="end">50%</text><text x="43" y="278" text-anchor="end">0%</text>
+<text x="52" y="299" text-anchor="middle">0</text><text x="218" y="299" text-anchor="middle">20</text><text x="384" y="299" text-anchor="middle">40</text><text x="550" y="299" text-anchor="middle">60 s</text>
+<path id="mainLine" fill="none" stroke="#375f94" stroke-width="2.5" stroke-dasharray="6 4"/>
+<path id="mixLine" fill="none" stroke="#056a70" stroke-width="2.7"/>
+<line id="cursor" y1="28" y2="272" stroke="#845129" stroke-dasharray="3 4"/>
+<circle id="dot" r="5" fill="#056a70" stroke="white" stroke-width="1.5"/>
+</svg>
+<p class="muted"><b class="teal">实线</b> 汇合出口　<b class="blue">虚线</b> 无旁路对照。竖跳为 F 的有限增量。</p>
+<label for="time">读图时间 <output id="timeLabel"></output><input id="time" type="range" min="0" max="60" step="0.1" value="4"></label>
+<dl>
+<div><dt>当前累计通过率 / 无旁路</dt><dd id="now"></dd></div>
+<div><dt>出口浓度 / 示踪质量流率</dt><dd id="signal"></dd></div>
+<div><dt>4 s 内通过 / 无旁路</dt><dd id="early"></dd></div>
+<div><dt>30 s 后尚未通过 / 无旁路</dt><dd id="tail"></dd></div>
+</dl>
+</section>
+<section aria-labelledby="setupTitle">
+<h2 id="setupTitle">分流与传输</h2>
+<div class="buttons">
+<button type="button" data-case="quick" aria-pressed="true">早到旁路</button>
+<button type="button" data-case="late" aria-pressed="false">晚到旁路</button>
+<button type="button" data-case="none" aria-pressed="false">无旁路</button>
+<button type="button" data-case="all" aria-pressed="false">全旁路</button>
+</div>
+<label for="split">旁路流量占比 <output id="splitLabel"></output><input id="split" type="range" min="0" max="100" step="1" value="35"></label>
+<label for="delay">旁路传输时延 <output id="delayLabel"></output><input id="delay" type="range" min="0.5" max="50" step="0.5" value="1"></label>
+<label for="tau">主路混合时间常数 <output id="tauLabel"></output><input id="tau" type="range" min="2" max="20" step="0.5" value="8"></label>
+<svg viewBox="0 0 420 132" role="img" aria-label="入口分为两支路，流量重汇合后流出">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#456b74"/></marker></defs>
+<path d="M30 65H66 M66 65V32H350V65 M66 65V99H350V65 M350 65H397" fill="none" stroke="#456b74" stroke-width="2"/>
+<path d="M47 65H59 M104 32H133 M104 99H133 M373 65H391" fill="none" stroke="#456b74" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="146" y="16" width="136" height="32" rx="5" fill="#d7eeed"/><rect x="146" y="83" width="136" height="32" rx="5" fill="#e4edf7"/>
+<text id="branchB" x="214" y="38" text-anchor="middle"></text><text id="branchM" x="214" y="105" text-anchor="middle"></text>
+</svg>
+<p id="observation" class="note" aria-live="polite"></p>
+<p class="muted">主路固定传输时延 2 s。总水流量 Q = 2 L/s。入口浓度从 0 阶跃至 C₀ = 10 mg/L。</p>
+</section>
+</div>
+<details>
+<summary>分母、计算与适用边界</summary>
+<p>两支路分担 βQ 与 (1−β)Q。旁路为纯时延 d，主路为 2 s 纯时延加一阶混合。以阶跃开启为 t=0，F(t) = βH(t−d) + (1−β)[1−exp(−max(t−2,0)/τ)]。H 在到达时取 1。蓝线保持相同 τ 和主路时延，只把 β 置零。τ 是独立教学参数，无固定容积约束。</p>
+<p>F 既等于阶跃出口浓度 C出口/C₀，也等于一次独立瞬时注入下「截至 t 流出质量 / 注入总质量」。当前浓度单位 mg/L，当前质量流率为 Q·C出口，单位 mg/s，归一化分母为 QC₀。持续阶跃累计出口质量是对 Q·C出口 随时间积分，不能直接用 F 当作持续注入的累计回收比例。</p>
+<p>4 s 内包括恰在 4 s 到达的份额。30 s 后尚未通过为 1−F(30)，可包含尚未到达的纯时延旁路，或主路混合拖尾。两支权重和为 1，长时极限 F=1。图中竖直段仅表示 F 跃升，未绘制冲激密度峰。</p>
+<p>参数虚构。模型假设恒定流量、示踪剂无反应或损失、支路入口浓度相同，忽略轴向弥散与回流。用于教学，禁止用于现场诊断或设备设计。</p>
+</details>
+</main>
+<script id="model">
+const MAIN_DELAY = 2;
+const FLOW = 2;
+const INPUT = 10;
+const HORIZON = 60;
+function distribution(t, p, leftLimit = false) {
+  const mixedTime = Math.max(0, t - MAIN_DELAY);
+  const main = -Math.expm1(-mixedTime / p.tau);
+  const arrived = t > p.delay || (t === p.delay && !leftLimit);
+  return {
+    main,
+    total: (1 - p.beta) * main + (arrived ? p.beta : 0),
+    remaining: (1 - p.beta) * Math.exp(-mixedTime / p.tau) + (arrived ? 0 : p.beta),
+  };
+}
+function curve(p, baseline = false) {
+  const x = t => 52 + 498 * t / HORIZON;
+  const y = f => 272 - 244 * f;
+  const times = Array.from({length: 241}, (_, i) => i / 4);
+  if (!baseline && p.beta > 0 && !times.includes(p.delay)) times.push(p.delay);
+  times.sort((a, b) => a - b);
+  const points = [];
+  for (const t of times) {
+    if (!baseline && p.beta > 0 && t === p.delay) points.push([x(t), y(distribution(t, p, true).total)]);
+    const f = distribution(t, p);
+    points.push([x(t), y(baseline ? f.main : f.total)]);
+  }
+  return points.map(([a, b], i) => (i === 0 ? 'M' : 'L') + a.toFixed(3) + ',' + b.toFixed(3)).join(' ');
+}
+</script>
+<script>
+const $ = id => document.getElementById(id);
+const presets = {quick:[35,1,8,4],late:[35,40,8,4],none:[0,1,8,4],all:[100,1,8,4]};
+const inputs = ['split','delay','tau','time'];
+const buttons = [...document.querySelectorAll('[data-case]')];
+const pct = f => (f * 100).toFixed(2) + '%';
+const read = id => Number($(id).value);
+function paint() {
+  const p = {beta:read('split') / 100,delay:read('delay'),tau:read('tau')};
+  const t = read('time');
+  const current = distribution(t,p);
+  const e = distribution(4,p);
+  const tail = distribution(30,p);
+  const baseTail = Math.exp(-(30 - MAIN_DELAY) / p.tau);
+  $('timeLabel').textContent = t.toFixed(1) + ' s';
+  $('splitLabel').textContent = pct(p.beta);
+  $('delayLabel').textContent = p.delay.toFixed(1) + ' s';
+  $('tauLabel').textContent = p.tau.toFixed(1) + ' s';
+  $('now').textContent = pct(current.total) + ' / ' + pct(current.main);
+  $('signal').textContent = (INPUT * current.total).toFixed(2) + ' mg/L / ' +
+    (FLOW * INPUT * current.total).toFixed(2) + ' mg/s';
+  $('early').textContent = pct(e.total) + ' / ' + pct(e.main);
+  $('tail').textContent = pct(tail.remaining) + ' / ' + pct(baseTail);
+  $('branchB').textContent = '旁路 ' + pct(p.beta);
+  $('branchM').textContent = '混合主路 ' + pct(1-p.beta);
+  const delta = (e.total - e.main) * 100;
+  const change = delta.toFixed(2);
+  $('observation').textContent = '4 s 时，相对无旁路的累计差为 ' + (delta > 0 ? '+' : '') +
+    change + ' 个百分点。' + (p.beta > 0 && p.delay > MAIN_DELAY && p.beta < 1 ?
+      '主路先开始响应，旁路到达后才出现跃升。' : '');
+  $('mainLine').setAttribute('d',curve(p,true));
+  $('mixLine').setAttribute('d',curve(p));
+  const x = 52 + 498 * t / HORIZON;
+  $('cursor').setAttribute('x1',x);
+  $('cursor').setAttribute('x2',x);
+  $('dot').setAttribute('cx',x);
+  $('dot').setAttribute('cy',272-244*current.total);
+}
+function loadPreset(key) {
+  inputs.forEach((id,i) => $(id).value = presets[key][i]);
+  buttons.forEach(button => button.setAttribute('aria-pressed',button.dataset.case === key));
+  paint();
+}
+buttons.forEach(button => button.addEventListener('click',() => loadPreset(button.dataset.case)));
+inputs.forEach(id => $(id).addEventListener('input',() => {
+  if (id !== 'time') buttons.forEach(button => button.setAttribute('aria-pressed','false'));
+  paint();
+}));
+paint();
+</script>

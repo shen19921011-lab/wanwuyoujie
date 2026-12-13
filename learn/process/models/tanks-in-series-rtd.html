@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>多槽串联为何让停留时间更集中？</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff5f5;color:#183743;font:16px/1.55 system-ui,sans-serif}main{max-width:980px;margin:auto;padding:clamp(14px,4vw,36px)}
+h1{font-size:clamp(26px,5vw,43px);line-height:1.13;margin:0}h2{font-size:20px;margin:0 0 8px}header p,.muted{color:#486371}
+section,details{margin-top:13px;padding:15px;border:1px solid #c7dadd;border-radius:12px;background:#fff}
+svg{display:block;width:100%;max-height:410px;background:#f2f7f8;border-radius:8px}svg text{font:16px system-ui,sans-serif;fill:#183743}
+button{font:inherit;color:#194653;background:white;border:1px solid #82a1a7;min-height:42px;border-radius:7px;padding:6px 9px;cursor:pointer}button[aria-pressed=true]{background:#105e69;color:#fff}.buttons{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:8px}
+label{display:grid;gap:4px}input{width:100%;accent-color:#0b7180}
+dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:0}dl div{background:#edf5f6;padding:7px;border-radius:7px}dt{font-size:13px;color:#486371}dd{margin:0;font-variant-numeric:tabular-nums}summary{cursor:pointer;font-weight:650}
+@media(max-width:420px){dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<main>
+<header><h1>多槽串联为何让停留时间更集中？</h1><p>总容积和流量保持不变。比较 1、2、4 个等体积完混槽的出口示踪密度。</p></header>
+<section>
+<h2>出口停留时间分布 E(t)</h2>
+<div class="buttons"><button type="button" id="n1" aria-pressed="true">1 槽</button><button type="button" id="n2" aria-pressed="false">2 槽</button><button type="button" id="n4" aria-pressed="false">4 槽</button><button type="button" id="reset">复位</button></div>
+<svg viewBox="0 0 610 300" role="img" aria-label="三种槽数的出口停留时间分布，平均时间均为 10 秒">
+<path d="M65 35V248H550 M65 142H550 M65 35H550" fill="none" stroke="#bcd0d4"/>
+<text x="60" y="41" text-anchor="end">0.10</text><text x="60" y="148" text-anchor="end">0.05</text><text x="60" y="254" text-anchor="end">0</text>
+<text x="65" y="22">E(t) · s⁻¹</text>
+<text x="65" y="275" text-anchor="middle">0</text><text x="186.25" y="275" text-anchor="middle">10</text><text x="307.5" y="275" text-anchor="middle">20</text><text x="428.75" y="275" text-anchor="middle">30</text><text x="550" y="275" text-anchor="end">40 s</text>
+<line x1="186.25" x2="186.25" y1="35" y2="248" stroke="#687e87" stroke-dasharray="5 5"/>
+<path id="curve1" fill="none" stroke="#1b657a"/><path id="curve2" fill="none" stroke="#ab562c" stroke-dasharray="7 4"/><path id="curve4" fill="none" stroke="#674a95" stroke-dasharray="2 4"/>
+<line id="cursor" y1="35" y2="248" stroke="#48616b" stroke-dasharray="2 6"/><circle id="point" r="5" fill="#173743" stroke="white" stroke-width="1"/>
+</svg>
+<p class="muted">蓝实线 1 槽，橙虚线 2 槽，紫点线 4 槽。竖虚线是总平均时间 10 s，黑点对应所选槽数和读图时刻。</p>
+<label>读图时间 <output id="timeOut"></output><input id="time" type="range" min="0" max="40" step="0.1" value="10"></label>
+<dl>
+<div><dt>每槽平均时间</dt><dd id="per"></dd></div><div><dt>总平均时间</dt><dd id="mean"></dd></div><div><dt>方差</dt><dd id="variance"></dd></div>
+<div><dt>当前 E(t)</dt><dd id="density"></dd></div><div><dt>截至 t 的累计通过率</dt><dd id="cumulative"></dd></div><div><dt>完整曲线面积</dt><dd>1（含图外尾部）</dd></div>
+</dl>
+</section>
+<details><summary>为什么均值不变，方差变小？</summary>
+<p>不反应示踪剂从第一槽瞬时注入。N 个等体积完混槽串联，稳态流量 Q 通过每一槽。总平均时间 T=V总/Q 固定为 10 s，每槽平均时间为 T/N。理想模型把各槽逗留时间视为独立指数变量；相加后均值仍为 T，方差为 N·(T/N)²=T²/N。</p>
+<p>令 λ=N/T，则 E(t)=λe<sup>−λt</sup>(λt)<sup>N−1</sup>/(N−1)!，t≥0。N=1 时是单槽指数曲线。本图的 E 是出口停留时间概率密度，单位 s⁻¹，某段时间的通过比例是该段曲线面积。</p>
+<p>仅用于理想完混槽的原理比较。真实装置的旁路、滞流、槽体不等、相互回流或反应都未建模。禁止用于反应率预测或装置设计。</p></details>
+</main>
+<script id="model">
+'use strict';
+const T=10;
+const COUNTS=[1,2,4];
+function evaluate(n,t){
+  if(!COUNTS.includes(n)||!Number.isFinite(t)||t<0) throw new RangeError('教学输入无效');
+  const lambda=n/T,z=lambda*t;
+  if(!Number.isFinite(z)) return {e:0,f:1,mean:T,variance:T*T/n,per:T/n};
+  let term=1,sum=1;
+  for(let i=1;i<n;i++){
+    term*=z/i;
+    sum+=term;
+  }
+  const e=z>750?0:lambda*Math.exp(-z)*term;
+  const f=z>750?1:n===1?-Math.expm1(-z):Math.max(0,1-Math.exp(-z)*sum);
+  return {e,f,mean:T,variance:T*T/n,per:T/n};
+}
+</script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const px=t=>65+485*t/40,py=e=>248-2130*e;
+let n=1;
+for(const count of COUNTS){
+  const path=Array.from({length:161},(_,i)=>{
+    const t=i/4;
+    return (i===0?'M':'L')+px(t).toFixed(3)+','+py(evaluate(count,t).e).toFixed(3);
+  }).join(' ');
+  el('curve'+count).setAttribute('d',path);
+  el('n'+count).addEventListener('click',()=>{n=count;render();});
+}
+function render(){
+  const t=Number(el('time').value),s=evaluate(n,t);
+  el('timeOut').textContent=t.toFixed(1)+' s';
+  el('per').textContent=s.per.toFixed(2)+' s';
+  el('mean').textContent=s.mean.toFixed(2)+' s';
+  el('variance').textContent=s.variance.toFixed(2)+' s²';
+  el('density').textContent=s.e.toFixed(5)+' s⁻¹';
+  el('cumulative').textContent=(s.f*100).toFixed(2)+'%';
+  for(const count of COUNTS){
+    el('n'+count).setAttribute('aria-pressed',String(n===count));
+    el('curve'+count).setAttribute('stroke-width',n===count?3.5:2);
+  }
+  el('cursor').setAttribute('x1',px(t));el('cursor').setAttribute('x2',px(t));
+  el('point').setAttribute('cx',px(t));el('point').setAttribute('cy',py(s.e));
+}
+el('time').addEventListener('input',render);
+el('reset').addEventListener('click',()=>{n=1;el('time').value=T;render();});
+render();
+</script>
