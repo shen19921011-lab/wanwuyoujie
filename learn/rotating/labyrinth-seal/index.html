@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>迷宫密封不接触，为什么还能限漏？</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef4f4;color:#17313a;font:16px/1.65 system-ui,sans-serif}
+main{max-width:1000px;margin:auto;padding:2rem 1rem}
+h1{font-size:clamp(1.7rem,5vw,2.7rem);line-height:1.22;margin:0}
+p{margin:.55em 0}
+.controls{display:flex;gap:.55rem;flex-wrap:wrap;margin:1.15rem 0 .7rem}
+button{border:1px solid #78949b;color:inherit;background:white;padding:.6rem .8rem;border-radius:7px;font:inherit;cursor:pointer}
+button[aria-pressed=true]{background:#135368;color:white}
+button:focus-visible,.drawing:focus-visible{outline:3px solid #137c89;outline-offset:3px}
+figure{margin:0;background:white;border:1px solid #c6d8db;border-radius:12px;overflow:hidden}
+.drawing{overflow-x:auto}
+svg{display:block;width:100%;min-width:650px}
+svg text{fill:#17313a;font:600 17px system-ui,sans-serif}
+svg .small{font-size:14px}
+figcaption{padding:.8rem 1rem;border-top:1px solid #c6d8db;min-height:5.3rem}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>迷宫密封不接触，为什么还能限漏？</h1>
+<p>固定齿尖和转轴隔着一条连续通道。流体反复穿过窄缝、进入扩腔，流动阻力限制了压差驱动的漏流。</p>
+<div class="controls" aria-label="剖视视图">
+<button type="button" data-view="structure" aria-pressed="true" aria-controls="cutaway explanation">看动静件</button>
+<button type="button" data-view="route" aria-pressed="false" aria-controls="cutaway explanation">看漏流路径</button>
+<button type="button" data-view="cavity" aria-pressed="false" aria-controls="cutaway explanation">选中第二腔</button>
+</div>
+<div class="controls" aria-label="端压条件">
+<button type="button" data-pressure="equal" aria-pressed="true" aria-controls="cutaway pressure-note">两端等压</button>
+<button type="button" data-pressure="driven" aria-pressed="false" aria-controls="cutaway pressure-note">左高右低</button>
+</div>
+<p id="pressure-note" aria-live="polite">两端等压：在这个只考虑压差驱动的示意中，没有净压差驱动的漏流。</p>
+<figure>
+<div class="drawing" tabindex="0" role="region" aria-label="迷宫密封轴向剖视，窄屏可横向滚动">
+<svg id="cutaway" viewBox="0 0 880 390" role="img" aria-labelledby="title desc">
+<title id="title">固定齿对光轴的迷宫密封轴向剖视</title>
+<desc id="desc">固定套上下各有四个对称齿尖，齿尖均与连续轴表面分离。启用压差后，上方代表性线路跨越四个齿尖之间的窄缝及三个扩腔，从左端到右端。</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#007282"/></marker></defs>
+<rect x="52" y="96" width="776" height="242" fill="#e2f2f3"/>
+<g id="fixed-sleeve" fill="#506a77">
+<rect x="138" y="95" width="603" height="25"/>
+<rect x="138" y="315" width="603" height="25"/>
+<rect class="tooth" x="218" y="120" width="28" height="52"/>
+<rect class="tooth" x="356" y="120" width="28" height="52"/>
+<rect class="tooth" x="494" y="120" width="28" height="52"/>
+<rect class="tooth" x="632" y="120" width="28" height="52"/>
+<rect class="tooth" x="218" y="264" width="28" height="51"/>
+<rect class="tooth" x="356" y="264" width="28" height="51"/>
+<rect class="tooth" x="494" y="264" width="28" height="51"/>
+<rect class="tooth" x="632" y="264" width="28" height="51"/>
+</g>
+<rect id="shaft" x="35" y="198" width="810" height="40" rx="3" fill="#295b87"/>
+<path d="M34 218H845" stroke="#b2c6d9" stroke-dasharray="4 6"/>
+<text x="420" y="224" style="fill:white">转轴</text>
+<path d="M430 74V95 M232 346V343" stroke="#506a77" fill="none"/>
+<text x="362" y="66">固定套与齿列</text>
+<text id="left-pressure" x="59" y="151">左端</text><text id="right-pressure" x="750" y="151">右端</text>
+<g id="structure-layer">
+<path d="M233 374V338 M264 183H246" fill="none" stroke="#17313a"/>
+<text x="166" y="382" class="small">上下齿列为同一轴向剖面</text>
+<text x="266" y="188" class="small">齿尖留隙</text>
+</g>
+<g id="route-layer" hidden="hidden">
+<polyline id="open-route" points="73,186 210,186 255,186 286,155 315,155 345,186 392,186 425,155 454,155 484,186 531,186 563,155 592,155 622,186 675,186 791,186" fill="none" stroke="#5e8990" stroke-width="2" stroke-dasharray="4 5"/>
+<g id="driven-arrows" hidden="hidden" stroke="#007282" stroke-width="3" fill="none" marker-end="url(#arrow)">
+<polyline points="73,186 210,186 255,186"/>
+<polyline points="255,186 286,155 315,155 345,186 392,186"/>
+<polyline points="392,186 425,155 454,155 484,186 531,186"/>
+<polyline points="531,186 563,155 592,155 622,186 675,186"/>
+<polyline points="675,186 791,186"/>
+</g>
+</g>
+<g id="cavity-layer" hidden="hidden">
+<rect x="391" y="126" width="96" height="67" rx="7" fill="#f9ba54" fill-opacity=".22" stroke="#8e5609" stroke-width="2"/>
+<path d="M439 124V87" fill="none" stroke="#8e5609"/>
+<text x="450" y="86" class="small">第二腔</text>
+</g>
+<text x="530" y="365" class="small">只在上半剖面标出一条代表路径</text>
+</svg>
+</div>
+<figcaption id="explanation" aria-live="polite">深灰色齿列固定，蓝色轴可转动。四道齿尖均与连续轴面隔开。端压改变时，几何间隙保持原样。</figcaption>
+</figure>
+<p>示意放大间隙。箭头只表示压差驱动的总体流向，不是计算流线。这里不计算漏量，也不用于选型或现场操作。</p>
+</main>
+<script>
+const captions = {
+  structure: '深灰色齿列固定，蓝色轴可转动。四道齿尖均与连续轴面隔开。端压改变时，几何间隙保持原样。',
+  route: '顺着上方通道看：流体依次经过四道窄缝与三处扩腔。等压时细虚线标出通道位置，左高右低时青色箭头表示仍有净漏流。',
+  cavity: '有漏流时，第二腔前的窄缝使流束加速。进入扩腔后，流束扩散并与周围流体混合，平均速度通常下降，部分动能耗散。局部静压可能回升，因此不能把沿程每一点的静压都画成单调下降。'
+};
+const el = id => document.getElementById(id);
+const views = document.querySelectorAll('[data-view]');
+const pressures = document.querySelectorAll('[data-pressure]');
+let view = 'structure';
+let driven = false;
+
+function render() {
+  for (const button of views) button.setAttribute('aria-pressed', String(button.dataset.view === view));
+  for (const button of pressures) button.setAttribute('aria-pressed', String(driven === (button.dataset.pressure === 'driven')));
+  el('structure-layer').toggleAttribute('hidden', view !== 'structure');
+  el('route-layer').toggleAttribute('hidden', view === 'structure');
+  el('cavity-layer').toggleAttribute('hidden', view !== 'cavity');
+  el('driven-arrows').toggleAttribute('hidden', !driven || view === 'structure');
+  el('left-pressure').textContent = driven ? '高压端' : '左端';
+  el('right-pressure').textContent = driven ? '低压端' : '右端';
+  el('pressure-note').textContent = driven
+    ? '左端高于右端：连续间隙仍允许向右漏流。'
+    : '两端等压：在这个只考虑压差驱动的示意中，没有净压差驱动的漏流。';
+  el('explanation').textContent = captions[view];
+}
+for (const button of views) button.addEventListener('click', () => {
+  view = button.dataset.view;
+  render();
+});
+for (const button of pressures) button.addEventListener('click', () => {
+  driven = button.dataset.pressure === 'driven';
+  if (view === 'structure') view = 'route';
+  render();
+});
+render();
+</script>
+</body>
+</html>
