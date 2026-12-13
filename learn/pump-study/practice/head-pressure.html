@@ -1,0 +1,30 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>同样是 48 米，压差表怎么读？</title>
+<style>
+*{box-sizing:border-box}body{max-width:720px;margin:auto;padding:18px;background:#eef4f5;color:#183647;font:16px/1.6 system-ui}header,form,section{border-radius:15px;padding:18px;background:white;margin-bottom:14px}header{background:#16394c;color:white}h1{font-size:24px}h2{font-size:18px;color:#006859}h1,h2,p{margin:8px 0}table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}td,th{padding:8px 3px;border-bottom:1px solid #cadbdf}th{font-size:14px}fieldset{border:none;padding:0;margin:0;min-width:0}legend{font-weight:bold}label{display:flex;gap:9px;padding:12px 0;border-top:1px solid #dae5e5;cursor:pointer}input{flex:none;width:18px;height:18px;accent-color:#006859}button{font:inherit;width:100%;border:none;border-radius:9px;background:#006859;color:white;padding:12px;cursor:pointer}button:disabled{background:#5a707c}footer{font-size:14px;color:#436070}#msg{font-weight:bold}
+</style>
+<header><small>离心泵　/　读表预测　·　单选</small><h1>同样是 48 米，压差表怎么读？</h1>
+两组虚构稳态数据。各组液体均视为不可压缩，进出口测点同高、速度头相等。取 g = 9.81 m/s²，压差 Δp 为出口压力减入口压力。</header>
+<form id="quiz" autocomplete="off"><table><tr><th>组别</th><th>密度 kg/m³</th><th>扬程 m</th><th>压差表单位</th></tr><tr><td>甲</td><td>1000</td><td>48</td><td>Pa</td></tr><tr><td>乙</td><td>800</td><td>48</td><td>kPa</td></tr></table>
+<fieldset id="opts"><legend>先预测两只表的读数，哪一组符合题设？</legend>
+<label><input type="radio" name="pick" value="0" required>甲 470880 Pa，乙 470.88 kPa</label>
+<label><input type="radio" name="pick" value="1">甲 470880 Pa，乙 376704 kPa</label>
+<label><input type="radio" name="pick" value="2">甲 470880 Pa，乙 376.704 kPa</label>
+<label><input type="radio" name="pick" value="3">甲 470880 Pa，乙 588.6 kPa</label></fieldset>
+<button id="send">提交并看换算</button></form>
+<section id="out" hidden tabindex="-1"><p id="msg"></p>
+<h2>先按各自的液体换算，再统一单位</h2>
+<p>扬程表示单位重量液体获得的机械能，以米计。本例中，48 m 可理解为各自液体的 48 米液柱。只有在这里给定的同高、等速度头条件下，才直接用 H ≈ Δp/(ρg)。</p>
+<p>甲　1000 × 9.81 × 48 = 470880 Pa = 470.88 kPa</p>
+<p>乙　800 × 9.81 × 48 = 376704 Pa = 376.704 kPa</p>
+<p>1 kPa = 1000 Pa。统一单位后，乙的压差是甲的 80%。要得到出口表压，还需知道入口表压。</p>
+<h2>反例 · 如果出口测点高 2 m</h2>
+<p>仍取甲的密度和 48 m 总扬程，速度头相等。位高项占 2 m，留给压差的只有 46 m，Δp = 451.26 kPa。继续用 48 m 换算会高估 19.62 kPa。</p>
+<p>在本题的稳态断面模型中，H ≈ Δp/(ρg) + (v₂² − v₁²)/(2g) + (z₂ − z₁)。下标 1 为入口、2 为出口，v 为平均流速，z 为标高，取动能修正系数为 1。速度头不等时也要计入差值。</p>
+<p>两组扬程相同是题设。换用实际介质时，黏度和系统特性等可能改变工作点，不能据此断言实泵仍有相同扬程。</p>
+<button id="retry">收起解析，再算一次</button></section>
+<footer>个人离线教学 · 沿用离心泵试学 v0.3 的 48 m 基准点，参考 P2-PNET-01 V1.1「压力与扬程」及 ANI-DP-01 V1.0 液柱示例。读表题和高差反例为原创，不用于选型或现场操作。</footer>
+<script>
+const el=id=>document.getElementById(id),feedback=['两只表换成同一单位后读数相等了。再检查乙的密度。','乙算出的是 Pa 数值，换成 kPa 还要除以 1000。','正确。密度比例和两只表的单位都用对了。','你把密度比例倒过来了。固定扬程时，本例的压差随密度增大。'];
+el('quiz').onsubmit=e=>{e.preventDefault();const a=document.querySelector('input:checked');if(!a)return;el('msg').textContent=feedback[a.value];el('send').disabled=el('opts').disabled=true;el('out').hidden=false;el('out').focus()};
+el('retry').onclick=()=>{el('quiz').reset();el('send').disabled=el('opts').disabled=false;el('msg').textContent='';el('out').hidden=true;document.querySelector('input').focus()};
+</script></html>
