@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>两次压降都翻了四倍｜证据实训室</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f3ec;color:#183937;font:16px/1.65 system-ui,sans-serif}main{max-width:730px;margin:auto;padding:16px}header,section{background:white;border-radius:18px;margin:12px 0;padding:clamp(15px,4vw,28px)}header{background:#103b3b;color:white}small{color:#97e2c7;letter-spacing:2px}h1,h2,p{margin:0 0 10px}h1{font-size:clamp(23px,5vw,34px)}h2{font-size:19px}label{display:flex;gap:9px;align-items:baseline;background:#eff5f1;margin:7px 0;padding:11px;border-radius:10px;cursor:pointer}input{accent-color:#106248}button{font:inherit;background:#11634f;color:white;border:0;border-radius:10px;padding:10px 16px;cursor:pointer}button:disabled{background:#687675}button:focus-visible{outline:3px solid orange}table{width:100%;border-collapse:collapse;text-align:center;margin:14px 0}th,td{padding:7px 1px;border-bottom:1px solid #cddbd6}th{font-size:14px}tr:last-child{background:#ffefd0}strong{color:#12614c}aside{border-left:4px solid #d39232;padding:8px 12px;background:#fff3dc;margin:12px 0}footer{font-size:14px;overflow-wrap:anywhere;margin:18px 0}summary{cursor:pointer}
+</style>
+<main><header><small>证据实训室　 /　 独立练习</small><h1>两次压降都变为原来的 4 倍</h1><p>同一段虚构管路，基准压降为 1，甲、乙两次记录均为 4。有人说两次的流阻系数一定相同。你会用哪份记录检验这句话？</p>所有数字均为相对基准的倍数，无单位。</header>
+<section><h2 id="question">01　先选一份补充证据</h2>
+<div role="radiogroup" aria-labelledby="question">
+<label><input type="radio" name="source">把这段压降开平方，按基准系数换算出的流量</label>
+<label><input type="radio" name="source">同一时段流经这段管路、由独立仪表测得的体积流量</label>
+<label><input type="radio" name="source">同一压降记录的高精度副本</label></div>
+<button id="reveal" disabled>查看补证与对照</button></section>
+<section id="panel" hidden><h2 tabindex="-1" id="heading">02　对齐三个稳态片段</h2>
+<p id="feedback"></p><p>现给出可信的同期独立流量。记相对压降为 d，相对流量为 q，等效流阻系数相对值为 r。按本题假设，<strong>d = r × q²</strong>，所以 r = d / q²。</p>
+<table><thead><tr><th>记录</th><th>压降 d</th><th>流量 q</th><th>系数 r</th></tr></thead><tbody id="rows"></tbody></table>
+<p><strong>基准与甲 · 流量变化足以解释</strong><br>流量变为 2 倍，压降变为 4 倍，系数仍为 1。只看压降升高就断定流阻增大，会误判甲。</p>
+<p><strong>基准与乙 · 同流量，系数不同</strong><br>流量保持 1，压降从 1 变为 4，系数也变为 4。</p>
+<aside><b>甲与乙 · 同压降，系数相差 4 倍</b><br>乙的流量只有甲的一半。两次压降相同，无法推出流阻系数相同。</aside>
+<h2>03　能确定是哪一处出了问题吗？</h2>
+<p>不能。比较只能说明整段的等效系数有无变化。不同位置的局部损失增加可能给出相同的合计值，无法凭此锁定部位或原因。若记录不同步、仪表有偏差或模型失效，连系数变化也需重新判断。</p>
+<button id="again">重新判断</button></section>
+<footer><b>模型边界</b>　单相不可压液体，物性恒定，正向稳流，等高等径测点之间无外加功、无分支。只计摩擦及局部损失，假设各状态下损失系数随流量的变化可忽略。各量按同一非零基准归一化，q &gt; 0。仅用于二次损失教学，不是过滤通用方程。<details><summary>原理出处与版本</summary>DOE-HDBK-1012/3-92，Fluid Flow，Head Loss，Minor Losses 小节。固定截面下速度与体积流量成正比，将速度平方损失关系按基准归一化得到本题公式。<br>https://engineeringlibrary.org/reference/head-loss-fluid-flow-doe-handbook<br>原创虚构数据 · 教学 v0.1 · 无现场参数</details></footer></main>
+<script>
+const $=id=>document.getElementById(id),inputs=Array.from(document.querySelectorAll('input'));
+const records=[['基准',1,1],['甲',4,2],['乙',4,1]];
+const coefficient=(d,q)=>q>0?d/(q*q):null;
+const reasons=['开方换算已经预设系数不变，两次都将得到 2，掩盖了乙的差异。','选对了。独立流量没有把待检验的流阻系数预先当成常数。','副本再精细也只是同一份压降，没有提供流量信息。'];
+inputs.forEach(x=>x.onchange=()=>{$('panel').hidden=true;$('reveal').disabled=false});
+$('reveal').onclick=()=>{
+ const i=inputs.findIndex(x=>x.checked);if(i<0)return;
+ $('feedback').textContent=reasons[i];
+ $('rows').innerHTML=records.map(([name,d,q])=>'<tr><th scope="row">'+name+'</th><td>'+d+'</td><td>'+q+'</td><td>'+d+' / '+q+'² = '+coefficient(d,q)+'</td></tr>').join('');
+ $('panel').hidden=false;$('heading').focus()
+};
+$('again').onclick=()=>{inputs.forEach(x=>x.checked=false);$('panel').hidden=true;$('reveal').disabled=true;inputs[0].focus()};
+</script></html>

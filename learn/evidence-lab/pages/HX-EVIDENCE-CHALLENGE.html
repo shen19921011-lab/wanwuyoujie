@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>换热量变小，能否仅凭出口温度断定结垢？</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef3f2;color:#172d2d;font:1rem/1.65 system-ui,sans-serif}
+main{max-width:46rem;margin:auto;padding:clamp(1rem,5vw,2.5rem)}
+h1{font-size:clamp(1.7rem,5vw,2.5rem);line-height:1.2}
+section,details{background:white;border:1px solid #c7d6d3;border-radius:.7rem;padding:1rem;margin:1rem 0}
+h2{font-size:1.2rem;margin:0}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+caption{text-align:left;font-weight:650}
+th,td{padding:.4rem;text-align:left;border-bottom:1px solid #dce5e3}
+summary{cursor:pointer;font-weight:700}
+select{font:inherit;padding:.3rem;margin:.4rem 0;max-width:100%}
+small{display:block}
+</style>
+</head>
+<body><main>
+<h1>换热量变小，能否仅凭出口温度断定结垢？</h1>
+<p>同一台虚构的逆流换热器。两侧均为定常单相，热容率在各工况内恒定，忽略对外散热。热容率 C＝质量流量 × 定压比热。</p>
+<section>
+<h2>先判</h2>
+<table>
+<caption>已知出口温度（℃）</caption>
+<thead><tr><th scope="col">出口</th><th scope="col">基准</th><th scope="col">对照</th></tr></thead>
+<tbody><tr><th scope="row">热侧</th><td>80</td><td>60</td></tr>
+<tr><th scope="row">冷侧</th><td>50</td><td>45</td></tr></tbody>
+</table>
+<p>学员说：“冷侧出口从 50 ℃降到 45 ℃，说明换热量变小，换热器结垢了。”先判断，仅凭表中读数，他的两步推断各缺什么证据？</p>
+</section>
+<details>
+<summary>看答案与两种补测记录</summary>
+<p>仅凭出口读数，换热量的变化和结垢都无法判定。补齐入口温度与两侧热容率，先分别算热侧放热和冷侧吸热，再看扣除温差影响后，有效 UA 是否下降。</p>
+<label for="record">切换对照工况的补测记录</label>
+<select id="record">
+<option value="same">记录甲</option>
+<option value="lower">记录乙</option>
+</select>
+<p>记录甲、乙是两种独立的假想对照，都能得到上表同一组出口读数。</p>
+<table>
+<caption>输入与两侧热量账</caption>
+<thead><tr><th scope="col">项目</th><th scope="col">基准</th><th scope="col">对照</th></tr></thead>
+<tbody id="ledger"></tbody>
+</table>
+<p id="finding" role="status"></p>
+<p>热侧放热 Q<sub>h</sub>＝C<sub>h</sub>(T<sub>h,in</sub>−T<sub>h,out</sub>)，冷侧吸热 Q<sub>c</sub>＝C<sub>c</sub>(T<sub>c,out</sub>−T<sub>c,in</sub>)。逆流两端温差分别为热进减冷出、热出减冷进。本题每组恰好两端温差相等，LMTD 取该共同值。热量账闭合且端差为正时，用 Q/LMTD 估算有效 UA。</p>
+</details>
+<small>仅为虚构辨析题。若两侧热量账不闭合，或稳态、单相等假设不成立，上述 UA 比较不能直接使用。</small>
+</main>
+<script>
+"use strict";
+const baseline = { hi: 110, ho: 80, ci: 20, co: 50, ch: 2, cc: 2 };
+const comparison = { hi: 85, ho: 60, ci: 20, co: 45 };
+const records = {
+  same: {
+    ch: 1.6, cc: 1.6,
+    finding: "甲：两侧热量账闭合，换热量下降，有效 UA 保持 1.00 kW/K。入口温差缩小、热容率变化与读数相容，这组数据无需假定 UA 下降。若比热不变，热容率变化对应流量变化。"
+  },
+  lower: {
+    ch: 1.2, cc: 1.2,
+    finding: "乙：两侧热量账闭合，有效 UA 从 1.00 降到 0.75 kW/K，支持本工况的有效传热能力下降。结垢只是可能解释之一。流量变化也可改变膜传热系数，参与换热的面积或流动分布也可能变化，现有证据不能唯一归因。"
+  }
+};
+function heatBalance({ hi, ho, ci, co, ch, cc }) {
+  const hot = ch * (hi - ho);
+  const cold = cc * (co - ci);
+  const first = hi - co;
+  const second = ho - ci;
+  const residual = hot - cold;
+  const lmtd = first > 0 && second > 0
+    ? (first === second ? first : (first - second) / Math.log(first / second))
+    : null;
+  const closed = Math.abs(residual) < 1e-9;
+  const ua = closed && hot > 0 && lmtd !== null ? hot / lmtd : null;
+  return { hot, cold, residual, first, second, lmtd, ua };
+}
+const selector = document.querySelector("#record");
+const table = document.querySelector("#ledger");
+const finding = document.querySelector("#finding");
+function render() {
+  const record = records[selector.value];
+  const current = { ...comparison, ch: record.ch, cc: record.cc };
+  const base = heatBalance(baseline);
+  const next = heatBalance(current);
+  const rows = [
+    ["热侧入口 / 冷侧入口（℃）", baseline, current, p => p.hi + " / " + p.ci],
+    ["热侧 C / 冷侧 C（kW/K）", baseline, current, p => p.ch.toFixed(2) + " / " + p.cc.toFixed(2)],
+    ["热侧放热（kW）", base, next, p => p.hot.toFixed(2)],
+    ["冷侧吸热（kW）", base, next, p => p.cold.toFixed(2)],
+    ["热侧放热 − 冷侧吸热（kW）", base, next, p => p.residual.toFixed(2)],
+    ["逆流两端温差（K）", base, next, p => p.first + " / " + p.second],
+    ["有效 UA（kW/K）", base, next, p => p.ua === null ? "不可判" : p.ua.toFixed(2)]
+  ];
+  table.innerHTML = rows.map(([label,a,b,format]) =>
+    "<tr><th scope='row'>" + label + "</th><td>" + format(a) + "</td><td>" + format(b) + "</td></tr>"
+  ).join("");
+  finding.textContent = record.finding;
+}
+selector.addEventListener("change", render);
+render();
+</script>
+</body>
+</html>

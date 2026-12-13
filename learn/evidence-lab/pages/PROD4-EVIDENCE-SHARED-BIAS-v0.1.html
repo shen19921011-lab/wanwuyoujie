@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>两台相机，一枚零点｜证据实训室</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f3ed;color:#173937;font:16px/1.65 system-ui,sans-serif}main{max-width:730px;margin:auto;padding:14px}header,section{padding:clamp(15px,4vw,28px);margin:12px 0;background:white;border-radius:18px}header{background:#103b3b;color:white}small{color:#a6e6d3;letter-spacing:2px}h1,h2,p{margin:0 0 10px}h1{font-size:clamp(24px,5vw,34px)}h2,legend{font-size:18px;font-weight:bold}table{width:100%;text-align:center;border-collapse:collapse;margin:10px 0}td,th{padding:8px 2px;border-bottom:1px solid #dae3df}thead{background:#eef5f3}fieldset{margin:0 0 19px;border:0;padding:0;min-width:0}label{display:flex;align-items:baseline;gap:10px;background:#f2f6f3;margin:6px 0;padding:10px;border-radius:10px;cursor:pointer}label:has(:checked){background:#d5eee4}input{accent-color:#106452}button{background:#116554;color:white;border:0;border-radius:10px;padding:10px 15px;font:inherit;cursor:pointer}button:disabled{background:#647573}#again{color:#165648;background:white}strong{color:#09614e}aside{padding:13px;background:#fff1d4;border-radius:10px}footer{font-size:14px;color:#47645e;padding:8px}button:focus-visible{outline:3px solid orange}
+</style>
+<main><header><small>证据实训室　/　独立性</small><h1>两台相机都说右移了两格</h1><p>虚构光学实验中，桌面上的光点 P 真的相对桌面向右移动了两格吗？</p></header>
+<section><h2>先看两份原始记录</h2>
+<p>A、B 分别拍摄、计算和保存数据，没有互相复制。两台相机都把同一枚贴纸 R 当作零点。贴纸是否相对桌面移动，尚未核实。</p>
+<table><thead><tr><th>路线</th><th>初次读数</th><th>再次读数</th><th>变化</th></tr></thead><tbody><tr><th>A 对 R</th><td>5</td><td>7</td><td>+2</td></tr><tr><th>B 对 R</th><td>5</td><td>7</td><td>+2</td></tr></tbody></table>
+<p>向右为正，读数为 P 相对 R 的位置。第三条路线 C 直接以桌面固定刻线为基准，单独采集和记录，不用 R。若提供 C，假设其读数已独立验证，时刻、对象、方向和格距均可比，忽略舍入误差。</p></section>
+<form autocomplete="off"><section><h2>同一组 A、B，三种备选证据</h2><p>以下情形互相独立。判断时只使用该题给出的记录。</p>
+<fieldset><legend>01　没有 C 的记录</legend>
+<label><input type="radio" name="a" value="0">两台相机一致，已经独立证实光点相对桌面右移两格。</label>
+<label><input type="radio" name="a" value="1">两路都测得相对贴纸增加两格，但光点相对桌面的位移仍未知。</label>
+<label><input type="radio" name="a" value="2">两条记录完全一致，足以判定贴纸发生了移动。</label></fieldset>
+<fieldset><legend>02　C 的读数从 8 变为 10</legend>
+<label><input type="radio" name="b" value="0">C 独立支持光点相对桌面右移两格。</label>
+<label><input type="radio" name="b" value="1">C 的起点与 A 不同，所以两者的位移不能比较。</label>
+<label><input type="radio" name="b" value="2">三路变化一致，证明以后都可以忽略共用零点。</label></fieldset>
+<fieldset><legend>03　换一种情况，C 的读数从 8 变为 8</legend>
+<label><input type="radio" name="c" value="0">A、B 两票对一票，仍应认定右移两格。</label>
+<label><input type="radio" name="c" value="1">三路不一致，足以判定两台相机都坏了。</label>
+<label><input type="radio" name="c" value="2">C 反驳光点相对桌面右移两格的判断，但无法据此判定设备故障。</label></fieldset>
+<button id="check" disabled>核对判断</button><button type="button" id="again">重新作答</button></section></form>
+<section id="result" hidden tabindex="-1" aria-live="polite"></section>
+<footer>原创合成记录 · 离线教学 v0.1　仅比较两次采样时刻的净位移。</footer></main>
+<script>
+const form=document.querySelector('form'),get=id=>document.getElementById(id),box=get('result'),check=get('check');
+const values=()=>['a','b','c'].map(k=>form.elements[k].value);
+const notes=[
+'相机读数的变化 = 光点位移 − 贴纸位移。光点右移两格、贴纸不动，或光点不动、贴纸左移两格，两种情况都得到 +2。两台相机可以互相核对相对读数，却无法彼此排除共用零点的影响。',
+'C 的变化为 10 − 8 = +2。固定零点不同会改变起始数字，不妨碍比较同方向、同格距的位移。C 支持本次判断，不能保证以后参考始终可靠。',
+'C 的变化为 8 − 8 = 0。即使两台相机都正常，贴纸左移两格也可产生这组读数。若假定相机的相对测量完全准确，可反推贴纸位移为 −2。仅凭一致或冲突，不能认定某台设备发生故障。'];
+function update(){check.disabled=values().includes('');box.hidden=true;box.innerHTML=''}
+form.onchange=update;
+form.onsubmit=e=>{e.preventDefault();if(check.disabled)return;const v=values();box.innerHTML=notes.map((t,i)=>'<p><strong>0'+(i+1)+'　'+(v[i]==='102'[i]?'判断正确':'再看一次')+'</strong><br>'+t+'</p>').join('')+'<aside>独立性要针对具体问题判断。若 C 也用贴纸 R 校正，或其可靠性未经验证，不能直接拿它裁决争议。相关性本身不能证明故障。</aside>';box.hidden=false;box.focus()};
+get('again').onclick=()=>{form.reset();update();form.elements.a[0].focus()};update()
+</script></html>

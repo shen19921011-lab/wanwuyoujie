@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>先收到，还是先采到？｜证据实训室</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f3ed;color:#173938;font:16px/1.65 system-ui,sans-serif}main{max-width:720px;margin:auto;padding:14px}header,section{padding:clamp(14px,4vw,26px);margin:12px 0;background:white;border-radius:18px}header{background:#103b3b;color:white}small{color:#a3e3ce;letter-spacing:2px}h1,h2,p{margin:0 0 9px}h1{font-size:clamp(24px,5vw,34px)}h2,legend{font-weight:700;font-size:18px}svg{display:block;width:100%;max-width:510px;margin:auto}table{width:100%;text-align:center;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:7px 0;border-bottom:1px solid #dae3df}th{font-size:14px}fieldset{padding:0;margin:0 0 16px;border:0;min-width:0}label{display:flex;align-items:baseline;gap:10px;padding:10px;background:#f0f5f2;border-radius:10px;cursor:pointer;margin:6px 0}label:has(:checked){background:#d2eee4}input{accent-color:#096654}button{border:0;border-radius:10px;padding:11px 15px;font:inherit;background:#126452;color:white;cursor:pointer}button:disabled{background:#677572}#clear{color:#124c43;background:white}strong{color:#106553}aside{padding:12px;border-left:4px solid #c78423;background:#fff3dc}footer{font-size:14px;color:#475e59;padding:10px}button:focus-visible{outline:3px solid #df9029}
+</style>
+<main><header><small>证据实训室　/　时间读图</small><h1>先收到，还是先采到？</h1><p>同一轮闪光实验中，A、B 两个观测点各记录一次标记 M。屏幕按入库顺序显示，B 排在第一行。</p></header>
+<section><h2>标记 M　·　实验开始后的秒数</h2>
+<table><thead><tr><th>观测点</th><th>事件时间<br>源端采样</th><th>入库时间<br>接收端记录</th></tr></thead><tbody><tr><td>B</td><td>5 s</td><td>6 s</td></tr><tr><td>A</td><td>2 s</td><td>9 s</td></tr></tbody></table>
+<svg viewBox="0 0 340 154" role="img" aria-label="同一时间轴。B 在第5秒采样，第6秒入库。A 在第2秒采样，第9秒入库。">
+<g font-size="13" fill="#284944"><text x="8" y="23" fill="#09665a">● 采样</text><text x="84" y="23" fill="#ab4c11">■ 入库</text><text x="164" y="23">连线表示记录延迟</text>
+<path d="M35 125H315 M35 40V125 M91 40V125 M175 40V125 M203 40V125 M287 40V125" stroke="#ccd9d5" fill="none"/>
+<text x="9" y="61">B</text><text x="9" y="105">A</text>
+<path d="M175 56H203 M91 100H287" stroke="#809e96" stroke-width="3" stroke-dasharray="5 3"/>
+<g fill="#09665a"><circle cx="175" cy="56" r="6"/><circle cx="91" cy="100" r="6"/></g>
+<g fill="#b04c0e"><rect x="197" y="50" width="12" height="12"/><rect x="281" y="94" width="12" height="12"/></g>
+<g text-anchor="middle"><text x="35" y="143">0</text><text x="91" y="143">2</text><text x="175" y="143">5</text><text x="203" y="143">6</text><text x="287" y="143">9</text><text x="321" y="143">秒</text></g></g></svg>
+<p>假设两点和接收端共用准确时钟，接收即入库。事件时间只指首次采到标记的时刻，不代表闪光真正开始的时刻。两路记录延迟可不同。</p></section>
+<form autocomplete="off"><section>
+<fieldset><legend>01　谁先采到标记？</legend>
+<label><input type="radio" name="a" value="0">B，入库表里 B 在前面。</label>
+<label><input type="radio" name="a" value="1">A，比较两条记录的源端时间。</label>
+<label><input type="radio" name="a" value="2">无法比较，因为两路延迟不同。</label></fieldset>
+<fieldset><legend>02　若只剩入库列，且各路延迟未知呢？</legend>
+<label><input type="radio" name="b" value="0">不能唯一恢复采样先后。</label>
+<label><input type="radio" name="b" value="1">仍可认定 B 先采到。</label>
+<label><input type="radio" name="b" value="2">仍可认定 A 先采到。</label></fieldset>
+<fieldset><legend>03　回到完整记录，可以推断什么？</legend>
+<label><input type="radio" name="c" value="0">先采到的一点触发了另一点。</label>
+<label><input type="radio" name="c" value="1">两次采样的间隔就是信号传播时间。</label>
+<label><input type="radio" name="c" value="2">能判断采样先后，因果关系仍未知。</label></fieldset>
+<button id="go" type="submit" disabled>核对判断</button><button id="clear" type="button">重新作答</button>
+</section></form>
+<section id="out" hidden tabindex="-1" aria-live="polite"></section>
+<footer>教学 v0.1　·　记录、时标与反例均为原创合成数据。仅讨论时间证据。</footer></main>
+<script>
+const form=document.querySelector('form'),get=id=>document.getElementById(id),out=get('out'),go=get('go');
+const answers=()=>['a','b','c'].map(k=>form.elements[k].value);
+function update(){go.disabled=answers().includes('');out.hidden=true;out.innerHTML=''}
+form.onchange=update;
+form.onsubmit=e=>{
+ e.preventDefault();const v=answers();if(v.includes(''))return;
+ const notes=['A 在第 2 秒采到，比 B 早 3 秒。A 延迟 7 秒才入库，B 只延迟 1 秒，所以 B 反而早 3 秒入库。把 B 的采样时间 5 和 A 的入库时间 9 混比，也会误判为 B 先采到。','只看 B 在 6 秒、A 在 9 秒入库，至少有两种解释。原图中 A 先采到。若 B 在 4 秒采到、延迟 2 秒，A 在 8 秒采到、延迟 1 秒，入库列完全一样，采样顺序却反了。','两个点可能都在响应同一次闪光，采样节奏也可能不同。先后本身无法证明一个点触发另一个点，3 秒间隔也不能直接当作传播时间。'];
+ out.innerHTML=notes.map((s,i)=>'<p><strong>0'+(i+1)+'　'+(v[i]===['1','0','2'][i]?'正确':'再看一次')+'</strong><br>'+s+'</p>').join('')+'<aside>若源时钟未同步、偏差也未知，即使保留了两个本地时间，也不能直接排序。只有时间基准可比且误差不足以颠倒顺序，才支持先后判断。</aside>';
+ out.hidden=false;out.focus()
+};
+get('clear').onclick=()=>{form.reset();update();form.elements.a[0].focus()};update()
+</script></html>
