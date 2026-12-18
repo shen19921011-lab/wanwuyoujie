@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>等间隔读数全平，不等于过程稳定</title>
+<style>
+:root{--bg:#f4f7f9;--ink:#1c2b3a;--bar:#0f2a44;--green:#0b6b52;--line:#dfe7ee;--card:#fff;--mut:#5a6b7a;--amber:#9a5b00;--red:#a4262c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+header{background:var(--bar);color:#fff;padding:18px 20px}header h1{font-size:21px;margin:0}header p{margin:4px 0 0;opacity:.85;font-size:14px}
+main{max-width:860px;margin:0 auto;padding:18px 14px 40px}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:0 0 16px}
+h2{font-size:17px;margin:0 0 8px}.mut{color:var(--mut)}svg{width:100%;height:auto;display:block}
+fieldset{border:0;padding:0;margin:0}legend{font-weight:600;margin-bottom:8px}
+label.opt{display:block;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;cursor:pointer;min-height:44px}
+label.opt:has(input:checked){border-color:var(--green);background:#eef7f3}
+button{background:var(--green);color:#fff;border:0;border-radius:10px;padding:11px 22px;font-size:16px;cursor:pointer;min-height:44px;margin:8px 8px 0 0}
+button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+button:focus-visible,input:focus-visible{outline:3px solid #7fb8a4;outline-offset:2px}
+.fb{border-radius:10px;padding:12px 14px;margin-top:12px;display:none}
+.fb.ok{display:block;background:#eef7f3;border:1px solid var(--green)}
+.fb.warn{display:block;background:#fdf3e3;border:1px solid var(--amber)}
+.fb.bad{display:block;background:#fdeeec;border:1px solid var(--red)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end}.row label{font-size:14px}
+input[type=number]{width:110px;padding:9px;border:1px solid var(--line);border-radius:8px;font-size:16px}
+code{background:#eef2f5;padding:1px 6px;border-radius:6px}table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{border:1px solid var(--line);padding:6px 8px;text-align:left}.hidden{display:none}
+</style>
+</head>
+<body>
+<header><h1>等间隔读数全平，不等于过程稳定</h1><p>私有离线原型 · 无量纲算例 · 候选集闭合（仅 A / B 两候选）</p></header>
+<main>
+<section class="card">
+<h2>第一步：先看已有读数</h2>
+<p>每隔 Δt = 1 取一次读数，t = 0、1、2、3 处观测值 y 全为 0。图上只有这四个点——先别急着下「过程稳定」的结论。</p>
+<svg id="chart" viewBox="0 0 640 300" role="img" aria-label="等间隔取样点图，提交后显示候选曲线">
+<line x1="60" y1="150" x2="610" y2="150" stroke="#b9c7d2"/>
+<line x1="60" y1="30" x2="60" y2="270" stroke="#b9c7d2"/>
+<g id="curves" class="hidden">
+<path id="curveB" fill="none" stroke="#0b6b52" stroke-width="3"/>
+<line x1="60" y1="150" x2="610" y2="150" stroke="#0f2a44" stroke-width="3" stroke-dasharray="7 5"/>
+<text x="520" y="52" fill="#0b6b52" font-size="15">B：x_B(t)=sin(2πt)</text>
+<text x="520" y="140" fill="#0f2a44" font-size="15">A：x_A(t)=0</text>
+</g>
+<g id="pts" fill="#a4262c"></g>
+<g id="labels" fill="#5a6b7a" font-size="14"></g>
+<text x="600" y="175" fill="#5a6b7a" font-size="14">t</text>
+<text x="30" y="45" fill="#5a6b7a" font-size="14">y</text>
+</svg>
+<p class="mut">两个候选：A 恒定为 0；B 是周期为 1 的波动 sin(2πt)。原取样间隔恰等于 B 的周期。</p>
+</section>
+
+<section class="card">
+<h2>第二步：补查一点，你选哪个时刻？</h2>
+<form id="quiz">
+<fieldset><legend>最小的额外证据应该取在哪里？</legend>
+<label class="opt"><input type="radio" name="pick" value="half"> 半步：t = 0.5 再取一点</label>
+<label class="opt"><input type="radio" name="pick" value="quarter"> 四分之一步：t = 0.25 再取一点</label>
+<label class="opt"><input type="radio" name="pick" value="unknown"> 随便取一点，不用管它到底是什么时刻（时标未知）</label>
+</fieldset>
+<button type="submit" id="submitBtn">提交并揭示</button>
+<button type="button" class="ghost" id="resetBtn">复位</button>
+<div class="fb" id="quizFb" role="status"></div>
+</form>
+</section>
+
+<section class="card hidden" id="errCard">
+<h2>第三步：读数有误差时，还能判吗？</h2>
+<p>在 t = 0.25 处，A 的预期值是 0，B 的预期值是 1。设观测值为 y，已知绝对误差界为 ε（有界误差，不是标准差）。判相容只用一条规则：<code>|y − x_i(t)| ≤ ε</code>，对哪个候选成立，y 就与哪个候选相容。</p>
+<div class="row">
+<label>观测值 y<br><input type="number" id="yIn" step="0.01" value="0.98"></label>
+<label>误差界 ε<br><input type="number" id="eIn" step="0.01" min="0" value="0.05"></label>
+<button type="button" id="judgeBtn">按相容规则判定</button>
+</div>
+<p class="mut">试试四组：y=0.98, ε=0.05（只与 B 相容）；y=0.50, ε=0.50（临界相接）；y=0.50, ε=0.60（双相容）；y=2.00, ε=0.05（模型外）。</p>
+<div class="fb" id="errFb" role="status"></div>
+</section>
+
+<section class="card hidden" id="sumCard">
+<h2>小结</h2>
+<table>
+<tr><th>取样时刻</th><th>x_A</th><th>x_B</th><th>能否区分</th></tr>
+<tr><td>0、1、2、3</td><td>0</td><td>0</td><td>否（等间隔锁相）</td></tr>
+<tr><td>0.5</td><td>0</td><td>0</td><td>否（仍落在 B 的零点）</td></tr>
+<tr><td>0.25</td><td>0</td><td>1</td><td>是</td></tr>
+</table>
+<p>最小的是<strong>一个适当选取的额外点</strong>——零个补查点时 A/B 对已有读数预测相同，必不可分；一个取在合适相位的点就够。但这不是说时刻唯一：t = 0.75（预期 0 对 −1）同样能分。关键是相位，不是某个钦定时刻。</p>
+<p class="mut">边界：本例只在候选集闭合、时标可靠、误差界明确时成立。单点不证明现实过程稳定，也不辨识任意波形或频率（例如 sin(4πt) 在 0、0.5、0.25 处也全为 0）。</p>
+</section>
+</main>
+<script>
+var X=function(t){return 60+t/3.4*550}, Y=function(v){return 150-v*95};
+var pts=document.getElementById('pts'),labels=document.getElementById('labels'),d='';
+[0,1,2,3].forEach(function(t){
+ pts.innerHTML+='<circle cx="'+X(t)+'" cy="'+Y(0)+'" r="6"/>';
+ labels.innerHTML+='<text x="'+(X(t)-4)+'" y="172">'+t+'</text>';
+});
+for(var t=0;t<=3.401;t+=0.02){d+=(t===0?'M':'L')+X(t).toFixed(1)+' '+Y(Math.sin(2*Math.PI*t)).toFixed(1)+' ';}
+document.getElementById('curveB').setAttribute('d',d);
+var fb=document.getElementById('quizFb');
+document.getElementById('quiz').addEventListener('submit',function(e){
+ e.preventDefault();
+ var p=document.querySelector('input[name=pick]:checked');
+ if(!p){fb.className='fb warn';fb.textContent='请先选一个补查时刻再提交。';return;}
+ document.getElementById('curves').classList.remove('hidden');
+ document.getElementById('errCard').classList.remove('hidden');
+ document.getElementById('sumCard').classList.remove('hidden');
+ if(p.value==='quarter'){fb.className='fb ok';fb.innerHTML='<strong>选对了。</strong>t = 0.25 处 A 预期 0、B 预期 1，一个点就把两个候选分开。注意最小的是「一个适当选取的额外点」，不是唯一时刻——t = 0.75（0 对 −1）也能分。改选其他选项再提交，可以对照为什么不行。';}
+ else if(p.value==='half'){fb.className='fb warn';fb.innerHTML='<strong>半步仍漏掉波动。</strong>看揭示的曲线：t = 0.5 处 B 也恰好过零，A、B 预期同为 0，补了这一点还是分不开。原读数全平是因为取样间隔等于 B 的周期、每次都落在同一相位（等间隔锁相）。改选四分之一步再提交试试。';}
+ else{fb.className='fb bad';fb.innerHTML='<strong>时标未知，不能判。</strong>不知道这一点取在什么相位，就无法核对它与 A、B 各自的预期值，读数再准也没用。补查点的价值一半在数值、一半在时标。改选四分之一步再提交试试。';}
+});
+document.getElementById('resetBtn').addEventListener('click',function(){
+ document.querySelectorAll('input[name=pick]').forEach(function(r){r.checked=false});
+ document.getElementById('curves').classList.add('hidden');
+ document.getElementById('errCard').classList.add('hidden');
+ document.getElementById('sumCard').classList.add('hidden');
+ fb.className='fb';fb.textContent='';
+ var ef=document.getElementById('errFb');ef.className='fb';ef.textContent='';
+});
+document.getElementById('judgeBtn').addEventListener('click',function(){
+ var y=parseFloat(document.getElementById('yIn').value),e=parseFloat(document.getElementById('eIn').value),ef=document.getElementById('errFb');
+ if(isNaN(y)||isNaN(e)||e<0){ef.className='fb warn';ef.textContent='y 和 ε 都要填数字，且 ε 不能为负。';return;}
+ var a=Math.abs(y-0)<=e+1e-9,b=Math.abs(y-1)<=e+1e-9;
+ var head='t = 0.25，y = '+y+'，ε = '+e+'：与 A 相容 '+(a?'是':'否')+'（|y−0| = '+Math.abs(y).toFixed(2)+'），与 B 相容 '+(b?'是':'否')+'（|y−1| = '+Math.abs(y-1).toFixed(2)+'）。';
+ if(a&&b){ef.className='fb warn';ef.innerHTML=head+'<strong>双相容，拒绝强判。</strong>'+(Math.abs(e-0.5)<1e-9?'ε = 0.5 时两区间 [−ε, ε] 与 [1−ε, 1+ε] 恰在 0.5 临界相接，y = 0.5 同时满足两条相容式。':'两区间重叠，y 落在重叠区。')+'这时只能说证据不足，不能硬选一个。';}
+ else if(a){ef.className='fb ok';ef.innerHTML=head+'<strong>只与 A 相容</strong>，闭合候选集内选 A。';}
+ else if(b){ef.className='fb ok';ef.innerHTML=head+'<strong>只与 B 相容</strong>，闭合候选集内选 B。';}
+ else{ef.className='fb bad';ef.innerHTML=head+'<strong>模型外读数，拒绝按就近归类。</strong>y 与 A、B 都不相容，说明候选、时标或误差假设至少一项失效，先查假设，不要选「离谁近」。';}
+});
+</script>
+</body>
+</html>
