@@ -286,11 +286,23 @@ class MotionPlayer {
       for(let i=1;i<points.length;i++)this.path.add(new THREE.LineCurve3(points[i-1],points[i]));
       const mat=()=>new THREE.MeshBasicMaterial({color:f.color,transparent:true,depthTest:false,depthWrite:false});
       const line=new THREE.Mesh(new THREE.TubeGeometry(this.path,100,.019,8,false),mat());
-      line.renderOrder=5;this.overlay.add(line);
+      line.renderOrder=5;this.overlay.add(line);this.flowPoints=points;this.segment=null;this.segMesh=null;
       for(let i=0;i<f.markers;i++){
         const arrow=new THREE.Mesh(new THREE.ConeGeometry(.078,.20,10),mat());
         arrow.renderOrder=6;this.dots.push(arrow);this.overlay.add(arrow);
       }
+    }
+    this.apply();
+  }
+  setSegment(range){
+    if(this.segMesh){this.overlay.remove(this.segMesh);this.segMesh.geometry.dispose();this.segMesh.material.dispose();this.segMesh=null;}
+    this.segment=range;
+    if(range&&this.flowPoints){
+      const pts=this.flowPoints.slice(range[0],range[1]+1),p=new THREE.CurvePath();
+      for(let i=1;i<pts.length;i++)p.add(new THREE.LineCurve3(pts[i-1],pts[i]));
+      this.segMesh=new THREE.Mesh(new THREE.TubeGeometry(p,80,.045,10,false),
+        new THREE.MeshBasicMaterial({color:0xe07b1f,transparent:true,opacity:.92,depthTest:false,depthWrite:false}));
+      this.segMesh.renderOrder=7;this.overlay.add(this.segMesh);
     }
     this.apply();
   }
@@ -330,7 +342,7 @@ function button(label,action,attrs={}){
   const b=document.createElement('button');b.textContent=label;b.onclick=action;
   Object.entries(attrs).forEach(([k,v])=>b.setAttribute(k,v));return b;
 }
-function selectPart(id){engine.selected=id;if(engine.solo&&id&&engine.solo!==id)engine.solo=id;refresh();}
+function selectPart(id){if(engine.mode==='principle'&&engine.model.id==='pump'&&id==='impeller'&&station!=='impeller'){selectStation('impeller');return;}if(engine.mode==='principle'&&station&&id!==STATIONS[station].part){station=null;player.setSegment(null);}engine.selected=id;if(engine.solo&&id&&engine.solo!==id)engine.solo=id;refresh();}
 function slider(label,id,min,max,value,change){
   const wrapper=document.createElement('label'),input=document.createElement('input'),out=document.createElement('output');
   wrapper.append(label+' ',input,out);Object.assign(input,{type:'range',id,min,max,step:'0.01',value});
@@ -338,6 +350,53 @@ function slider(label,id,min,max,value,change){
   input.oninput=()=>{change(Number(input.value));update();engine.sync();};update();return wrapper;
 }
 function info(text){const s=document.createElement('span');s.className='hint';s.textContent=text;return s;}
+
+const STATIONS={
+ suction:{label:'吸入口',part:'case',range:[0,3],text:'吸入口（高亮段）：流体沿轴向进入叶轮眼。此段叶轮尚未对流体做功，压力接近吸入压力；速度以轴向分量为主。吸入压力过低时眼部易汽化——本图只作定性示意，非 CFD、无定量场。'},
+ impeller:{label:'叶轮',part:'impeller',range:[3,17],text:'叶轮（高亮段）：流体在叶轮眼由轴向转为径向，旋转叶片对流体做功，提高流体的总机械能。静压可在叶轮内上升，但绝对速度与静压不保证沿程单调同升，外缘动能也不必是全程最大。这是全泵唯一的做功部件。示意非 CFD。'},
+ volute:{label:'蜗壳',part:'case',range:[17,42],text:'蜗壳（高亮段）：蜗壳流道沿周向逐渐扩大，收集叶轮甩出的高速流体并减速扩压，把一部分动能转成静压。此处不再做功，有流动损失，不增加总机械能。示意非 CFD。'},
+ discharge:{label:'排出口',part:'case',range:[42,48],text:'排出口（高亮段）：经蜗壳扩压后的流体由切向通道向上排出，静压通常高于吸入口，速度已降到与排出管相称的水平；不称全程最高。排出静压来自叶轮做功与蜗壳扩压两步，途中含损失。示意非 CFD。'}
+};
+let station=null;
+function selectStation(key){
+  const s=STATIONS[key];
+  if(engine.mode!=='principle')changeMode('principle');
+  station=key;
+  engine.selected=s.part;player.setSegment(s.range);refresh();
+}
+
+
+// 转速联动：复用 P2-PNET-01 V1.1 已验教学模型（单泵、Hst=20 m、Kpipe=0.004375、阀全开）
+const PNET={H0:60,N0:2900,A:0.001875,Hst:20,K:0.004375};
+let pumpSpeed=2900;
+function workingPoint(n){
+  const h0=PNET.H0*(n/PNET.N0)**2, delta=h0-PNET.Hst;
+  if(delta<=0)return null;
+  const Q=Math.sqrt(delta/(PNET.A+PNET.K));
+  return {Q,H:PNET.Hst+PNET.K*Q*Q};
+}
+function setSpeed(n){
+  pumpSpeed=n;
+  if(player.spec){player.baseRate??=player.spec.radiansPerSecond;player.spec.radiansPerSecond=player.baseRate*n/PNET.N0;}
+  player.apply();engine.sync();showSettings();
+}
+function curvePanel(){
+  const wp=workingPoint(pumpSpeed),W=300,H=170,L=34,B=22,T=8,R=8;
+  const xMax=110,yMax=65,X=q=>L+q/xMax*(W-L-R),Y=h=>H-B-h/yMax*(H-B-T);
+  const path=fn=>{let d='';for(let q=0;q<=xMax;q+=2){const h=fn(q);if(h<0)break;d+=(d?'L':'M')+X(q).toFixed(1)+' '+Y(h).toFixed(1);}return d;};
+  const pump=path(q=>PNET.H0*(pumpSpeed/PNET.N0)**2-PNET.A*q*q);
+  const sys=path(q=>PNET.Hst+PNET.K*q*q);
+  const div=document.createElement('div');div.id='curvePanel';
+  div.innerHTML=`<svg width="100%" viewBox="0 0 ${W} ${H}" role="img" aria-label="泵与管网曲线工作点">`
+   +`<path d="${pump}" fill="none" stroke="#0b6fa4" stroke-width="2"/>`
+   +`<path d="${sys}" fill="none" stroke="#c25e00" stroke-width="2"/>`
+   +(wp?`<circle cx="${X(wp.Q)}" cy="${Y(wp.H)}" r="4.5" fill="#1d7a3d"/>`:'')
+   +`<text x="${L}" y="${H-6}" font-size="10">Q (m³/h)</text><text x="2" y="${T+8}" font-size="10">H (m)</text>`
+   +`<text x="${W-118}" y="${T+10}" font-size="10" fill="#0b6fa4">泵曲线</text><text x="${W-118}" y="${T+24}" font-size="10" fill="#c25e00">管网曲线</text></svg>`
+   +`<div class="hint" id="wpReadout">${wp?`工作点 Q=${wp.Q.toFixed(2)} m³/h，H=${wp.H.toFixed(2)} m（n=${pumpSpeed} rpm）`:'无正向工作点'}</div>`;
+  return div;
+}
+
 function showSettings(){
   const mode=engine.mode,m=engine.model,items=[];
   if(mode==='cut')items.push(slider('切面位置 Z','cutValue',...m.clipRange,engine.cutValue,n=>engine.cutValue=n),info('保留 Z ≤ 切面位置的几何。浅色显示实体截面，孔和腔体留空。'));
@@ -345,6 +404,15 @@ function showSettings(){
   if(mode==='principle'){
     if(m.study)items.push(button(engine.study?'返回流向':m.study.label,toggleStudy,{id:'study','aria-pressed':engine.study}));
     items.push(info(engine.study?m.study.text:m.principleText));
+    if(!engine.study&&m.id==='pump'){
+      Object.entries(STATIONS).forEach(([key,s])=>items.push(button(s.label,()=>selectStation(key),{id:'station-'+key,'aria-pressed':station===key})));
+      if(station)items.push(info(STATIONS[station].text));
+      items.push(button('转速 2900 rpm',()=>setSpeed(2900),{id:'speed-2900','aria-pressed':pumpSpeed===2900}),
+        button('转速 2320 rpm（80%）',()=>setSpeed(2320),{id:'speed-2320','aria-pressed':pumpSpeed===2320}),
+        button('复位转速',()=>setSpeed(2900),{id:'speed-reset'}),
+        info('同一转速控件联动三维叶轮示意转速与泵—管网工作点（P2-PNET-01 V1.1 教学模型：单泵、静扬程 20 m、阀全开；合法转速域 1450–2900 rpm）。三维转动只是视觉映射，不代表真实时间比例，非 CFD。'),
+        curvePanel());
+    }
   }
   if((mode==='principle'||mode==='whole')&&player.spec){
     items.push(button(engine.running?'暂停转动':'播放转动',()=>{engine.running?player.stop():player.play();showSettings();},{id:'play','aria-pressed':engine.running}));
@@ -374,14 +442,14 @@ function refresh(){
   $('actions').replaceChildren(...actions);showSettings();
 }
 function toggleStudy(){
-  const m=engine.model;engine.study=!engine.study;
+  const m=engine.model;engine.study=!engine.study;station=null;player.setSegment(null);
   engine.solo=null;engine.selected=null;
   engine.hidden=new Set(engine.study?m.parts.map(p=>p.id).filter(id=>!m.study.show.includes(id)):[]);
   engine.ghost=new Set(engine.study?m.study.ghost:m.principleGhost);engine.home();refresh();
 }
 function changeMode(mode){
   if(engine.study){engine.study=false;engine.home();}
-  player.rewind();engine.mode=mode;engine.solo=null;engine.selected=null;engine.hidden.clear();
+  player.rewind();station=null;player.setSegment(null);engine.mode=mode;engine.solo=null;engine.selected=null;engine.hidden.clear();
   engine.cut=mode==='cut';engine.cutValue=0;engine.explosion=mode==='explode'?1:0;
   engine.ghost=new Set(mode==='principle'?engine.model.principleGhost:[]);
   refresh();
