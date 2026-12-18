@@ -1,0 +1,68 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>测温曲线重合，慢在哪里？</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef3f4;color:#173848;font:16px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums}main{max-width:1050px;margin:auto;padding:22px}header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding:18px 0}h1,h2,p{margin:0 0 9px}h1{font-size:clamp(23px,4vw,34px)}h2{font-size:19px}small{color:#506778}section,aside{padding:20px;background:white;border-radius:16px;min-width:0;border:1px solid #dbe4e6}aside{background:#103544;color:white}aside small{color:#c6dfe5}.grid{display:grid;grid-template-columns:1.12fr 1fr;gap:14px;align-items:start}.stack{display:grid;gap:14px;min-width:0}button{font:inherit;padding:9px 16px;border:1px solid #97b3bb;background:white;color:#173848;border-radius:9px;cursor:pointer;min-height:44px}.primary{background:#066e64;color:white;width:100%;margin-top:8px}button:focus-visible,label:focus-within{outline:3px solid #e4a030}label{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #ccdadd;border-radius:9px;cursor:pointer;margin:7px 0;font-size:15px}label:has(:checked){background:#ecfaf5;border-color:#067b70}input{accent-color:#067b70;flex-shrink:0}svg{width:100%;display:block}#msg:not(:empty){background:#fff3d8;padding:12px;border-radius:8px;margin-top:12px}#answer{margin-top:14px}.a{color:#087269}.b{color:#a14a18}summary{cursor:pointer;font-weight:bold}footer{margin-top:15px}details p{margin-top:9px}[hidden]{display:none!important}@media(max-width:760px){main{padding:10px}.grid{grid-template-columns:1fr}section,aside{padding:14px}}
+</style>
+<main><header><div><small>证据判读　 /　归一化测温</small><h1>测温曲线重合，慢在哪里？</h1></div><button id="reset">↺ 复位</button></header>
+<div class="grid"><div class="stack">
+<aside><h2>01　末端测温读数 y</h2><p>同一热输入在步号 0 从 0 跳到 1。过程状态 x 和末端读数 y 均从零开始。</p>
+<div id="end"></div><small>青色实线 A　·　黄色虚线 B　·　两条曲线完全重合</small></aside>
+<section><h2>两种候选解释</h2><p><b class="a">A　过程蓄热慢</b>　测量响应快</p><p><b class="b">B　过程蓄热快</b>　测量响应慢</p><small>固定正流量 q*=1。横轴为无量纲步号，纵轴为归一化温升。仅比较这两个候选。</small></section></div>
+<section><h2>02　哪份补充记录能区分 A 和 B？</h2>
+<p>参考链观测同一位置的过程状态 x。标注 ±0.01 的记录已把读数、动态响应和时标偏差计入总误差上界。</p>
+<div id="choices"></div><button class="primary" id="submit">提交证据判断</button><div id="msg" role="status"></div></section></div>
+<section hidden id="answer"><h2>03　揭开过程状态 x</h2><div class="grid"><div><div id="inside"></div><small><b class="a">A 实线 · 过程慢</b>　<b class="b">B 虚线 · 测量慢</b></small></div><div><p id="numbers"></p><p>两个一阶环节串联，a 为过程时间常数，b 为测量时间常数。A 取 (4,1)，B 取 (1,4)。消去 x 后得到 ab y″ + (a+b)y′ + y = u。交换 a、b，方程与零初值都不变，所以末端曲线对全部时刻都相同。</p>
+<details id="more"><summary>模型与适用边界</summary><p>a x′ = u−x，b y′ = x−y。两段均为单位增益。a=b=τ 时，单位阶跃的 y=1−(1+t/τ)exp(−t/τ)。</p><p>无扰动且初值为零时，x 和 y 始终为零，没有辨识信息。停流时退出模型，x、y 和归因均为 N/A。初始点与最终平衡值也区分不了两组。</p></details></div></div></section>
+<footer><small>虚构教学数据 · 不代表实测动态，不用于现场诊断或整定。</small></footer></main>
+<script>
+const $=id=>document.getElementById(id)
+function state(a,b,n,u=1,q=1){
+ if(![a,b,n,u,q].every(Number.isFinite)||a<=0||b<=0||q!==1||n<0||![0,1].includes(u))return null
+ const ea=Math.exp(-n/a),eb=Math.exp(-n/b)
+ return {x:-u*Math.expm1(-n/a),y:u*(1-(a===b?(1+n/a)*ea:(a*ea-b*eb)/(a-b)))}
+}
+const A=n=>state(4,1,n),B=n=>state(1,4,n),f=x=>x.toFixed(6)
+function chart(k){
+ const dark=k==='y',ink=dark?'#d2e6ef':'#486678',px=n=>38+15*n,py=v=>166-150*v
+ let g='<svg viewBox="0 0 418 208" role="img" aria-label="'+(dark?'A 和 B 的末端测温曲线完全重合':'过程 B 先于 A 接近平衡')+'" font-size="13" fill="'+ink+'">'
+ for(const v of [0,.5,1])g+='<path d="M38 '+py(v)+'H398" stroke="'+ink+'" opacity=".3"/><text x="5" y="'+(py(v)+4)+'">'+v+'</text>'
+ for(const n of [0,2,4,8,12,16,20,24])g+='<text text-anchor="middle" x="'+px(n)+'" y="184">'+n+'</text>'
+ for(const func of [A,B]){
+  const points=Array.from({length:241},(_,i)=>px(i/10)+','+py(func(i/10)[k])).join(' ')
+  g+='<polyline fill="none" stroke="'+(func===A?(dark?'#75e9cf':'#087269'):(dark?'#ffcb76':'#b74e13'))+'" stroke-width="'+(func===A?4:3)+'" stroke-dasharray="'+(func===A?'none':'7 6')+'" points="'+points+'"/>'
+  if(!dark)g+='<circle cx="68" cy="'+py(func(2).x)+'" r="4" fill="'+(func===A?'#087269':'#b74e13')+'"/>'
+ }
+ return g+'<text x="218" y="204" text-anchor="middle">步号 n</text></svg>'
+}
+const records=[
+ ['copy','同一步的第二块屏幕，转发原测温信号 y。'],
+ ['clock','独立参考读到 0.86，自身滞后可忽略，只有接收时间。'],
+ ['sync','第 2 步，独立参考 0.86 ±0.01，源时标已对齐，自身滞后已校正。'],
+ ['lag','第 2 步，独立参考读到 0.86，时标已对齐，自身滞后未知且未校正。'],
+ ['miss','第 2 步，独立参考 0.60 ±0.01，源时标已对齐，自身滞后可忽略。']
+]
+function match(value){
+ const hits=[A,B].filter(fn=>Math.abs(fn(2).x-value)<=.01)
+ return hits.length===1?(hits[0]===A?'A':'B'):null
+}
+function clear(){
+ $('msg').textContent=$('numbers').textContent=$('inside').innerHTML=''
+ $('answer').hidden=true;$('more').open=false
+}
+$('end').innerHTML=chart('y')
+$('choices').innerHTML=records.map(([id,s])=>'<label><input type="radio" name="choice" autocomplete="off" id="'+id+'">'+s+'</label>').join('')
+$('choices').onchange=clear
+$('reset').onclick=()=>{clear();for(const [id] of records)$(id).checked=false}
+$('submit').onclick=()=>{
+ clear()
+ const pick=records.find(([id])=>$(id).checked)
+ if(!pick){$('msg').textContent='请先选择一份记录。';return}
+ const id=pick[0],hit=id==='sync'?match(.86):id==='miss'?match(.60):null
+ const note={copy:'同源转发没有增加对 x 的观测。',clock:'源步号未知。A 的第 8 步与 B 的第 2 步过程状态均为 0.864665。',lag:'参考链也可能有响应滞后，不能把未校正的读数当作同期 x。',miss:'允许区间 [0.59, 0.61] 与两组均不匹配。应保留两者之外的可能。'}
+ $('msg').textContent=hit?'选对了。仅在给定两组中，[0.85, 0.87] 只包含 '+hit+' 的过程状态。':'不能强判。'+note[id]+' 可改选后再提交。'
+ $('inside').innerHTML=chart('x')
+ $('numbers').textContent='第 2 步，A 的 x = '+f(A(2).x)+'，B 的 x = '+f(B(2).x)+'，共同读数 y = '+f(A(2).y)+'。'
+ $('answer').hidden=false
+}
+$('reset').onclick()
+</script></html>

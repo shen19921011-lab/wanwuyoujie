@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>一只阀，两本账 · 水系统联动实训</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff3f1;color:#17383b;font:16px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums}main{max-width:1000px;padding:16px;margin:auto}header,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}h1,h2,p{margin:0 0 8px}h1{font-size:clamp(24px,4vw,34px)}h2{font-size:18px}section,details{background:white;padding:18px;border-radius:16px;margin:12px 0}small,footer{font-size:14px;color:#456265}button,select,input{font:inherit;min-height:44px;padding:8px 12px;border:1px solid #bad0cd;border-radius:9px;background:white;color:#123c3b}button,select,summary{cursor:pointer}button.primary{color:white;background:#096855;border-color:#096855}button:disabled{background:#e7ecea;color:#526562;border-color:#dae3e1;cursor:default}input{width:90px}button:hover:not(:disabled){box-shadow:0 0 0 2px #53ac98}*:focus-visible{outline:3px solid #e29b29;outline-offset:2px}fieldset{margin:0;padding:0;border:0;min-width:0}.dark{background:#10363e;color:white}.dark small{color:#c1dedc}.tag{padding:5px 12px;border-radius:30px;background:#ccf6e6;color:#14493c;font-weight:700}svg{display:block;width:100%;margin:auto;max-width:680px}.trio{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:4px}.trio b{display:block;color:#8cf1da;font-size:clamp(16px,3vw,22px)}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid section{margin:0}dl{margin:0}dl div{display:flex;justify-content:space-between;border-bottom:1px solid #e1e9e7;padding:6px 0;gap:5px}dd{margin:0;font-weight:bold;color:#066255;text-align:right}#err{color:#a03116}#err:empty{display:none}#feedback,aside{padding:12px;background:#fff1d8;border-radius:10px;margin-top:12px}summary{font-weight:bold;color:#095846}details p{margin:12px 0 0}footer{padding:10px 2px}#plot{max-width:370px}table{width:100%;text-align:center;border-collapse:collapse}th,td{padding:7px 1px;border-bottom:1px solid #d4e1dd}label{display:inline-flex;gap:6px;align-items:center}#adjust .row{justify-content:flex-start} [hidden]{display:none!important}
+@media(max-width:670px){main{padding:9px}section,details{padding:13px}.grid{grid-template-columns:1fr}.trio,table{font-size:13px}#pred label{width:100%;justify-content:space-between}#pred button{width:100%}select{min-width:48%}#adjust button{flex-grow:1}}
+</style></head>
+<body><main><header><div><small>教学实训　/　稳态水系统　 01</small><h1>一只阀，两本账</h1></div><button id="reset">↺ 一键复位</button></header>
+<nav class="row" aria-label="选择实训"><button id="newMode">热入口扰动</button><button id="legacy">原题 · 阀位与 UA</button></nav>
+<div id="exercise">
+<section><small>01　/　稳态预测</small><h2>热水更热了，冷水出口会怎样？</h2>
+<p>从 A 到 B，热入口从 80 °C 变为 90 °C。泵转速、管网与全开阀位保持不变。只比较两个稳态。</p>
+<small>冷入 20 °C　·　热流 5 kg/s　·　UA 8 kW/K</small>
+<div class="row" style="margin-top:12px"><label>冷出温度<select id="forecast" autocomplete="off"><option value="">请选择</option><option>上升</option><option>不变</option><option>下降</option></select></label><button class="primary" id="reveal" disabled>提交预测，看 A 与 B</button></div>
+<p id="mark" role="status"></p></section>
+<div id="scene" hidden><section class="dark"><div class="row"><b>02　/　稳态记录</b><button id="caseB">重看 B</button><button id="stop">0% 停流</button></div>
+<p id="note"></p><small>冷流为虚构独立流量计读数，假定无误差，与模型真值相同。热账用未舍入值计算。</small></section>
+<div id="result" aria-live="polite"></div>
+<section id="evidence"><h2>03　/　辨认升温原因</h2><p>另有一份冷出升温记录。要区分热入口升温与阀位减小，应比较哪些同期证据？</p>
+<select style="width:100%" id="proof" aria-label="选择辨因证据" autocomplete="off"><option value="">请选择证据</option><option value="only">只看冷出温度的变化方向</option><option value="all">热入、阀位、独立冷流及两侧热账</option></select>
+<p><button id="explain" class="primary" disabled>提交判读，看 C</button></p><div id="reason" role="status"></div></section></div></div>
+<div id="old" hidden>
+<section><h2>01　预测 · 从全开调至半开</h2><p>保持转速和 UA 不变。相比全开，两个读数会怎样变化？</p>
+<fieldset id="pred"><div class="row"><label>冷侧流量<select id="flow" autocomplete="off"><option value="">请选择</option><option>上升</option><option>不变</option><option>下降</option></select></label>
+<label>冷侧出口温度<select id="temp" autocomplete="off"><option value="">请选择</option><option>上升</option><option>不变</option><option>下降</option></select></label>
+<button class="primary" id="lock" disabled>提交预测</button></div></fieldset><p id="hint" role="status"></p></section>
+<section id="adjust" hidden><h2>02　改变实际开度</h2>
+<div class="row"><label>开度 <input type="text" id="pct" inputmode="decimal" autocomplete="off" aria-describedby="rule err">%</label><button class="primary" id="apply">应用</button><button id="half">半开 50%</button><button id="full">全开 100%</button><button id="shut">关闭 0%</button></div>
+<small id="rule">关闭为 0%，正开度仅接受 1%–100% 整数。输入后点应用。</small><p id="err" role="alert"></p>
+<div id="feedback" hidden aria-live="polite"></div></section>
+<section class="dark"><div class="row"><h2>冷水串联流程</h2><span class="tag" id="state"></span></div>
+<svg viewBox="0 0 360 143" role="img" aria-label="冷水从左至右依次通过定速泵、理想逆流换热器和调节阀。热侧单独由右向左。">
+<g fill="#ffbb85" font-size="12"><text x="86" y="15">热出</text><text x="222" y="15">热入 80°C</text></g>
+<path d="M255 22H112" stroke="#ffab70" stroke-width="3"/><path d="M107 22l10-5v10z" fill="#ffab70"/>
+<rect x="137" y="34" width="86" height="66" rx="11" stroke="#c4dddb" fill="#204b52"/>
+<path d="M210 52H151" stroke="#ffab70" stroke-width="4"/><path d="M148 52l9-5v10z" fill="#ffab70"/>
+<path d="M207 52V22M153 52V22" stroke="#ffab70" fill="none" stroke-width="3"/>
+<g stroke="#76dedb" stroke-width="4" fill="none"><path d="M4 81H355"/><circle cx="60" cy="81" r="22" fill="#10363e"/></g>
+<g fill="#8af3e3"><path d="M49 66l29 15-29 15z"/><path id="arrows" d="M116 81l-10-6v12zM206 81l-10-6v12zM356 81l-10-6v12z"/></g>
+<g stroke="#cdf0e8" stroke-width="2.5"><path id="valve" fill="#167b73" d="M277 67l46 28V67l-46 28z"/><path d="M300 81V52h-13h26"/></g>
+<g fill="#fff" font-size="12" text-anchor="middle"><text x="51" y="45">冷入 20°C</text><text x="60" y="127">定速泵</text><text x="180" y="127">理想逆流换热</text><text x="300" y="127">调节阀</text></g></svg>
+<div class="trio" id="rates"></div><small>各段体积流量 · L/s　｜　热侧独立供水 5 kg/s　｜　UA = 8 kW/K</small></section>
+<div class="grid"><section><h2>水力账 · 工作点</h2><dl id="hyd"></dl>
+<svg id="plot" viewBox="0 0 320 154" role="img" aria-label="横轴流量，纵轴扬程。蓝线为泵曲线，橙线为系统曲线，圆点为当前状态。"></svg>
+<small id="legend"></small></section>
+<section><h2>热力账 · 理想逆流</h2><dl id="thermal"></dl><small id="balance"></small></section></div>
+<section id="compare" hidden><h2>03　只看冷出温度，能推断阀位吗？</h2>
+<p>下表是两个独立快照，不改变上方当前工况。第二组固定全开，只改变 UA。</p>
+<table><thead><tr><th>开度</th><th>UA<br>kW/K</th><th>流量<br>L/s</th><th>冷出<br>°C</th><th>热负荷<br>kW</th></tr></thead><tbody id="cases"></tbody></table>
+<fieldset style="margin:18px 0 10px"><legend><b>两组冷出都为 53.8304 °C。要区分这两种解释，哪组证据最充分？</b></legend>
+<select id="basis" aria-label="选择证据" autocomplete="off" style="width:100%;margin:8px 0;padding:6px;font-size:14px">
+<option value="">请选择一组证据</option>
+<option value="temperature">只复核冷出温度</option>
+<option value="joint">同期独立流量、实际阀位和两侧热账</option>
+<option value="position">只核对实际阀位</option>
+</select><button class="primary" id="judge" disabled>提交判读</button></fieldset>
+<p id="verdict" role="status" hidden></p>
+<aside id="answer" hidden>相同冷出温度可对应不同流量与换热能力。仅凭这一温度不能确定原因，还需比较同期独立流量、实际阀位及两侧热账。</aside></section>
+<details id="why" hidden><summary>04　展开解析 · 为什么温度和热负荷的方向不同？</summary>
+<p>记开度分数为 a，流量 q 用 L/s，扬程用 m。定速泵扬程 20 − 0.5q²，管道与换热器合计损失 0.5q²，阀流动损失 (q/a)²。正开度时两条曲线相交，q = √20 × a / √(1 + a²)。半开时 q 是全开的 63.25%，开度百分比不能直接当流量百分比。</p>
+<p>冷侧热容率 C冷 = 4.18q，热侧 C热 = 20.9，单位 kW/K。纯逆流效能法用 N = UA/C冷、r = C冷/C热、u = 1 − exp[−N(1−r)]，热负荷 Q = 60 C冷 u/(1−r+ru)。冷出 = 20 + Q/C冷，热出 = 80 − Q/C热。半开后 Q 减小，但 C冷 降幅更大，每千克冷水得到的热量增加。</p>
+<p>全关单列为理想隔离。20 m 是泵在零流量下的理想扬程，不代入阀损公式，不求出口温度或热负荷。极小正开度的冷出温度可能因舍入显示为 80°C。</p></details>
+</div><footer>虚构水系统 · 两端同压等液面、速度头差为零，稳态无支路、泄漏、相变或热损。ρ = 1000 kg/m³，双方比热均为 4.18 kJ/(kg·K)。忽略耗散温升。纯逆流算例不代表浮头设备的实际流型或性能。仅供教学，非现场操作依据。</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id),tol=1e-9;
+function solve(p,ua=8,tin=80){
+ if(tin!==80&&tin!==90)throw Error("未知热边界");
+ if(!Number.isInteger(p)||p<0||p>100||!Number.isFinite(ua)||ua<=0)throw Error('输入越界');
+ if(p===0)return {p,q:0,h:20,f:0,v:null,tc:null,th:null,Q:null,cold:null,hot:null,diff:null};
+ const a=p/100,q=Math.sqrt(20)*a/Math.hypot(1,a),f=q*q/2,h=20-f,v=(q/a)**2;
+ const c=4.18*q,b=4.18*5,r=c/b,u=-Math.expm1(-ua/c*(1-r)),Q=(tin-20)*c*u/(1-r+r*u);
+ const tc=20+Q/c,th=tin-Q/b,cold=c*(tc-20),hot=b*(tin-th),diff=cold-hot;
+ if(![q,h,f,v,tc,th,Q,cold,hot,diff].every(Number.isFinite)||Math.abs(h-f-v)>tol||Math.abs(diff)>tol||tc>tin+tol||th<20-tol||tc<20-tol||th>tin+tol)throw Error('模型校验未通过');
+ return {p,q,h,f,v,tc,th,Q,cold,hot,diff}
+}
+const fmt=(x,d=4)=>x.toFixed(d),rows=list=>list.map(([k,x,u])=>'<div><dt>'+k+'</dt><dd>'+(x===null?'不适用':fmt(x)+' '+u)+'</dd></div>').join('');
+function plot(s){
+ const x=q=>32+q*66,y=h=>128-h*5.4;
+ const line=(qmax,fn,col)=>'<polyline fill="none" stroke="'+col+'" stroke-width="2.5" points="'+Array.from({length:101},(_,i)=>{const q=qmax*i/100;return x(q)+','+y(fn(q))}).join(' ')+'"/>';
+ $('plot').innerHTML='<path d="M32 10V128H305" stroke="#759594" fill="none"/><g font-size="11" fill="#345354"><text x="6" y="14">m</text><text x="9" y="32">20</text><text x="18" y="131">0</text><text x="160" y="144">2</text><text x="270" y="144">4 L/s</text></g>'+line(4,q=>20-.5*q*q,'#096aa2')+(s.p?line(Math.sqrt(21/(.5+(100/s.p)**2)),q=>.5*q*q+(q*100/s.p)**2,'#ba5816'):'')+'<circle cx="'+x(s.q)+'" cy="'+y(s.h)+'" r="5" fill="#103b3b" stroke="white"/>';
+ $('legend').textContent=s.p?'蓝线为泵，橙线为系统，圆点为工作点。':'理想隔离，仅显示泵曲线及零流量点。';
+}
+function render(s){
+ $('state').textContent=s.p?'实际开度 '+s.p+'%':'0% · 理想隔离';
+ $('rates').innerHTML=['泵','冷侧','阀'].map(k=>'<div>'+k+'<b>'+fmt(s.q)+'</b></div>').join('');
+ $('arrows').style.display=s.p?'':'none';$('valve').setAttribute('fill',s.p?'#167b73':'#a94b28');
+ $('hyd').innerHTML=rows([['泵扬程',s.h,'m'],['固定段损失',s.f,'m'],['阀流动损失',s.v,'m']]);
+ $('thermal').innerHTML=rows([['冷出',s.tc,'°C'],['热出',s.th,'°C'],['热负荷',s.Q,'kW'],['冷侧吸热',s.cold,'kW'],['热侧放热',s.hot,'kW'],['热账差',s.diff===null?null:Math.abs(s.diff),'kW']]);
+ $('balance').textContent=s.p?'未舍入的两侧热账绝对差 ≤ 10⁻⁹ kW。'+(s.tc>=79.99995?'冷出显示 80.0000 °C 是有限精度下的近似值。':''):'无冷水通过，不求热模型。20 m 为理想零流量泵扬程。';
+ plot(s)
+}
+let locked=false;
+function predict(){$('lock').disabled=locked||!$('flow').value||!$('temp').value}
+$('flow').onchange=$('temp').onchange=predict;
+$('lock').onclick=()=>{if($('lock').disabled)return;locked=true;$('pred').disabled=true;$('adjust').hidden=false;$('hint').textContent='预测已锁定。请应用 50% 核对预测。';$('half').focus()};
+function clearJudgment(){
+ $('why').hidden=true;$('why').open=false;$('answer').hidden=true;
+ $('verdict').hidden=true;$('verdict').textContent='';
+ $('judge').disabled=$('compare').hidden||!$('basis').value
+}
+$('basis').onchange=clearJudgment;
+$('judge').onclick=()=>{
+ const choice=$('basis').value;
+ if(!locked||$('compare').hidden||!choice||$('judge').disabled)return;
+ const message={
+ temperature:'再看一次。两组温度相同，但热负荷分别为 282.8223 和 447.1814 kW。重复测温仍区分不了它们。',
+ position:'再看一次。实际阀位可以辨认表中的行，却不能单独验证流量、换热量或排除 UA 同时变化。',
+ joint:'判断正确。用同一稳态时段的独立流量和实际阀位核对水力状态，再用两侧流量及进出口温度分别算吸热、放热，核对热负荷。'
+ };
+ $('verdict').textContent=message[choice];$('verdict').hidden=false;
+ $('answer').hidden=false;$('why').hidden=false;$('judge').disabled=true
+};
+function apply(raw){
+ if(!locked)return;
+ const t=String(raw).trim();
+ if(!/^(0|[1-9][0-9]?|100)$/.test(t)){$('err').textContent='未应用。只接受 0 或 1–100 的整数，读数保留上次有效工况。';$('pct').setAttribute('aria-invalid','true');return}
+ const p=Number(t),s=solve(p);$('pct').value=t;$('pct').setAttribute('aria-invalid','false');$('err').textContent='';render(s);
+ const match=p===50;
+ $('hint').textContent=match?'预测已锁定，以下是半开对照。':'预测已锁定。请应用 50% 核对预测。';
+ for(const id of ['feedback','compare'])$(id).hidden=!match;
+ $('basis').value='';clearJudgment();
+ $('why').open=false;$('feedback').textContent='';$('cases').innerHTML='';
+ if(match){
+ const mark=(id,answer)=>($(id).value===answer?'判断正确':'再看一次')+'，实际'+answer;
+ $('feedback').textContent='流量：'+mark('flow','下降')+'。冷出温度：'+mark('temp','上升')+'。对照全开基准 3.1623 L/s、44.2392 °C。';
+ $('cases').innerHTML=[[50,8],[100,13.9810310047]].map(([k,u])=>{const b=solve(k,u);return '<tr>'+[k+'%',fmt(u,6),fmt(b.q),fmt(b.tc),fmt(b.Q)].map(v=>'<td>'+v+'</td>').join('')+'</tr>'}).join('');
+ }
+}
+$('apply').onclick=()=>apply($('pct').value);$('pct').onkeydown=e=>{if(e.key==='Enter')apply($('pct').value)};
+$('half').onclick=()=>apply(50);$('full').onclick=()=>apply(100);$('shut').onclick=()=>apply(0);
+function card(name,p,t){
+ const s=solve(p,8,t);
+ return '<section><h2>'+name+'</h2><dl>'+rows([['热入',t,'°C'],['实际阀位',p,'%'],['独立冷流',s.q,'L/s'],['冷出',s.tc,'°C'],['热出',s.th,'°C'],['热负荷',s.Q,'kW'],['冷吸热',s.cold,'kW'],['热放热',s.hot,'kW'],['热账绝对差',Math.abs(s.diff),'kW']])+'</dl><small>泵扬程 '+fmt(s.h)+' m · 固定损失 '+fmt(s.f)+' m · 阀损 '+fmt(s.v)+' m</small></section>'
+}
+function pair(){return '<div class="grid">'+card('A　基准',100,80)+card('B　热入口变化',100,90)+'</div>'}
+function forget(){ $('proof').value='';$('reason').textContent='';$('explain').disabled=true }
+function showB(){
+ if($('scene').hidden)return;
+ forget();$('evidence').hidden=false;$('result').innerHTML=pair();
+ $('note').textContent='A 与 B 共用同一水力工作点。';
+ $('mark').textContent=($('forecast').value==='上升'?'正确。':'再看两组冷出。')+'冷出上升约 4.04 °C。'
+}
+$('forecast').onchange=()=>{$('reveal').disabled=!$('forecast').value||!$('scene').hidden};
+$('reveal').onclick=()=>{
+ if($('reveal').disabled||!$('forecast').value)return;
+ $('forecast').disabled=$('reveal').disabled=true;$('scene').hidden=false;showB()
+};
+$('caseB').onclick=showB;
+$('stop').onclick=()=>{
+ const z=solve(0,8,90);forget();$('evidence').hidden=true;$('mark').textContent='';
+ $('note').textContent='理想隔离 · 无冷水通过';
+ $('result').innerHTML='<section><h2>停流 · 0%</h2>冷流 '+z.q+' L/s · 泵扬程 '+z.h+' m · 固定损失 '+z.f+' m<p>流动阀损、冷热出口、热负荷、两侧热账及差值均为 N/A（不适用）。</p></section>'
+};
+$('proof').onchange=()=>{
+ if($('evidence').hidden||$('scene').hidden)return;
+ $('result').innerHTML=pair();$('reason').textContent='';$('explain').disabled=!$('proof').value
+};
+$('explain').onclick=()=>{
+ if($('explain').disabled||$('scene').hidden||$('evidence').hidden)return;
+ $('result').innerHTML=pair()+card('C　原半开记录',50,80);
+ $('reason').textContent=($('proof').value==='all'?'正确。':'不足。')+'相对 A，B 和 C 的冷出都升温。B 的热入升高，阀位与冷流不变，热负荷增至原来的 7/6。C 的热入不变，阀位减小，冷流下降，总吸热减少，但每千克冷水吸热增加。只看冷出方向不能唯一归因。';
+ $('explain').disabled=true
+};
+function mode(original){
+ $('old').hidden=!original;$('exercise').hidden=original;
+ $('legacy').disabled=original;$('newMode').disabled=!original;reset()
+}
+$('legacy').onclick=()=>mode(true);$('newMode').onclick=()=>mode(false);
+function reset(){
+ forget();$('forecast').value=$('mark').textContent=$('note').textContent=$('result').innerHTML='';
+ $('forecast').disabled=false;$('scene').hidden=$('reveal').disabled=true;
+
+ locked=false;$('basis').value='';clearJudgment();$('pred').disabled=false;$('flow').value=$('temp').value='';predict();
+ for(const id of ['adjust','feedback','compare','why'])$(id).hidden=true;
+ $('why').open=false;$('pct').value='100';$('pct').setAttribute('aria-invalid','false');$('err').textContent=$('feedback').textContent=$('cases').innerHTML='';
+ $('hint').textContent='提交两项预测后解锁开度。';render(solve(100))
+}
+$('reset').onclick=()=>{reset();$($('old').hidden?'forecast':'flow').focus()};mode(false)
+</script></body></html>
