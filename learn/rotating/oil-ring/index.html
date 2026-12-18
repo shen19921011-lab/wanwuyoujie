@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>松套油环怎样把油带到滑动轴承 · 交互小课 v0.1</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+         background: #eef2f5; color: #1f2937; line-height: 1.6; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 16px 14px 32px; }
+  h1 { font-size: 22px; margin: 6px 0 2px; }
+  .sub { color: #4b5563; font-size: 14px; margin: 0 0 12px; }
+  .card { background: #fff; border: 1px solid #d7dee6; border-radius: 12px; padding: 14px; margin: 12px 0; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 14px; margin: 4px 0 2px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; }
+  .sw { width: 16px; height: 16px; border-radius: 4px; display: inline-block; border: 1px solid #94a3b8; }
+  svg { width: 100%; height: auto; display: block; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 4px; }
+  button { font: inherit; font-size: 15px; padding: 8px 14px; border-radius: 8px; cursor: pointer;
+           border: 1px solid #94a3b8; background: #f8fafc; color: #1f2937; }
+  button:hover { background: #e8eef4; }
+  button.active { background: #2563eb; border-color: #2563eb; color: #fff; }
+  button.primary { background: #0e7490; border-color: #0e7490; color: #fff; }
+  label.speed { font-size: 14px; color: #374151; display: inline-flex; align-items: center; gap: 6px; }
+  #status { font-size: 15px; font-weight: 600; margin: 8px 0 0; }
+  #explain { font-size: 15px; margin: 6px 0 0; }
+  #explain b { color: #0e7490; }
+  ol.steps { margin: 6px 0 0; padding-left: 22px; font-size: 15px; }
+  ol.steps li { margin: 3px 0; }
+  .note { background: #fffbeb; border: 1px solid #f59e0b; border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+  .src { font-size: 14px; color: #374151; }
+  .src a { color: #2563eb; word-break: break-all; }
+  .muted { color: #6b7280; font-size: 13px; }
+  #selftest { font-family: monospace; font-size: 13px; white-space: pre-wrap; background:#f8fafc;
+             border:1px dashed #94a3b8; border-radius:8px; padding:10px; margin-top:10px; display:none; }
+  @media (max-width: 480px) { h1 { font-size: 19px; } button { padding: 8px 10px; font-size: 14px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>松套油环怎样把油带到滑动轴承</h1>
+  <p class="sub">交互剖视小课 · 油环供油原理</p>
+
+  <div class="card">
+    <div class="legend">
+      <span class="chip"><span class="sw" style="background:#7d8aa0"></span>轴（转动件）</span>
+      <span class="chip"><span class="sw" style="background:#e8820e"></span>松套油环（被轴带动）</span>
+      <span class="chip"><span class="sw" style="background:#334155"></span>滑动轴承（轴瓦）</span>
+      <span class="chip"><span class="sw" style="background:#f0a92e"></span>润滑油 / 油池</span>
+    </div>
+
+    <svg id="scene" viewBox="0 0 660 470" role="img" aria-label="松套油环供油剖视示意图">
+      <!-- 轴承座（剖视外框） -->
+      <rect x="20" y="28" width="620" height="424" rx="14" fill="#f4f6f8" stroke="#94a3b8" stroke-width="2"/>
+      <text x="36" y="56" font-size="14" fill="#64748b">轴承座 · 剖视（示意）</text>
+
+      <!-- 油池 -->
+      <rect id="oilPool" x="42" y="272" width="576" height="158" fill="#f0a92e" opacity="0.85"/>
+      <line id="oilSurface" x1="42" y1="272" x2="618" y2="272" stroke="#b45309" stroke-width="2"/>
+      <text id="oilLabel" x="56" y="408" font-size="15" fill="#7c2d12">油池</text>
+
+      <!-- 滑动轴承（轴瓦）：整圈套在轴外，油环在其外侧 -->
+      <circle cx="330" cy="185" r="64" fill="none" stroke="#334155" stroke-width="12"/>
+      <text x="48" y="118" font-size="15" fill="#1f2937">滑动轴承（轴瓦）</text>
+      <line x1="172" y1="122" x2="283" y2="142" stroke="#64748b" stroke-width="1.5"/>
+
+      <!-- 轴 -->
+      <g id="shaftG">
+        <circle cx="330" cy="185" r="54" fill="#7d8aa0" stroke="#475569" stroke-width="2"/>
+        <line id="shaftSpoke" x1="330" y1="185" x2="330" y2="137" stroke="#f8fafc" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="330" cy="185" r="8" fill="#475569"/>
+      </g>
+      <text x="404" y="140" font-size="15" fill="#1f2937">轴</text>
+      <line x1="398" y1="146" x2="372" y2="160" stroke="#64748b" stroke-width="1.5"/>
+      <!-- 轴的转向箭头 -->
+      <path d="M 408 96 A 62 62 0 0 1 452 150" fill="none" stroke="#475569" stroke-width="2.5" marker-end="url(#arrGray)"/>
+
+      <!-- 供油处标记 -->
+      <text x="308" y="84" font-size="15" fill="#92400e" text-anchor="middle">供油处（轴颈顶部）</text>
+      <line x1="308" y1="90" x2="308" y2="122" stroke="#92400e" stroke-width="1.5"/>
+      <path id="supplyFilm" d="M 300 138 A 54 54 0 0 1 360 138" fill="none" stroke="#f0a92e" stroke-width="6" stroke-linecap="round"/>
+
+      <!-- 松套油环：圆心在轴心下方 15（松套在轴上），内径 70 外径 86 -->
+      <g id="ringG">
+        <circle cx="330" cy="200" r="78" fill="none" stroke="#e8820e" stroke-width="16"/>
+        <circle class="ringMark" cx="330" cy="122" r="5" fill="#7c2d12"/>
+        <circle class="ringMark" cx="408" cy="200" r="5" fill="#7c2d12"/>
+        <circle class="ringMark" cx="330" cy="278" r="5" fill="#7c2d12"/>
+        <circle class="ringMark" cx="252" cy="200" r="5" fill="#7c2d12"/>
+      </g>
+      <!-- 油环上的油滴：随油环转动，只在供油状态显示 -->
+      <g id="oilDots" fill="#b45309"></g>
+      <!-- 余油回流滴 -->
+      <g id="drips" fill="#b45309"></g>
+
+      <text x="446" y="252" font-size="15" fill="#1f2937">松套油环</text>
+      <line x1="440" y1="256" x2="410" y2="238" stroke="#64748b" stroke-width="1.5"/>
+      <text x="470" y="330" font-size="14" fill="#92400e">余油回流</text>
+      <path d="M 470 336 Q 448 372 428 396" fill="none" stroke="#b45309" stroke-width="2" marker-end="url(#arrOil)"/>
+      <!-- 油环转向箭头 -->
+      <path d="M 232 316 A 108 108 0 0 1 196 214" fill="none" stroke="#b45309" stroke-width="2.5" marker-end="url(#arrOil)"/>
+
+      <defs>
+        <marker id="arrGray" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L7,3 L0,6 Z" fill="#475569"/>
+        </marker>
+        <marker id="arrOil" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L7,3 L0,6 Z" fill="#b45309"/>
+        </marker>
+      </defs>
+    </svg>
+
+    <div class="controls">
+      <button id="btnRun" class="active">转动（供油中）</button>
+      <button id="btnStop">停转</button>
+      <button id="btnLow">油面未接触油环</button>
+      <button id="btnPlay" class="primary">暂停</button>
+      <button id="btnReset">复位</button>
+      <label class="speed">演示速度 <input id="speed" type="range" min="0.5" max="2" step="0.5" value="1"> <span id="speedVal">1×</span></label>
+    </div>
+    <p id="status">状态：转动供油中 —— 油环正把油带到轴颈。</p>
+    <p id="explain"></p>
+    <div id="selftest"></div>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:17px;margin:0 0 4px">轴向关系（别把投影看成套在轴瓦外）</h2>
+    <svg viewBox="0 0 640 120" style="width:100%;height:auto" role="img" aria-label="轴向示意：油环与轴瓦沿轴向并排，油环直接接触轴">
+      <rect x="40" y="48" width="560" height="24" fill="#94a3b8"/>
+      <rect x="180" y="34" width="90" height="52" fill="#334155"/>
+      <rect x="330" y="22" width="26" height="76" fill="#d97706"/>
+      <rect x="300" y="96" width="90" height="10" fill="#f59e0b"/>
+      <text x="185" y="24" font-size="14">滑动轴承（轴瓦）</text>
+      <text x="318" y="14" font-size="14" fill="#b45309">松套油环</text>
+      <text x="540" y="44" font-size="14">轴</text>
+      <text x="300" y="118" font-size="12">油池（环下部浸油）</text>
+    </svg>
+    <p>上面动画是沿轴向看的<b>投影</b>：油环与轴瓦沿轴向并排布置（图中位置仅为示例），油环直接接触轴、被轴带动，<b>不是套在轴瓦外面</b>。油在环与轴的接触处交给轴颈，再沿轴流进轴承间隙。</p>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:17px;margin:0 0 4px">油是怎样一路到轴承的</h2>
+    <ol class="steps">
+      <li><b>轴转动</b>：轴靠接触摩擦带动松套油环，油环没有自己的动力。</li>
+      <li><b>油环浸油</b>：油环下部浸在油池里，转动时把油沾在环面上带上来。</li>
+      <li><b>油到轴颈</b>：油被带到顶部，在接触处交给轴颈，顺轴流进轴承间隙。</li>
+      <li><b>余油回流</b>：多余的油从环面和轴上滴回油池，循环往复。</li>
+      <li><b>停转或油面够不到油环</b>：不再带来新油（不等于瞬间完全失润，间隙里仍有余油）。</li><li><b>暂停按钮</b>只是冻结动画演示，不代表设备物理停转。</li>
+    </ol>
+  </div>
+
+  <div class="card note">
+    <b>注意（教学示意，非现场操作建议）：</b>动画里的转速、油环转速比、油面高度都是为了讲清原理画的示意值，
+    不是任何设备的运行参数。本课不讲选型、维护和设定值；实际油位、油品、转速范围以设备制造商资料为准。
+  </div>
+
+  <div class="card src">
+    <b>来源与边界（公开出处，仅作原理核对）：</b><br>
+    SKF 公开文章说明了松套提油环悬在轴承旁、随轴转动并把油池中的油带到轴承的原理：
+    <a href="https://evolution.skf.com/en/bearing-housing-family-extended-with-model-suitable-for-oil-lubrication/">SKF Evolution 相关文章</a>。
+    RENK 官方 Type EF 页可作滑动轴承产品背景，本课示意不是该产品结构：
+    <a href="https://www.renk.com/en/products/slide-bearings/e-bearings/type-ef">RENK Type EF</a>。
+    专利 US5199797A 只对应槽式导向的具体结构例，不能泛化为所有油环布置：
+    <a href="https://patents.google.com/patent/US5199797A/en">US5199797A 原文</a>。<br>
+    <span class="muted">本页文字、代码与图形均为原创绘制，未分发第三方图文；油环与轴瓦轴向并排仅为教学示例位置。</span>
+  </div>
+
+  <p class="muted">原创中文交互小课 · 假设：水平轴、油环松套在轴上且下部能浸入油池、油能附着在环面；超出此范围的工况不在本课讨论内。</p>
+</div>
+
+<script>
+(function () {
+  var CX_S = 330, CY_S = 185, R_S = 54;      // 轴心
+  var CX_R = 330, CY_R = 200, R_R = 78;      // 油环圆心（松套下垂，中心在轴心下方）
+  var state = 'run';                          // run | stop | low
+  var playing = true;
+  var speed = 1;
+  var shaftAngle = 0, ringAngle = 0;
+  var last = null;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var shaftG = $('shaftG'), ringG = $('ringG'), oilDots = $('oilDots'), drips = $('drips');
+  var oilPool = $('oilPool'), oilSurface = $('oilSurface');
+  var statusEl = $('status'), explainEl = $('explain');
+
+  // 油环上的油滴：8 颗，分布在环上
+  var DOT_N = 8, dots = [];
+  for (var i = 0; i < DOT_N; i++) {
+    var c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    c.setAttribute('r', '5.5');
+    oilDots.appendChild(c); dots.push(c);
+  }
+  // 回流滴：3 颗，从环面两侧落回油池
+  var DRIP_N = 3, dripEls = [], dripPhase = [0, 0.33, 0.66];
+  var dripX = [392, 420, 268];
+  for (var j = 0; j < DRIP_N; j++) {
+    var d = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    d.setAttribute('r', '4.5');
+    drips.appendChild(d); dripEls.push(d);
+  }
+
+  var EXPLAIN = {
+    run: '<b>转动供油中：</b>轴转起来，靠接触摩擦带着油环一起转。油环下部浸在油池里，沾了油转上来，' +
+         '在顶部把油交给轴颈，油顺着轴流进轴承间隙；多余的油滴回油池。只要轴在转、油面够得着油环，供油就不停。',
+    stop: '<b>停转：</b>轴停了，油环没有动力，也跟着停下来，不再带油。轴承里只剩原来那一点油，' +
+          '所以停转后不再带来新油——这不等于轴承瞬间完全失润，间隙里还留有余油；油环供油完全依赖轴在转。',
+    low: '<b>油面未接触油环：</b>油池油面降到油环底部以下，油环空转，沾不到油，轴承得不到新油。' +
+         '这说明供油的前提是油面要够到油环下部；油面一低，环转得再好也没用。'
+  };
+  var STATUS = {
+    run: '状态：转动供油中 —— 油环正把油带到轴颈。',
+    stop: '状态：停转 —— 油环不动，不供油。',
+    low: '状态：油面未接触油环 —— 油环空转，不带油。'
+  };
+
+  function setOilLevel(y) {
+    oilPool.setAttribute('y', y);
+    oilPool.setAttribute('height', 430 - y);
+    oilSurface.setAttribute('y1', y);
+    oilSurface.setAttribute('y2', y);
+  }
+
+  function render() {
+    shaftG.setAttribute('transform', 'rotate(' + shaftAngle + ' ' + CX_S + ' ' + CY_S + ')');
+    ringG.setAttribute('transform', 'rotate(' + ringAngle + ' ' + CX_R + ' ' + CY_R + ')');
+    var showOil = (state === 'run' && playing);
+    oilDots.style.display = showOil ? '' : 'none';
+    drips.style.display = showOil ? '' : 'none';
+    $('supplyFilm').style.display = showOil ? '' : 'none';
+    if (showOil) {
+      for (var i = 0; i < DOT_N; i++) {
+        var a = (ringAngle + i * (360 / DOT_N)) * Math.PI / 180;
+        dots[i].setAttribute('cx', CX_R + R_R * Math.cos(a));
+        dots[i].setAttribute('cy', CY_R + R_R * Math.sin(a));
+      }
+      for (var j = 0; j < DRIP_N; j++) {
+        var p = (performance.now() / 1400 + dripPhase[j]) % 1;
+        dripEls[j].setAttribute('cx', dripX[j]);
+        dripEls[j].setAttribute('cy', 250 + p * 130);
+        dripEls[j].setAttribute('opacity', 1 - p * 0.7);
+      }
+    }
+  }
+
+  function applyState() {
+    $('btnRun').classList.toggle('active', state === 'run');
+    $('btnStop').classList.toggle('active', state === 'stop');
+    $('btnLow').classList.toggle('active', state === 'low');
+    statusEl.textContent = STATUS[state];
+    explainEl.innerHTML = EXPLAIN[state];
+    setOilLevel(state === 'low' ? 312 : 272);
+    $('btnPlay').textContent = playing ? '暂停' : '播放';
+    render();
+  }
+
+  function setState(s) { state = s; applyState(); }
+
+  $('btnRun').addEventListener('click', function () { setState('run'); });
+  $('btnStop').addEventListener('click', function () { setState('stop'); });
+  $('btnLow').addEventListener('click', function () { setState('low'); });
+  $('btnPlay').addEventListener('click', function () {
+    playing = !playing; last = null; applyState();
+  });
+  $('btnReset').addEventListener('click', function () {
+    shaftAngle = 0; ringAngle = 0; state = 'run'; playing = true; speed = 1;
+    $('speed').value = 1; $('speedVal').textContent = '1×'; last = null; applyState();
+  });
+  $('speed').addEventListener('input', function () {
+    speed = parseFloat(this.value); $('speedVal').textContent = this.value + '×';
+  });
+
+  function advance(dt) {
+    if (playing && state !== 'stop') {
+      shaftAngle = (shaftAngle + dt * 60 * speed) % 360;
+      ringAngle = (ringAngle + dt * 24 * speed) % 360;   // 油环转得比轴慢（示意比）
+      render();
+    }
+  }
+
+  function tick(t) {
+    if (last === null) last = t;
+    var dt = Math.min((t - last) / 1000, 0.1); last = t;
+    advance(dt);
+    requestAnimationFrame(tick);
+  }
+
+  // 初始状态：支持 #state-stop / #state-low 直接进对应状态；#autotest 跑自检
+  if (location.hash === '#state-stop') state = 'stop';
+  if (location.hash === '#state-low') state = 'low';
+  applyState();
+  requestAnimationFrame(tick);
+
+  if (location.hash === '#autotest') {
+    var results = [];
+    function check(name, ok) { results.push((ok ? 'PASS' : 'FAIL') + ': ' + name); }
+    var a0 = shaftAngle;   // 载入瞬间角度为 0；直接单步推进模型验证角度前进（不依赖无头环境的帧调度）
+    advance(0.5);
+    setTimeout(function () {
+      setTimeout(function () {
+        check('转动时轴角度在前进', shaftAngle !== a0);
+        check('转动时油滴可见', oilDots.style.display !== 'none');
+        setState('stop');
+        check('停转状态文案', statusEl.textContent.indexOf('停转') !== -1);
+        check('停转时油滴隐藏', oilDots.style.display === 'none');
+        setState('low');
+        check('低油面时油池顶边 y=312', oilPool.getAttribute('y') === '312');
+        check('低油面状态文案', statusEl.textContent.indexOf('未接触') !== -1);
+        setState('run');
+        $('btnPlay').click();
+        check('暂停后按钮变播放', $('btnPlay').textContent === '播放');
+        $('btnPlay').click();
+        check('再点恢复暂停文案', $('btnPlay').textContent === '暂停');
+        $('btnReset').click();
+        check('复位回到转动状态', state === 'run' && shaftAngle === 0 && ringAngle === 0);
+        check('复位后油面回到 272', oilPool.getAttribute('y') === '272');
+        var passed = results.filter(function (r) { return r.indexOf('PASS') === 0; }).length;
+        var el = $('selftest');
+        el.style.display = 'block';
+        el.textContent = 'SELFTEST: ' + passed + '/' + results.length + ' PASS\n' + results.join('\n');
+        document.title = 'SELFTEST ' + passed + '/' + results.length + ' · ' + document.title;
+      }, 400);
+    }, 300);
+  }
+})();
+</script>
+</body>
+</html>
