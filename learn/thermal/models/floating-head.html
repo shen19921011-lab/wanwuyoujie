@@ -1,0 +1,41 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>浮头往哪移？｜浮头式换热器 · 二维原理练习</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:700px;padding:18px;background:#edf3f4;color:#17374b;font:16px/1.65 system-ui}header,section{padding:18px;border-radius:16px;margin-bottom:12px;background:white}header{background:#133b50;color:white}h1,h2,p{margin:6px 0}h1{font-size:25px}h2{font-size:18px}small{color:#b7e8df}b{color:#006c61}label{display:block;margin:12px 0}select,button{display:block;width:100%;font:inherit;border:1px solid #829ca9;border-radius:9px;padding:10px;background:white;color:inherit}button{background:#00695f;color:white;font-weight:bold;cursor:pointer}button:disabled{background:#536978}summary{cursor:pointer}footer{font-size:14px;overflow-wrap:anywhere}#check{border-left:4px solid #008071}
+</style>
+<header><small>设备导学　/　浮头式换热器　·　二维原理练习</small><h1>两边都伸长，浮头就一定往外移吗？</h1>先认两端，再预测。所有方向都相对壳体，以固定管板为共同起点。</header>
+<section><h2>01　沿管束找两端</h2><p>左端固定管板把管束与壳体固定在一起。右侧浮头管板和浮头盖可随管束相对壳体轴向移动；最右侧壳体封头属于壳体。下图是位置示意，不是设备图纸。</p>
+<svg viewBox="0 0 420 160" role="img" aria-labelledby="diagram-title diagram-desc" style="display:block;width:100%;height:auto;background:#f3faf8;border-radius:10px">
+<title id="diagram-title">左端固定、右侧浮头可相对移动</title>
+<desc id="diagram-desc">蓝色外框为壳体，左端蓝色竖线是共享固定端；中间两根绿色线代表管束，右端绿色弧线代表可左右相对移动的浮头。</desc>
+<path d="M64 51H348Q376 51 376 80T348 110H64Z" fill="#e3eff5" stroke="#1d4e68" stroke-width="4"/>
+<path d="M70 64H296M70 96H296M296 60V100M296 63Q325 63 325 80T296 97" fill="none" stroke="#087565" stroke-width="4"/>
+<path d="M70 46V115" stroke="#1d4e68" stroke-width="7"/>
+<path d="M275 129H335M275 129L283 124M275 129L283 134M335 129L327 124M335 129L327 134" stroke="#087565" stroke-width="2" fill="none"/>
+<g font-family="system-ui,sans-serif" font-size="14" fill="#17374b"><text x="34" y="34">共同固定端</text><text x="161" y="87">管束</text><text x="291" y="34">壳体封头</text><text x="250" y="151">浮头可相对移动</text></g></svg></section>
+<section><h2>02　预测哪一端容纳伸长差</h2>
+<p>设定一个虚构例子。管束和壳体计算长度均为 3 m，线膨胀系数相同。参考温度 20 ℃，壳体平均温度始终为 80 ℃。三组各自从参考状态算起。</p>
+<form id="choices" autocomplete="off">
+<label>相对位移由哪里容纳？<select required><option value="">选择位置</option><option>固定管板端</option><option>浮头管板端</option><option>两端平分</option></select></label>
+<div id="cases"></div>
+<p>再用一句话解释：如果另一端也和壳体固定，伸长差还能自由释放吗？</p>
+<button id="submitAnswer">提交预测，核对计算</button></form></section>
+<section id="check" hidden tabindex="-1"><h2>03　用计算核对</h2>
+<p>按自由线膨胀计算：每一侧的伸长量等于线膨胀系数 × 长度 × 温升。以下相对位移为管束伸长减壳体伸长，正值表示从固定端向外。</p>
+<p id="where"></p><p>固定管板与壳体相连，作为共同起点。浮头管板没有固定在壳体上，能与浮头盖一起沿轴向相对壳体移动。壳体后端封头随壳体，不能把它当成浮头盖。</p>
+<div id="results"></div>
+<p><b>解释约束</b>　再想象把两端都固定。若两端都约束且没有其他补偿，管束和壳体就不能各自按自由伸长量伸长。有伸长差时，约束会引起温差应力。零差只表示这项差值为零，不能据此断定设备没有应力。</p>
+<button id="retry">清空预测，再讲一遍</button></section>
+<footer><details><summary>示例参数与边界</summary>共同起点为固定管板。两侧长度均设为 3 m、线膨胀系数均设为 12×10⁻⁶ /K。三组工况虚构，二维图为原创示意，不按比例绘制。此页只有热膨胀概念练习，不含三维模型、结构设计或现场操作指导。</details><p><a href="../../catalog/">返回课程目录</a></p></footer>
+<script>
+const $=id=>document.getElementById(id), rows=[[120,'3.60','+1.44','远离固定端'],[80,'2.16','0.00','相对不动'],[40,'0.72','−1.44','靠近固定端']];
+$('cases').innerHTML=rows.map(([t])=>'<label>管束平均温度 '+t+' ℃ · 相对壳体<select required><option value="">选择方向</option><option>远离固定端</option><option>相对不动</option><option>靠近固定端</option></select></label>').join('');
+const all=[...document.querySelectorAll('select')];
+function mark(i,k){return all[i].selectedIndex===k?'吻合':'再看一次'}
+$('choices').onsubmit=e=>{
+e.preventDefault();if(all.some(a=>!a.selectedIndex))return;
+$('where').textContent=mark(0,2)+' · 容纳位置在浮头管板端。';
+$('results').innerHTML=rows.map(([t,x,d,m],i)=>'<p><b>'+t+' ℃　'+mark(i+1,i+1)+'</b><br>管束伸长 '+x+' mm，减去壳体伸长 2.16 mm，相对位移为 '+d+' mm，'+m+'。</p>').join('')+'<p>40 ℃ 这一组，管束本身仍伸长，只是壳体伸得更多。</p>';
+all.forEach(a=>a.disabled=true);$('submitAnswer').disabled=true;$('check').hidden=false;$('check').focus()
+};
+$('retry').onclick=()=>{all.forEach(a=>{a.disabled=false;a.selectedIndex=0});$('submitAnswer').disabled=false;$('check').hidden=true;all[0].focus()}
+</script></html>
