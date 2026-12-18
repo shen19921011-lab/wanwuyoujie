@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANI-RAD-01 V1.1｜对流与辐射：固定表面两项热流比较</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:#f4f6f8;color:#1c2733;line-height:1.6}
+.wrap{max-width:960px;margin:0 auto;padding:16px 14px 40px}
+h1{font-size:22px;margin:8px 0 2px}
+h2{font-size:18px;border-left:4px solid #0b6fa4;padding-left:8px;margin:28px 0 10px}
+h3{font-size:16px;margin:16px 0 6px}
+.sub{color:#55606c;font-size:14px}
+.card{background:#fff;border:1px solid #dbe2e8;border-radius:10px;padding:14px 16px;margin:12px 0}
+.warn{background:#fff8e6;border:1px solid #e8c96a;border-radius:10px;padding:12px 16px;margin:12px 0;font-size:14px}
+.note{font-size:13px;color:#55606c}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:640px){.grid{grid-template-columns:1fr}}
+label{display:block;font-size:14px;margin:10px 0 2px}
+input[type=range]{width:100%}
+input[type=number]{width:110px;padding:4px 6px;font-size:15px}
+.val{font-weight:700;color:#0b6fa4}
+button{padding:7px 12px;margin:4px 6px 4px 0;font-size:14px;border:1px solid #0b6fa4;background:#fff;color:#0b6fa4;border-radius:6px;cursor:pointer}
+button:hover{background:#e8f3fa}
+button.primary{background:#0b6fa4;color:#fff}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid #dbe2e8;padding:6px 8px;text-align:left}
+th{background:#eef3f7}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.pos{color:#0a7a3d;font-weight:700}
+.neg{color:#b3261e;font-weight:700}
+.zero{color:#55606c;font-weight:700}
+.bar-row{margin:10px 0}
+.bar-label{font-size:14px;margin-bottom:2px}
+.bar-track{position:relative;height:22px;background:#eef1f4;border:1px solid #dbe2e8;border-radius:4px;overflow:hidden}
+.bar-fill{position:absolute;top:0;bottom:0;background:#0b6fa4}
+.bar-fill.negfill{background:#b3261e}
+.bar-zero{position:absolute;left:50%;top:0;bottom:0;width:2px;background:#98a4ae}
+.bar-scale{font-size:12px;color:#55606c}
+svg{display:block;max-width:100%;height:auto;margin:0 auto}
+.quiz-q{margin:10px 0}
+.quiz-a{display:none;background:#eef7ee;border:1px solid #b9d9b9;border-radius:6px;padding:8px 10px;margin-top:4px;font-size:14px}
+#selfcheck li{font-size:14px}
+.pass{color:#0a7a3d;font-weight:700}
+.fail{color:#b3261e;font-weight:700}
+#msg{color:#b3261e;font-size:14px;min-height:20px}
+code{background:#eef1f4;padding:1px 4px;border-radius:3px;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<p class="note"><a href="../../catalog/index.html">← 返回课程目录</a></p>
+<h1>ANI-RAD-01 V1.1｜对流与辐射：固定表面两项热流比较</h1>
+<p class="sub">只讲一个外定温度的简化表面，分别向空气对流、向大等温环境净辐射。面向炼油 / 石化装置操作人员，只做原理教学。</p>
+
+<div class="warn"><b>教学声明（先读）：</b>全部常数与条件均为<b>虚构教学值</b>，不是任何真实设备的数据；表面温度由外部给定（外定温度），本模块不算表面温度怎么来，也不算温度随时间变化；不给选型、真实热通量或现场操作建议。表面面积固定为 A = 1.00 m²，不可调——本模块只比较<b>同一固定表面</b>的两项热流。</div>
+
+<div class="card">
+<h2 style="margin-top:0">1．模型与公式</h2>
+<p>表面温度 T<sub>s</sub>（外定），空气温度 T<sub>a</sub>，辐射环境温度 T<sub>r</sub>（大等温环境）。空气与辐射环境的温度<b>分开给</b>，可以不同。</p>
+<table>
+<tr><th>项</th><th>公式</th><th>符号约定</th></tr>
+<tr><td>对流热流 q<sub>conv</sub></td><td>q<sub>conv</sub> = h·A·(T<sub>s</sub> − T<sub>a</sub>)</td><td>正值 = 表面向空气散热</td></tr>
+<tr><td>净辐射热流 q<sub>rad</sub></td><td>q<sub>rad</sub> = ε·σ·A·(T<sub>s,K</sub><sup>4</sup> − T<sub>r,K</sub><sup>4</sup>)</td><td>正值 = 表面向环境净辐射散热</td></tr>
+<tr><td>合计 q<sub>tot</sub></td><td>q<sub>tot</sub> = q<sub>conv</sub> + q<sub>rad</sub></td><td>正值 = 表面总散热；负值 = 表面总吸热</td></tr>
+</table>
+<p class="note">幂次必须用<b>绝对温标 K</b>：T<sub>K</sub> = T<sub>°C</sub> + 273.15。用 °C 直接算四次方是错的（见自测题）。σ = 5.670374419×10<sup>−8</sup> W/(m²·K⁴)（斯特藩–玻尔兹曼常数）。辐射式是<b>漫灰表面面向大等温环境</b>的近似：表面发射率 ε 在本模型中取与波长、方向无关的常数，环境各处同温、包围表面、自身辐射按黑体计；不讲角系数、不讲气体辐射、不讲多次反射。</p>
+<p class="note">固定常数：A = 1.00 m²（固定表面）。可调：h（对流换热系数，W/(m²·K)）、ε（发射率，无量纲，0–1）。h 与 ε 都是虚构教学值；取 0 仅用于单独关闭相应项的教学边界。</p>
+</div>
+
+<div class="card">
+<h2 style="margin-top:0">2．调一调（滑块 / 数字框联动）</h2>
+<div class="grid">
+<div>
+<label>表面温度 T<sub>s</sub>：<span class="val" id="v-Ts">80</span> °C（<span id="v-TsK">353.15</span> K）</label>
+<input type="range" id="in-Ts" min="-20" max="200" step="0.0001" value="80">
+<input type="number" id="num-Ts" min="-20" max="200" step="0.0001" value="80"> °C
+<label>空气温度 T<sub>a</sub>：<span class="val" id="v-Ta">25</span> °C</label>
+<input type="range" id="in-Ta" min="0" max="40" step="0.0001" value="25">
+<input type="number" id="num-Ta" min="0" max="40" step="0.0001" value="25"> °C
+<label>辐射环境温度 T<sub>r</sub>：<span class="val" id="v-Tr">25</span> °C（与 T<sub>a</sub> 分开）</label>
+<input type="range" id="in-Tr" min="0" max="80" step="0.0001" value="25">
+<input type="number" id="num-Tr" min="0" max="80" step="0.0001" value="25"> °C
+</div>
+<div>
+<label>对流系数 h：<span class="val" id="v-h">10</span> W/(m²·K)</label>
+<input type="range" id="in-h" min="0" max="50" step="0.1" value="10">
+<input type="number" id="num-h" min="0" max="50" step="0.1" value="10"> W/(m²·K)
+<label>发射率 ε：<span class="val" id="v-e">0.850</span>（无量纲）</label>
+<input type="range" id="in-e" min="0" max="1" step="0.001" value="0.85">
+<input type="number" id="num-e" min="0" max="1" step="0.001" value="0.85">
+<p class="note">面积 A = 1.00 m²（固定）；σ = 5.670374419×10<sup>−8</sup> W/(m²·K⁴)。</p>
+<p class="note">数字框与滑块使用相同格点：温度 0.0001 °C、h 为 0.1 W/(m²·K)、ε 为 0.001。数字框提交非格点值会拒绝而不舍入；细调建议使用数字框。</p>
+<p id="msg" role="alert"></p>
+</div>
+</div>
+<p>
+<button class="primary" id="btn-default">默认工况</button>
+<button id="btn-iso">等温零项</button>
+<button id="btn-eps0">发射率为零</button>
+<button id="btn-conv0">对流为零</button>
+<button id="btn-opp">异号示例</button>
+<button id="btn-solve">求合计为零的 T<sub>s</sub></button>
+</p>
+<p class="note">预设说明：等温零项 T<sub>s</sub>=T<sub>a</sub>=T<sub>r</sub>=25 °C；发射率为零 ε=0（其余默认）；对流为零 T<sub>s</sub>=T<sub>a</sub>=25 °C、T<sub>r</sub>=60 °C（只剩辐射）；异号示例 T<sub>s</sub>=30、T<sub>a</sub>=10、T<sub>r</sub>=60 °C；求解先二分计算连续根，再写入最近的 0.0001 °C 格点并显示该点的实际残差；两项本身都为零不称为相抵。</p>
+</div>
+
+<div class="card">
+<h2 style="margin-top:0">3．结果（符号第一，数值第二）</h2>
+<table>
+<tr><th>量</th><th class="num">数值</th><th>读法</th></tr>
+<tr><td>对流热流 q<sub>conv</sub> = hA(T<sub>s</sub>−T<sub>a</sub>)</td><td class="num" id="o-qc">—</td><td id="t-qc">—</td></tr>
+<tr><td>净辐射热流 q<sub>rad</sub> = εσA(T<sub>s,K</sub><sup>4</sup>−T<sub>r,K</sub><sup>4</sup>)</td><td class="num" id="o-qr">—</td><td id="t-qr">—</td></tr>
+<tr><td>合计 q<sub>tot</sub> = q<sub>conv</sub> + q<sub>rad</sub></td><td class="num" id="o-qt">—</td><td id="t-qt">—</td></tr>
+<tr><td>表面绝对温度 T<sub>s,K</sub></td><td class="num" id="o-TsK">—</td><td>辐射四次方用此温度</td></tr>
+<tr><td>|q<sub>rad</sub>| / |q<sub>conv</sub>|（本页仅在两项同号且均非零时比较）</td><td class="num" id="o-ratio">—</td><td id="t-ratio">—</td></tr>
+</table>
+<p id="cancel-note" class="note"></p>
+<div id="bars">
+<div class="bar-row">
+<div class="bar-label">对流 q<sub>conv</sub>：<span id="bar-qc-text">—</span></div>
+<div class="bar-track"><div class="bar-zero"></div><div class="bar-fill" id="bar-qc"></div></div>
+</div>
+<div class="bar-row">
+<div class="bar-label">辐射 q<sub>rad</sub>：<span id="bar-qr-text">—</span></div>
+<div class="bar-track"><div class="bar-zero"></div><div class="bar-fill" id="bar-qr"></div></div>
+</div>
+<p class="bar-scale" id="bar-note">条形：中线为零，向右为正（散热）、向左为负（吸热）。</p>
+</div>
+</div>
+
+<div class="card">
+<h2 style="margin-top:0">4．示意图（箭头只示方向，不按比例）</h2>
+<svg id="diagram" viewBox="0 0 640 300" role="img" aria-label="表面对流与辐射方向示意图">
+<rect x="170" y="150" width="300" height="36" fill="#8a97a3" stroke="#55606c"/>
+<text x="320" y="173" text-anchor="middle" font-size="15" fill="#fff">固定表面　T_s（外定）　A = 1.00 m²</text>
+<text x="320" y="205" text-anchor="middle" font-size="13" fill="#55606c">上方：空气 T_a（对流）　·　周围：大等温环境 T_r（辐射）</text>
+<g id="conv-out" fill="#0b6fa4"><text x="200" y="120" text-anchor="middle" font-size="13">对流 ↑ 散热</text><text x="320" y="120" text-anchor="middle" font-size="13">↑</text><text x="440" y="120" text-anchor="middle" font-size="13">↑</text></g>
+<g id="conv-in" fill="#b3261e" style="display:none"><text x="200" y="120" text-anchor="middle" font-size="13">对流 ↓ 吸热</text><text x="320" y="120" text-anchor="middle" font-size="13">↓</text><text x="440" y="120" text-anchor="middle" font-size="13">↓</text></g>
+<g id="conv-zero" style="display:none"><text x="320" y="120" text-anchor="middle" font-size="13" fill="#55606c">对流 = 0（h = 0 或 T_s = T_a）</text></g>
+<g id="rad-out" fill="#7a5a00"><text x="120" y="90" text-anchor="middle" font-size="13">辐射 ∿ 散热</text><text x="520" y="90" text-anchor="middle" font-size="13">辐射 ∿ 散热</text></g>
+<g id="rad-in" fill="#b3261e" style="display:none"><text x="120" y="90" text-anchor="middle" font-size="13">辐射 ∿ 吸热</text><text x="520" y="90" text-anchor="middle" font-size="13">辐射 ∿ 吸热</text></g>
+<g id="rad-zero" style="display:none"><text x="320" y="90" text-anchor="middle" font-size="13" fill="#55606c">辐射 = 0（ε = 0，或 T_s,K = T_r,K，无箭头）</text></g>
+<text x="320" y="250" text-anchor="middle" font-size="13" fill="#55606c">箭头长度固定，只表示方向；大小只看第 3 节的数字。</text>
+<text x="320" y="272" text-anchor="middle" font-size="13" fill="#55606c">两项符号相反时，第 3 节不画误导性的合计比例条，只分别报告数值与符号。</text>
+</svg>
+</div>
+
+<div class="card">
+<h2 style="margin-top:0">5．要记住的四件事</h2>
+<ol>
+<li><b>相等温度，项为零：</b>T<sub>s</sub>=T<sub>a</sub> 时对流项为零；T<sub>s</sub>=T<sub>r</sub>（用 K 比较）时辐射项为零；三者都相等时两项全为零。</li>
+<li><b>发射率为零，辐射为零：</b>ε=0 时 q<sub>rad</sub>=0，不管温度差多大；对流不受 ε 影响。</li>
+<li><b>正负看温差方向：</b>表面比环境热，项为正（散热）；比环境冷，项为负（吸热）。对流看 T<sub>s</sub>−T<sub>a</sub>，辐射看 T<sub>s,K</sub><sup>4</sup>−T<sub>r,K</sub><sup>4</sup>。</li>
+<li><b>两项可以相抵：</b>仅当 h&gt;0、ε&gt;0 且 T<sub>a</sub> 与 T<sub>r</sub> 分居 T<sub>s</sub> 两侧时，两项异号且非零；若 q<sub>conv</sub>=−q<sub>rad</sub>，合计为零，表面既不净散热也不净吸热（仍是外定温度，不算它会怎么变）。</li>
+</ol>
+<p class="note">辐射随温度升得比对流快：对流与温差成正比，辐射与绝对温度的四次方之差成正比。温度越高，同样温差下辐射项占比越大——但这只是本虚构算例的趋势，不代表任何真实设备的热流。</p>
+</div>
+
+<div class="card">
+<h2 style="margin-top:0">6．本模块不讲什么</h2>
+<ul>
+<li>不讲导热（ANI-INS-01 圆筒导热的内容）：没有傅里叶定律、没有热阻串联、没有温度分布。</li>
+<li>不讲换热器 UA / LMTD（ANI-HT-01 的内容）：没有总传热系数、没有对数平均温差、没有污垢热阻。</li>
+<li>不讲 h、ε 怎么查、怎么测、怎么选；不讲真实热通量、保温选型、设备散热核算与现场操作。</li>
+<li>不算瞬态：没有时间、没有热容、没有温度变化过程；表面温度始终是外部给定的。</li>
+</ul>
+</div>
+
+<div class="card">
+<h2 style="margin-top:0">7．页面自检（加载时自动运行）</h2>
+<p id="selfcheck-summary">运行中……</p>
+<ol id="selfcheck"></ol>
+</div>
+
+<div class="card">
+<h2 style="margin-top:0">8．自测题（点问题显示答案）</h2>
+<div class="quiz-q"><button class="q-btn" data-a="a1">Q1．T<sub>s</sub>=80 °C、T<sub>r</sub>=25 °C，辐射四次方应该用哪两个数？</button>
+<div class="quiz-a" id="a1">用绝对温度：353.15 K 与 298.15 K，即 353.15<sup>4</sup> − 298.15<sup>4</sup>。直接用 80<sup>4</sup> − 25<sup>4</sup> 是错的，量级全错。</div></div>
+<div class="quiz-q"><button class="q-btn" data-a="a2">Q2．ε=0、T<sub>s</sub>=150 °C 时，辐射项是多少？对流项受影响吗？</button>
+<div class="quiz-a" id="a2">辐射项为 0（ε=0 乘掉一切）。对流项不受 ε 影响，只看 h、A、T<sub>s</sub>−T<sub>a</sub>。</div></div>
+<div class="quiz-q"><button class="q-btn" data-a="a3">Q3．T<sub>s</sub>=30 °C、T<sub>a</sub>=10 °C、T<sub>r</sub>=60 °C 时，两项符号如何？合计一定是正的吗？</button>
+<div class="quiz-a" id="a3">在 h&gt;0、ε&gt;0 时，对流为正（30&gt;10），辐射为负（30&lt;60）。合计可正可负，看两项数值大小；本页异号示例中合计 +13.33 W（见例题 E5），换一组 h、ε 就可能变号。</div></div>
+</div>
+
+<p class="note">ANI-RAD-01 V1.1 · 单文件离线 HTML，无外部运行依赖 · 全部数值为虚构教学值 · 不公开、不上站 · 参考与例题见同包 lecture-notes.md / worked-examples.md / references.md</p>
+</div>
+
+<div class="card"><h2 style="margin-top:0">来源与边界</h2><p class="note">本页为原创自包含教学页，无外部依赖。对流式为牛顿冷却定律、净辐射式为漫灰表面面向大等温环境的传热学标准形式，σ 取 CODATA 精确值；辐射假设背景参考 NASA Passive Thermal Control Engineering Guidebook（NTRS 20220006584），未复制其数值、图表或案例。全部工况为虚构教学值，不用于设备选型、热通量估计或现场操作。</p></div>
+<script>
+"use strict";
+var SIGMA = 5.670374419e-8, A = 1.00;
+var RANGES = {Ts:[-20,200], Ta:[0,40], Tr:[0,80], h:[0,50], e:[0,1]};
+var last = {Ts:80, Ta:25, Tr:25, h:10, e:0.85};
+var DIGITS = {Ts:4, Ta:4, Tr:4, h:1, e:3};
+
+function $(id){ return document.getElementById(id); }
+function fmt(x, d){ return (Math.abs(x) < 0.005 && x !== 0 ? x.toExponential(2) : x.toFixed(d === undefined ? 2 : d)); }
+function signText(q, name){
+  if (q === 0) return name + "为 0（该项无净热流）";
+  return q > 0 ? name + "为正：表面向外散热" : name + "为负：表面向内吸热";
+}
+function calc(s){
+  var TsK = s.Ts + 273.15, TrK = s.Tr + 273.15;
+  var qc = s.h * A * (s.Ts - s.Ta);
+  var qr = s.e * SIGMA * A * (Math.pow(TsK, 4) - Math.pow(TrK, 4));
+  return {TsK: TsK, TrK: TrK, qc: qc, qr: qr, qt: qc + qr};
+}
+function cls(q){ return q === 0 ? "zero" : (q > 0 ? "pos" : "neg"); }
+function isOpposing(r){ return (r.qc > 0 && r.qr < 0) || (r.qc < 0 && r.qr > 0); }
+function signedText(q, detailed){
+  return (q > 0 ? "+" : "") + (detailed && q !== 0 && Math.abs(q) < 0.01 ? q.toExponential(5) : fmt(q));
+}
+// A conservative floating-point scale indicator, not a physical zero or grid tolerance.
+function roundoffScale(s, r){
+  return 64 * Number.EPSILON * (
+    s.h * A * (Math.abs(s.Ts) + Math.abs(s.Ta)) +
+    s.e * SIGMA * A * (Math.pow(r.TsK, 4) + Math.pow(r.TrK, 4)));
+}
+function inputText(k, v){ return Number(v).toFixed(DIGITS[k]); }
+function show(id, on){ $(id).style.display = on ? "" : "none"; }
+
+function render(){
+  var r = calc(last);
+  ["Ts","Ta","Tr","h","e"].forEach(function(k){ $("v-"+k).textContent = inputText(k,last[k]); });
+  $("v-TsK").textContent = r.TsK.toFixed(4);
+  var qcEl = $("o-qc"), qrEl = $("o-qr"), qtEl = $("o-qt");
+  qcEl.textContent = signedText(r.qc, false) + " W"; qcEl.className = "num " + cls(r.qc);
+  qrEl.textContent = signedText(r.qr, false) + " W"; qrEl.className = "num " + cls(r.qr);
+  qtEl.textContent = signedText(r.qt, true) + " W"; qtEl.className = "num " + cls(r.qt);
+  $("t-qc").textContent = signText(r.qc, "对流项");
+  $("t-qr").textContent = signText(r.qr, "辐射项");
+  var opp = isOpposing(r), bothZero = r.qc === 0 && r.qr === 0;
+  $("o-TsK").textContent = r.TsK.toFixed(4) + " K";
+  if (bothZero) {
+    $("t-qt").textContent = "两项各自为零，合计为零；不是两项相抵。";
+  } else if (opp && r.qt === 0) {
+    $("t-qt").textContent = "两项异号且非零；本次计算合计为 0（相抵）。";
+  } else {
+    $("t-qt").textContent = signText(r.qt, "合计");
+  }
+  if (opp || r.qc === 0 || r.qr === 0) {
+    $("o-ratio").textContent = "—"; $("t-ratio").textContent = "两项异号或至少一项为零：不比比例，只比数值与符号";
+  } else {
+    $("o-ratio").textContent = (Math.abs(r.qr) / Math.abs(r.qc)).toPrecision(3);
+    $("t-ratio").textContent = "同号：比较两项的绝对值比。";
+  }
+  $("cancel-note").textContent = opp
+    ? (r.qt === 0 ? "相抵时两项仍在换热。"
+      : "两项异号且非零，但本次计算合计为 " + signedText(r.qt, true) + " W，不是精确相抵。"
+        + (Math.abs(r.qt) <= roundoffScale(last, r) ? " 此差值在浮点舍入量级，不能据此判定物理净热流方向。" : ""))
+    : "";
+  // 条形：同号（或一侧为零）按比例；异号只示方向、等长
+  var maxAbs = Math.max(Math.abs(r.qc), Math.abs(r.qr), 1);
+  function bar(q, el, txtEl){
+    var pct;
+    if (opp) { pct = 50; }
+    else { pct = Math.abs(q) / maxAbs * 50; }
+    var fill = $(el);
+    fill.style.width = pct + "%";
+    fill.style.left = q >= 0 ? "50%" : (50 - pct) + "%";
+    fill.className = "bar-fill" + (q < 0 ? " negfill" : "");
+    $(txtEl).textContent = signedText(q, false) + " W（" + (q === 0 ? "零" : (q > 0 ? "散热 →" : "← 吸热")) + "）";
+  }
+  bar(r.qc, "bar-qc", "bar-qc-text");
+  bar(r.qr, "bar-qr", "bar-qr-text");
+  $("bar-note").textContent = opp
+    ? "条形：两项符号相反——只示方向（等长），不按比例；大小只看上表数字。"
+    : "条形：中线为零，向右为正（散热）、向左为负（吸热）；同号时两条按同一比例画。";
+  // 示意图箭头：只示方向
+  show("conv-out", r.qc > 0); show("conv-in", r.qc < 0); show("conv-zero", r.qc === 0);
+  show("rad-out", r.qr > 0); show("rad-in", r.qr < 0); show("rad-zero", r.qr === 0);
+}
+
+function legalInput(k, raw){
+  var t = String(raw).trim();
+  if (!/^[+-]?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)$/.test(t)) return null;
+  var frac = (t.split(".")[1] || "").replace(/0+$/, "");
+  if (frac.length > DIGITS[k]) return null;
+  var v = Number(t);
+  if (!Number.isFinite(v) || v < RANGES[k][0] || v > RANGES[k][1]) return null;
+  return v === 0 ? 0 : v;
+}
+function setState(nv){
+  var next = {}, bad = [];
+  ["Ts","Ta","Tr","h","e"].forEach(function(k){
+    next[k] = legalInput(k,nv[k]);
+    if (next[k] === null) bad.push(k);
+  });
+  if (bad.length) {
+    $("msg").textContent = "输入不是有效十进制格点或超出范围（" + bad.join("、") + "）。没有舍入，已保留上次有效值。";
+    syncInputs(); return false;
+  }
+  last = next; $("msg").textContent = "";
+  syncInputs(); render(); return true;
+}
+function syncInputs(){
+  ["Ts","Ta","Tr","h","e"].forEach(function(k){
+    $("in-" + k).value = inputText(k,last[k]); $("num-" + k).value = inputText(k,last[k]);
+  });
+}
+["Ts","Ta","Tr","h","e"].forEach(function(k){
+  $("in-" + k).addEventListener("input", function(){
+    var nv = Object.assign({}, last); nv[k] = this.value; setState(nv);
+  });
+  $("num-" + k).addEventListener("change", function(){
+    var nv = Object.assign({}, last); nv[k] = this.value; setState(nv);
+  });
+});
+function preset(nv){ setState(nv); }
+$("btn-default").addEventListener("click", function(){ preset({Ts:80, Ta:25, Tr:25, h:10, e:0.85}); });
+$("btn-iso").addEventListener("click", function(){ preset({Ts:25, Ta:25, Tr:25, h:10, e:0.85}); });
+$("btn-eps0").addEventListener("click", function(){ preset({Ts:80, Ta:25, Tr:25, h:10, e:0}); });
+$("btn-conv0").addEventListener("click", function(){ preset({Ts:25, Ta:25, Tr:60, h:10, e:0.85}); });
+$("btn-opp").addEventListener("click", function(){ preset({Ts:30, Ta:10, Tr:60, h:10, e:0.85}); });
+$("btn-solve").addEventListener("click", function(){
+  if (last.h === 0 && last.e === 0) {
+    $("msg").textContent = "h 与 ε 都为零，两项在所有合法表面温度均为零，没有唯一根；未改动当前温度。";
+    return;
+  }
+  var root;
+  if (last.e === 0) root = last.Ta;
+  else if (last.h === 0) root = last.Tr;
+  else if (last.Ta === last.Tr) root = last.Ta;
+  else {
+    function f(Ts){ var s = Object.assign({}, last); s.Ts = Ts; return calc(s).qt; }
+    var lo = Math.min(last.Ta,last.Tr), hi = Math.max(last.Ta,last.Tr);
+    for (var i = 0; i < 70; i++) { var mid = (lo + hi) / 2; if (f(mid) > 0) hi = mid; else lo = mid; }
+    root = (lo + hi) / 2;
+  }
+  var Ts = Math.round(root * 10000) / 10000, nv = Object.assign({}, last);
+  nv.Ts = Ts;
+  if (!setState(nv)) return;
+  var r = calc(last);
+  if (r.qc === 0 && r.qr === 0) {
+    $("msg").textContent = "已写入 Ts = " + inputText("Ts", Ts) + " °C。两项各自为零（不是相抵），该点合计 0 W。";
+    return;
+  }
+  $("msg").textContent = "连续根约 " + root.toFixed(9) + " °C；已写入最近的 0.0001 °C 格点 Ts = "
+    + inputText("Ts",Ts) + " °C。该格点计算 q合计 = " + signedText(r.qt,true) + " W（显示值已舍入）。"
+    + (r.qt === 0 ? " 此计算结果为零。" : " 残差非零，不是精确相抵。")
+    + (r.qt !== 0 && Math.abs(r.qt) <= roundoffScale(last,r) ? " 该残差在浮点舍入量级。" : "");
+});
+
+document.querySelectorAll(".q-btn").forEach(function(b){
+  b.addEventListener("click", function(){
+    var a = $(b.getAttribute("data-a"));
+    a.style.display = a.style.display === "block" ? "none" : "block";
+  });
+});
+
+// ---- 页面自检（12 项）----
+function approx(a, b, tol){ return Math.abs(a - b) <= tol; }
+var SELFCHECKS = [
+  ["E1 默认：q_conv = 550.00 W", function(){ var r = calc({Ts:80, Ta:25, Tr:25, h:10, e:0.85}); return approx(r.qc, 550, 0.01); }],
+  ["E1 默认：q_rad = 368.80 W", function(){ var r = calc({Ts:80, Ta:25, Tr:25, h:10, e:0.85}); return approx(r.qr, 368.80, 0.01); }],
+  ["E1 默认：合计 918.80 W", function(){ var r = calc({Ts:80, Ta:25, Tr:25, h:10, e:0.85}); return approx(r.qt, 918.80, 0.01); }],
+  ["E2 等温：两项全为零", function(){ var r = calc({Ts:25, Ta:25, Tr:25, h:10, e:0.85}); return Math.abs(r.qc) < 1e-9 && Math.abs(r.qr) < 1e-9; }],
+  ["E3 ε=0：辐射为零，对流仍为 550 W", function(){ var r = calc({Ts:80, Ta:25, Tr:25, h:10, e:0}); return Math.abs(r.qr) < 1e-9 && approx(r.qc, 550, 0.01); }],
+  ["E4 对流为零：q_rad = −212.87 W", function(){ var r = calc({Ts:25, Ta:25, Tr:60, h:10, e:0.85}); return Math.abs(r.qc) < 1e-9 && approx(r.qr, -212.87, 0.01); }],
+  ["E5 异号：对流 +200 W、辐射 −186.67 W、合计 +13.33 W", function(){ var r = calc({Ts:30, Ta:10, Tr:60, h:10, e:0.85}); return approx(r.qc, 200, 0.01) && approx(r.qr, -186.67, 0.01) && approx(r.qt, 13.33, 0.01); }],
+  ["E6 相抵：Ts=18.65 °C 时合计 ≈ 0", function(){ var r = calc({Ts:18.65, Ta:0, Tr:50, h:10, e:0.9}); return Math.abs(r.qt) < 0.5; }],
+  ["E7 高温辐射为主：q_rad = 1301.41 W", function(){ var r = calc({Ts:150, Ta:25, Tr:25, h:5, e:0.95}); return approx(r.qr, 1301.41, 0.01); }],
+  ["E8 低温两项皆负：合计 −424.83 W", function(){ var r = calc({Ts:-10, Ta:20, Tr:20, h:10, e:0.85}); return approx(r.qt, -424.83, 0.01); }],
+  ["K 换算：80 °C = 353.15 K（不用 °C 算四次方）", function(){ return approx(80 + 273.15, 353.15, 1e-9) && !approx(Math.pow(80, 4), Math.pow(353.15, 4), 1); }],
+  ["符号规则：Ts<Ta 则对流为负；Ts<Tr 则辐射为负", function(){ var r = calc({Ts:10, Ta:25, Tr:40, h:10, e:0.85}); return r.qc < 0 && r.qr < 0; }]
+];
+function runSelfcheck(){
+  var passed = 0, ol = $("selfcheck"); ol.innerHTML = "";
+  SELFCHECKS.forEach(function(c){
+    var ok = false; try { ok = !!c[1](); } catch (e) { ok = false; }
+    if (ok) passed++;
+    var li = document.createElement("li");
+    li.innerHTML = '<span class="' + (ok ? "pass" : "fail") + '">' + (ok ? "通过" : "失败") + "</span>　" + c[0];
+    ol.appendChild(li);
+  });
+  $("selfcheck-summary").innerHTML = "自检结果：<b>" + passed + " / " + SELFCHECKS.length + "</b> 通过";
+  window.__RAD_SELFCHECK__ = {passed: passed, total: SELFCHECKS.length};
+}
+syncInputs();
+render();
+runSelfcheck();
+</script>
+</body>
+</html>
