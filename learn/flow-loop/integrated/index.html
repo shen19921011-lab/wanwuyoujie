@@ -1,0 +1,14 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>从热扰动到测温证据</title><style>*{box-sizing:border-box}body{max-width:780px;margin:auto;padding:2rem 1rem;font:17px/1.65 system-ui;color:#203a38;background:#f5f7f2}section{background:white;border-left:4px solid #438574;padding:1rem 1.4rem;margin:1rem 0}h1,h2{line-height:1.3}h2{font-size:1.25rem}textarea,select{display:block;width:100%;padding:.65rem;font:inherit;margin:.5rem 0}button,a{font:inherit;color:#07584b}button{padding:.4rem .8rem}output{display:block;color:#094f44;margin:.6rem 0}</style><main><h1>从热扰动到测温证据</h1><p>综合练习 · 三个原型各有自己的实验条件。按顺序完成，原页在新标签打开，回到本页可继续。所有判断仅适用于原套件的虚构条件，不能用于现场诊断。</p>
+<section><h2>1　先预测热入口升温后的变化</h2><label>热入口从 80 升到 90 °C，阀位固定。你预期冷侧流量和出口温度怎样变化？<textarea id="prediction"></textarea></label><button id="save">记录预测</button><output id="notice" aria-live="polite"></output><div id="route" hidden><a target="_blank" href="lessons/disturbance/index.html">打开热侧扰动，核对 A/B 读数</a></div></section>
+<div hidden id="later"><section><h2>2　对照恒阀与反馈</h2><p>进入热扰动模式，在相同扰动下对照两条轨迹。按原图步号分别找到阀位动作与测温响应，把两者的先后与你的预测对照。</p><a target="_blank" href="lessons/control/index.html">打开恒阀与反馈对照</a></section>
+<section><h2>3　用独立证据区分滞后</h2><p>转入原套件的开环阶跃实验。先看末端读数，再核对参考链是否独立、源时标是否与阶跃对齐。上一步的闭环步号不能移用到这里。</p><a target="_blank" href="lessons/lag/index.html">打开测温滞后证据实验</a></section>
+<section><h2>综合判断</h2><p>能否用上一步的反馈轨迹解释本步的慢响应？选择你实际核对的开环证据，再给出该证据允许的判断。</p><label>本次核对的记录<select id="e"><option value="">请选择</option><option value="display">仅末端曲线或同源转显</option><option value="unsynced">独立参考，源时标未对齐</option><option value="aligned">独立参考已对齐，n=2 读数 0.86 ±0.01</option></select></label><label>在原套件两候选中<select id="j"><option value="">请选择</option><option value="process">过程慢</option><option value="measure">测量慢</option><option value="unknown">证据不足</option></select></label><button id="submit">核对判断</button><output id="answer" aria-live="polite"></output></section></div><button id="reset">复位综合入口</button></main><script>
+const el=id=>document.getElementById(id);
+function gate(open){el('route').hidden=el('later').hidden=!open;}
+function clearJudgment(){el('answer').textContent='';}
+el('prediction').oninput=()=>{gate(false);el('notice').textContent='';el('e').value=el('j').value='';clearJudgment();};
+el('save').onclick=()=>{const ready=!!el('prediction').value.trim();gate(ready);el('notice').textContent=ready?'预测已记录，可开始核证。':'请先写下预测。';};
+el('e').onchange=el('j').onchange=clearJudgment;
+el('submit').onclick=()=>{const e=el('e').value,j=el('j').value;let msg='请先选择记录和判断。';if(e&&j){const aligned=e==='aligned';msg=(j===(aligned?'measure':'unknown')?'判断相符。':'请重新核对。')+(aligned?'原套件 n=2 的区间 [0.85,0.87] 只覆盖测量慢候选的过程温升。':e==='display'?'两候选末端曲线相同；同源转显没有提供独立过程读数。':'参考读数缺少对齐的源时标，不能区分两候选。')+' 闭环轨迹属于另一实验。';}el('answer').textContent=msg;};
+el('reset').onclick=()=>{el('prediction').value='';el('prediction').oninput();el('prediction').focus();};
+</script></html>
