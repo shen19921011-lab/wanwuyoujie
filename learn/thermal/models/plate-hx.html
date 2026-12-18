@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>板式换热器并联通道分配</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#ecf3f3;color:#16313a;font:16px/1.55 system-ui,sans-serif}
+main{max-width:1060px;margin:auto;padding:clamp(14px,4vw,36px)}h1{margin:0;font-size:clamp(26px,5vw,42px);line-height:1.12}h2{font-size:20px;margin:0 0 10px}
+header p,.muted{color:#48626a}.grid{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+section,details{background:white;border:1px solid #c8dadb;border-radius:12px;padding:15px}
+.controls,details{margin:14px 0}label{display:block}input{width:100%;accent-color:#086669}
+button{font:inherit;min-height:42px;color:#164746;background:white;border:1px solid #74999c;border-radius:7px;padding:5px 10px;cursor:pointer}.buttons{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+svg{display:block;width:100%;height:auto;background:#f1f7f7;border-radius:8px}svg text{font:15px system-ui,sans-serif;fill:#15363c}
+dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:12px 0 0}dl div{background:#eef5f5;border-radius:7px;padding:8px}dt{font-size:13px;color:#466168}dd{margin:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}summary{cursor:pointer;font-weight:650}
+@media(max-width:690px){.grid{grid-template-columns:1fr}}
+</style>
+<main>
+<header><h1>板式换热器并联通道分配</h1><p>只看同一侧流体的三条并联板间通道。限制 2 号通道后，对照另外两条通道的流量变化。</p></header>
+<section class="controls">
+<label for="resistance">2 号通道阻力系数 K₂ <output id="setting"></output></label>
+<input id="resistance" type="range" min="0" max="6" step="any" value="0">
+<div class="buttons"><button id="equal">等阻力</button><button id="restricted">2 号受限</button><button id="limit">大阻力极限对照</button><button id="restore">恢复等阻力</button></div>
+<p class="muted" id="status" aria-live="polite">1、3 号保持 K=1。滑杆采用对数刻度。</p>
+</section>
+<div class="grid">
+<section><h2>固定总流量 Q = 3</h2><svg id="totalDiagram" viewBox="0 0 380 170" role="img" aria-label="固定总流量时三条并联通道的流量"></svg>
+<dl><div><dt>所需公共压差</dt><dd id="totalDp"></dd></div><div><dt>支路求和 / 与设定差</dt><dd id="totalQ"></dd></div></dl></section>
+<section><h2>固定公共压差 Δp = 1</h2><svg id="pressureDiagram" viewBox="0 0 380 170" role="img" aria-label="固定压差时三条并联通道的流量"></svg>
+<dl><div><dt>公共压差</dt><dd id="pressureDp"></dd></div><div><dt>总流量 / 相对均分工况变化</dt><dd id="pressureQ"></dd></div></dl></section>
+</div>
+<section class="controls">
+<h2>读数判读 · 两次记录</h2>
+<p class="muted">以下是定总流量实验的两份固定记录，均为无量纲教学值，不随上方滑杆变化。</p>
+<table style="width:100%;text-align:center;background:#eef5f5;font-variant-numeric:tabular-nums;line-height:2"><thead><tr><th>记录</th><th>总量</th><th>1号</th><th>2号</th><th>3号</th></tr></thead><tbody id="records"></tbody></table>
+<p>只知道两次总流量相等，能否断定每条通道的流量都和上次一样？</p>
+<label><input style="width:auto" type="radio" name="read" id="same"> 能，总量不变就表示各通道都没变。</label>
+<label><input style="width:auto" type="radio" name="read" id="offset"> 不能，不同通道的增减可以相互抵消。</label>
+<label><input style="width:auto" type="radio" name="read" id="fault"> 不能，且凭这两行就能确定 2 号通道堵塞。</label>
+<div class="buttons"><button id="judge" style="background:#086669;color:white">提交判断</button><button id="again">本题复位</button></div>
+<div id="reply" role="status" style="margin-top:10px;color:#164746"></div></section>
+<details><summary>方程、假设与适用范围</summary>
+<p>同一对理想歧管节点间的三条同程支路共用 Δp。对每条通道设 Δp=Kᵢqᵢ²，Kᵢ&gt;0，取正向流动的非负根 qᵢ=√Δp/√Kᵢ。令 G=Σ(1/√Kᵢ)。定压差时 Q=G√Δp。定总流量时先由 √Δp=Q/G 求公共压差，再分配各支路。</p>
+<p>箭头方向表示正向流动，线宽随流量变化，每条支路上方给出流量读数。所有数值均为无量纲教学量，系数恒定，忽略歧管自身压降、沿程静压分布、温度和物性变化，也不耦合另一侧与能量方程。用于学习水力分配，禁止用于工业选型或现场操作。</p>
+</details>
+</main>
+<script id="model">
+function solve(k, boundary, setting) {
+  if (k.length !== 3 || !k.every(value => Number.isFinite(value) && value > 0) ||
+      !Number.isFinite(setting) || setting < 0 || !['total','pressure'].includes(boundary)) {
+    throw new RangeError('无效教学参数');
+  }
+  const conductances = k.map(value => 1/Math.sqrt(value));
+  const G = conductances.reduce((sum,value) => sum+value,0);
+  const root = boundary === 'total' ? setting/G : Math.sqrt(setting);
+  const q = conductances.map(value => value*root);
+  const sum = q.reduce((total,value) => total+value,0);
+  const pressure = boundary === 'pressure' ? setting : root*root;
+  const residual = boundary === 'total' ? sum-setting : sum-G*root;
+  return {q,sum,pressure,residual};
+}
+</script>
+<script>
+const $ = id => document.getElementById(id);
+const format = number => number.toFixed(3);
+const signed = number => (number > 0 ? '+' : '') + format(number);
+const labelK = value => Number(value.toPrecision(4)).toLocaleString('zh-CN');
+function diagram(id, values) {
+  const branches = values.map((value,i) => {
+    const y = 40+i*45;
+    const color = i===1 ? '#9c5228' : '#117278';
+    return '<path d="M48 '+y+'H332" fill="none" stroke="'+color+'" stroke-width="'+(1+5*value)+'"/>' +
+      '<path d="M278 '+(y-6)+'L288 '+y+'L278 '+(y+6)+'Z" fill="'+color+'"/>' +
+      '<text x="190" y="'+(y-8)+'" text-anchor="middle">'+(i+1)+' 号：'+format(value)+'</text>';
+  });
+  $(id).innerHTML = '<path d="M15 85H48 M48 40V130 M332 40V130 M332 85H365" fill="none" stroke="#44636b" stroke-width="3"/>' + branches.join('') +
+    '<text x="15" y="153">分流歧管</text><text x="365" y="153" text-anchor="end">汇流歧管</text>';
+}
+function render() {
+  const k2 = 10 ** Number($('resistance').value);
+  const total = solve([1,k2,1],'total',3);
+  const pressure = solve([1,k2,1],'pressure',1);
+  $('setting').textContent = labelK(k2);
+  diagram('totalDiagram',total.q);
+  diagram('pressureDiagram',pressure.q);
+  $('totalDp').textContent = format(total.pressure);
+  $('totalQ').textContent = format(total.sum)+' / '+total.residual.toExponential(1);
+  $('pressureDp').textContent = format(pressure.pressure);
+  $('pressureQ').textContent = format(pressure.sum)+' / '+signed(pressure.sum-3);
+}
+function preset(logK,status) {
+  $('resistance').value=logK;
+  $('status').textContent=status;
+  render();
+}
+$('equal').addEventListener('click',()=>preset(0,'三条通道等阻力，先记下均分读数。'));
+$('restricted').addEventListener('click',()=>preset(Math.log10(4),'2 号的 K₂ 设为 4。比较公共压差和总流量。'));
+$('limit').addEventListener('click',()=>preset(6,'2 号的 K₂ 为 1,000,000，支路仍保留少量正流量。'));
+$('restore').addEventListener('click',()=>preset(0,'2 号恢复 K₂=1，核对两种边界是否都回到均分。'));
+$('resistance').addEventListener('input',()=>{
+  $('status').textContent='1、3 号保持 K=1。滑杆采用对数刻度。';
+  render();
+});
+render();
+</script>
+
+<script>
+(()=>{
+const rows=[1,4].map(k=>solve([1,k,1],'total',3));
+$('records').innerHTML=rows.map((r,i)=>'<tr><th scope="row">'+['甲','乙'][i]+'</th>'+[r.sum,...r.q].map(x=>'<td>'+x.toFixed(1)+'</td>').join('')+'</tr>').join('');
+const choices=['same','offset','fault'].map($),msg=$('reply');
+function resetQuestion(){choices.forEach(e=>e.checked=false);msg.textContent=''}
+choices.forEach(e=>e.onchange=()=>msg.textContent='');
+$('again').onclick=resetQuestion;
+$('judge').onclick=()=>{
+ const i=choices.findIndex(e=>e.checked);
+ msg.textContent=i<0?'请先选择一项。':['再看 2 号，它从 1.0 降到 0.6。','正确。','归因过度。阻力系数是模型输入，读数不能证明真实堵塞。'][i]+' 甲为等阻力，乙为 2 号受限。1、3 号各增加 0.2，正好抵消 2 号减少的 0.4。总量同为 3，只约束三路之和，不能确定各路分配或具体故障。';
+};
+resetQuestion();
+})();
+</script>
