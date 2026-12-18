@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANI-INS-01 V1.1.1｜管壁与保温层：稳态径向导热</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #f4f6f8; color: #1c2733; line-height: 1.6; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 16px 14px 48px; }
+  header { background: #14324a; color: #fff; border-radius: 10px; padding: 18px 20px; }
+  header h1 { margin: 0 0 6px; font-size: 22px; line-height: 1.35; }
+  header p { margin: 4px 0; color: #c9d8e4; font-size: 14px; }
+  .card { background: #fff; border: 1px solid #dfe6ec; border-radius: 10px;
+    padding: 16px 18px; margin-top: 14px; }
+  h2 { font-size: 18px; margin: 0 0 10px; color: #14324a;
+    border-left: 4px solid #2b7bbb; padding-left: 8px; }
+  h3 { font-size: 15px; margin: 14px 0 6px; color: #14324a; }
+  p, li { font-size: 14px; }
+  p { overflow-wrap: anywhere; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 8px 0; }
+  th, td { border: 1px solid #dfe6ec; padding: 6px 8px; text-align: left; }
+  th { background: #eef3f7; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+  .field label { display: block; font-size: 13px; color: #44566a; margin-bottom: 4px; }
+  .field input[type="number"] { width: 100%; padding: 8px; font-size: 15px;
+    border: 1px solid #b9c6d2; border-radius: 6px; }
+  .field input[type="range"] { width: 100%; }
+  .field .hint { font-size: 12px; color: #6b7d8f; }
+  .err { color: #b3261e; font-size: 13px; min-height: 20px; margin-top: 2px; }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  button { padding: 8px 14px; font-size: 14px; border-radius: 6px; cursor: pointer;
+    border: 1px solid #2b7bbb; background: #fff; color: #2b7bbb; }
+  button.primary { background: #2b7bbb; color: #fff; }
+  button:hover { background: #e3eef7; }
+  button.primary:hover { background: #226598; }
+  .readouts { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+  .ro { background: #eef3f7; border-radius: 8px; padding: 10px 12px; }
+  .ro .k { font-size: 13px; color: #44566a; }
+  .ro .v { font-size: 20px; font-weight: 700; color: #14324a; }
+  .ro .u { font-size: 12px; color: #6b7d8f; }
+  .note { background: #fff7e0; border: 1px solid #ecd27a; border-radius: 8px;
+    padding: 10px 12px; font-size: 14px; margin-top: 10px; }
+  .warn { background: #fdecea; border: 1px solid #f0b4ae; border-radius: 8px;
+    padding: 10px 12px; font-size: 14px; margin-top: 10px; }
+  svg { width: 100%; height: auto; display: block; overflow: hidden; }
+  .figcap { font-size: 13px; color: #44566a; text-align: center; margin-top: 4px; }
+  .quiz-q { margin: 10px 0; }
+  .quiz-a { display: none; background: #eef3f7; border-radius: 6px; padding: 8px 10px; margin-top: 6px; }
+  .quiz-a.open { display: block; }
+  #selfcheck-list { list-style: none; padding: 0; margin: 8px 0; }
+  #selfcheck-list li { font-size: 14px; padding: 3px 0; }
+  .pass { color: #1e7b34; } .fail { color: #b3261e; }
+  .mono { font-family: ui-monospace, "Courier New", monospace; }
+  @media (max-width: 480px) {
+    header h1 { font-size: 19px; }
+    .wrap { padding: 10px 10px 40px; }
+    .card { padding: 12px 14px; }
+    .ro .v { font-size: 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>ANI-INS-01 V1.1.1｜管壁与保温层：稳态径向导热</h1>
+  <p>只讲一件事：稳态、一维、定导热系数、无内热源时，热量沿圆筒半径方向怎么传，温度沿半径怎么分布。</p>
+  <p>面向炼油 / 石化装置操作人员。全部数值为虚构教学值，仅用于原理教学。</p>
+</header>
+
+<div class="card">
+  <h2>1 模型与固定参数</h2>
+  <p>两层圆筒：第一层是管壁（钢），第二层是保温层。内外表面温度给定，稳态下每米热流处处相等（无内热源、无积累）。</p>
+  <table>
+    <tr><th>符号</th><th>含义</th><th>单位</th><th>取值</th></tr>
+    <tr><td>r1</td><td>管内半径</td><td>mm</td><td>50（固定）</td></tr>
+    <tr><td>δ1</td><td>管壁厚度，r2 = r1 + δ1</td><td>mm</td><td>5（固定），r2 = 55</td></tr>
+    <tr><td>k1</td><td>管壁导热系数（钢）</td><td>W/(m·K)</td><td>45（固定）</td></tr>
+    <tr><td>δ2</td><td>保温层厚度，r3 = r2 + δ2</td><td>mm</td><td>0～100，可调，默认 30</td></tr>
+    <tr><td>k2</td><td>保温层导热系数</td><td>W/(m·K)</td><td>0.01～100，可调，默认 0.05</td></tr>
+    <tr><td>T1 / T3</td><td>内 / 外表面温度（给定）</td><td>°C</td><td>−50～400，可调，默认 200 / 40</td></tr>
+  </table>
+  <h3>公式（每米长度）</h3>
+  <p class="mono">R′1 = ln(r2/r1) / (2πk1)，　R′2 = ln(r3/r2) / (2πk2)（δ2 = 0 时无第二层，R′2 = 0）</p>
+  <p class="mono">q′ = (T1 − T3) / (R′1 + R′2)　[W/m，向外为正]</p>
+  <p class="mono">T2 = T1 − q′·R′1，　ΔT1 = T1 − T2，　ΔT2 = T2 − T3</p>
+  <p class="mono">层内温度：T(r) = T层内 − q′/(2πk层) · ln(r / r层内) —— 对数分布，不是直线</p>
+  <p>理想接触界面：界面两侧温度相等（T2 只有一个值），无接触热阻。本模块不讲 LMTD 与污垢热阻（见 ANI-HT-01）。</p>
+</div>
+
+<div class="card">
+  <h2>2 实验台</h2>
+  <div class="grid">
+    <div class="field">
+      <label for="t1-num">内表面温度 T1（°C，−50～400）</label>
+      <input type="number" id="t1-num" value="200" step="1">
+      <div class="err" id="t1-err"></div>
+    </div>
+    <div class="field">
+      <label for="t3-num">外表面温度 T3（°C，−50～400）</label>
+      <input type="number" id="t3-num" value="40" step="1">
+      <div class="err" id="t3-err"></div>
+    </div>
+    <div class="field">
+      <label for="d2-num">保温层厚度 δ2（mm，0～100）</label>
+      <input type="number" id="d2-num" value="30.0" min="0" max="100" step="0.1" aria-describedby="d2-err">
+      <input type="range" id="d2-slider" min="0" max="100" step="0.1" value="30">
+      <div class="hint">数字框与滑块均按 0.1 mm 步长；非格点值不舍入，保留上一次有效厚度。δ2 = 0 时无第二层。</div>
+      <div class="err" id="d2-err" role="alert"></div>
+    </div>
+    <div class="field">
+      <label for="k2-num">保温层导热系数 k2（W/(m·K)，0.01～100）</label>
+      <input type="number" id="k2-num" value="0.05" step="0.01">
+      <input type="range" id="k2-slider" min="0" max="400" step="1" value="70">
+      <div class="hint">滑块为对数刻度（0.01～100）；数字框可直接输入，如 45（与管壁同材）。</div>
+      <div class="err" id="k2-err"></div>
+    </div>
+  </div>
+  <div class="btns">
+    <button class="primary" id="preset-default">默认工况</button>
+    <button id="preset-iso">等温 T1 = T3</button>
+    <button id="preset-rev">反向 T1 &lt; T3</button>
+    <button id="preset-zero">零厚度 δ2 = 0</button>
+    <button id="preset-same">同材 k2 = k1</button>
+    <button id="preset-thin">极薄层 δ2 = 0.1 mm</button>
+    <button id="preset-micro">微温差 40.001/40 °C</button>
+    <button id="preset-highk">高 k2 反例（k2 = 100）</button>
+    <button id="btn-reset">恢复默认</button>
+  </div>
+  <div class="err" id="form-err"></div>
+
+  <h3>读数（每米长度）</h3>
+  <div class="readouts">
+    <div class="ro"><div class="k">每米热流 q′（向外为正）</div><div class="v"><span id="ro-q">—</span> <span class="u">W/m</span></div><div class="k" id="ro-dir">—</div></div>
+    <div class="ro"><div class="k">界面温度 T2</div><div class="v"><span id="ro-t2">—</span> <span class="u">°C</span></div><div class="k">理想接触界面，两侧同一温度</div></div>
+    <div class="ro"><div class="k">管壁温差 ΔT1</div><div class="v"><span id="ro-dt1">—</span> <span class="u">K</span></div><div class="k">T1 − T2</div></div>
+    <div class="ro"><div class="k">保温层温差 ΔT2</div><div class="v"><span id="ro-dt2">—</span> <span class="u">K</span></div><div class="k">T2 − T3</div></div>
+    <div class="ro"><div class="k">热阻 R′1 / R′2 / 总</div><div class="v" style="font-size:15px"><span id="ro-r">—</span></div><div class="k">单位 K·m/W</div></div>
+  </div>
+  <div class="note" id="ro-note" style="display:none"></div>
+
+  <h3>截面（按半径比例）</h3>
+  <svg id="sec-svg" viewBox="0 0 360 230" role="img" aria-label="圆筒截面示意图"></svg>
+  <div class="figcap">圆环为管壁（深灰）与保温层（浅蓝）；δ2 = 0 时只画管壁。截面标注按温差选显示精度，≈ 表示舍入；若标注接近，以温差及热流读数判断，不以图上舍入值判等温。</div>
+
+  <h3>温度沿半径分布 T(r)</h3>
+  <svg id="prof-svg" viewBox="0 0 360 250" role="img" aria-label="温度沿半径分布图"></svg>
+  <div class="figcap">实线：分层对数分布（本模型），界面 r2 处为采样顶点、两段在 T2 相接；短虚线：每层各自的端点连线（分层对比）；点线：全程总弦，仅作对比，不代表规律。红点为界面温度 T2。</div>
+</div>
+
+<div class="card">
+  <h2>3 为什么是对数，不是直线</h2>
+  <p>平板导热面积不变，温度沿厚度直线下降；圆筒导热面积随半径增大（A = 2πrL），同样热流下，内侧面积小、温度梯度大，外侧面积大、温度梯度小，所以每一层内部的 T(r) 都是对数曲线：内侧陡、外侧平。注意是“每一层分别”——每层有自己的对数段、自己的端点连线，见下两段；不要把两层拼成一条曲线再与全程总弦比较。</p>
+  <p>默认工况手算复核：ln(55/50) = 0.09531，R′1 = 0.09531/(2π×45) = 3.37×10<sup>−4</sup> K·m/W；ln(85/55) = 0.43532，R′2 = 0.43532/(2π×0.05) = 1.3857 K·m/W；q′ = 160/1.3860 = 115.44 W/m；T2 = 200 − 115.44×3.37×10<sup>−4</sup> = 199.96 °C；ΔT1 = 0.04 K，ΔT2 = 159.96 K。</p>
+  <p>热阻比 R′2/R′1 ≈ 4110：保温层扛了几乎全部温差，管壁温差只有 0.04 K——不是管壁“不传热”，是钢的导热太好、层又薄。
+  <p><b>分层比较（每层各自与本层弦比）：</b>向外传热（T1 &gt; T3，q′ &gt; 0）时，每层对数段都位于本层端点连线的<b>下方</b>；反向（T1 &lt; T3，q′ &lt; 0）时，每层对数段都位于本层连线的<b>上方</b>。默认工况：管壁层中点 r = 52.5 mm 处 T = 199.9801 °C，略低于本层弦 199.9805 °C（只差 0.0005 K，因为 ln(55/50) 很小，几乎贴合）；保温层中点 r = 70 mm 处 T = 111.34 °C，低于本层弦 119.98 °C（差 8.64 K）。反向默认工况保温层中点 T = 128.66 °C，高于本层弦 120.02 °C。偏差大小随 ln(r外/r内) 增大，薄层几乎看不出弯曲。</p>
+  <p><b>复合整体与总弦没有固定上下关系：</b>默认工况 r = 70 mm 处 T = 111.34 °C，高于全程总弦 108.57 °C，但这只是默认热阻分配（R′2 ≫ R′1）下的数值事实，不是规律。反例：k2 = 100（点“高 k2 反例”预设）时 r = 52.5 mm 处 T = 173.19 °C，<b>低于</b>总弦 188.57 °C（差 −15.38 K）；k2 = 45 时也低于总弦。图中的点线总弦只作对比，判断对错要分层看。</p></p>
+</div>
+
+<div class="card">
+  <h2>4 自测题（点击显示答案）</h2>
+  <div class="quiz-q">
+    <button class="quiz-btn" data-target="qa1">Q1：为什么管壁温差只有 0.04 K，保温层却有 159.96 K？</button>
+    <div class="quiz-a" id="qa1">温差按热阻分配：ΔT = q′·R′。默认工况 R′2/R′1 ≈ 4110，保温层热阻是管壁的四千多倍，所以 160 K 总温差几乎全落在保温层。把 k2 从 0.05 换成 0.02 再看，q′ 会进一步下降。</div>
+  </div>
+  <div class="quiz-q">
+    <button class="quiz-btn" data-target="qa2">Q2：保温层从 30 mm 加厚到 60 mm，热流会减半吗？</button>
+    <div class="quiz-a" id="qa2">不会。热阻是 ln(r3/r2)/(2πk2)，对数关系不是线性。δ2 = 60 mm 时 R′2 = ln(115/55)/(2π×0.05) = 2.348 K·m/W，q′ = 160/2.348 = 68.14 W/m，只比 115.44 W/m 降了约 41%。越往外加，同样厚度带来的热阻增量越小。</div>
+  </div>
+  <div class="quiz-q">
+    <button class="quiz-btn" data-target="qa3">Q3：内外温度反向（T1 &lt; T3）后，温度曲线形状变吗？</button>
+    <div class="quiz-a" id="qa3">方向反过来：仍是分层对数曲线，q′ 变号（向内为负，默认反向工况 q′ = −115.44 W/m）。界面温度 T2 的位置由热阻分配决定，不是“总贴近低温一侧”：默认工况 R′1 ≪ R′2，T2 = 40.04 °C 才贴近低温的内表面；反例：k2 = 100 时反向 T2 = 92.37 °C，距低温 52.37 K；k2 = 45 时 T2 = 68.74 °C。点“反向”预设和高 k2 反例验证。</div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>5 页内自检</h2>
+  <p>加载时自动运行，结果也在浏览器测试中复核。</p>
+  <ul id="selfcheck-list"></ul>
+  <p id="selfcheck-summary"></p>
+</div>
+
+<div class="card">
+  <h2>6 边界与声明</h2>
+  <ul>
+    <li>本模块只算稳态径向导热：内外表面温度给定，无内热源，导热系数恒定。未模拟外部对流换热，也未模拟临界保温半径（加保温层在小管径上可能反而增大散热的效应不在本模块内）。</li>
+    <li>不能用于管道保温设计、选型或现场操作；不做热损失核算、不给出保温厚度建议。</li>
+    <li>不讲 LMTD 与污垢热阻（见 ANI-HT-01）；不讲对流换热系数与辐射。</li>
+    <li>全部数值为虚构教学值；管壁 k1 = 45、保温层 k2 默认 0.05 均为教学设定，不是材料手册值。</li>
+    <li>公开依据：MIT 2.005 课程笔记（Heat Transfer），第 233 页（Ch. 6 Pg. 12）§6.4：对数温度分布 T = −C1·ln r + C2、Q̇ = 2πkL(T1−T2)/ln(Ro/Ri)、R_th = ln(Ro/Ri)/(2πkL)；稳态/一维/定 k/无内热源的条件见同节 p.232 推导。本包每米热流 q′ = Q̇/L。参考文献见文末。</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>7 参考文献（公开来源）</h2>
+  <p>MIT 2.005 Course Notes（Heat Transfer），Snively：https://web.mit.edu/snively/www/2_005%20Coursenotes-1.pdf#page=233 —— 第 6 章 §6.4，第 233 页（Ch. 6 Pg. 12）：对数温度分布、总径向热流 Q̇ 与圆筒壁热阻 R_th（式 6.30–6.34）。2026-12-08 live browser 只读核验通过；精确说明见 references.md（该页给总热流 Q̇，本包 q′ = Q̇/L；假设条件见同节 p.232）。</p>
+  <p>版本：ANI-INS-01 V1.1.1（2026-12-08）。只修厚度输入的 0.1 mm 格点校验与截面温度近似标注，不改热阻、界面温度及热流模型。单文件离线 HTML，内联 CSS/JS，无外部运行依赖。本包为私有交付，不公开、不上站、不覆盖任何旧版；无付费内容、无新增权限。</p>
+</div>
+</div>
+<script>
+"use strict";
+/* ANI-INS-01 V1.1.1 模型：稳态圆筒两层壁径向导热（虚构教学值）。
+ * V1.1 定向修订：分层对数（每层各自的弦比较）、界面采样顶点、薄层刻度、微温差非零显示；模型不变。
+ * 固定：r1=50mm，δ1=5mm，k1=45 W/(m·K)。可调：T1、T3、δ2、k2。 */
+var R1_MM = 50, D1_MM = 5, K1 = 45;
+var RANGES = { t1: [-50, 400], t3: [-50, 400], d2: [0, 100], k2: [0.01, 100] };
+var state = { t1: 200, t3: 40, d2: 30, k2: 0.05 };
+var DEFAULT_STATE = { t1: 200, t3: 40, d2: 30, k2: 0.05 };
+
+function compute(s) {
+  var r1 = R1_MM / 1000, r2 = (R1_MM + D1_MM) / 1000, r3 = r2 + s.d2 / 1000;
+  var R1 = Math.log(r2 / r1) / (2 * Math.PI * K1);
+  var R2 = s.d2 > 0 ? Math.log(r3 / r2) / (2 * Math.PI * s.k2) : 0;
+  var Rt = R1 + R2;
+  var q = (s.t1 - s.t3) / Rt;
+  var t2 = s.t1 - q * R1;
+  return {
+    r1: r1, r2: r2, r3: r3, R1: R1, R2: R2, Rt: Rt, q: q, t2: t2,
+    dt1: s.t1 - t2, dt2: t2 - s.t3,
+    tempAt: function (r) {
+      if (r <= r2) return s.t1 - (q / (2 * Math.PI * K1)) * Math.log(r / r1);
+      return t2 - (q / (2 * Math.PI * s.k2)) * Math.log(r / r2);
+    }
+  };
+}
+function validate(field, raw) {
+  var v = (raw === "" || raw === null || raw === undefined) ? NaN : Number(raw);
+  if (typeof raw === "string" && raw.trim() === "") return { ok: false, msg: "非法输入：输入为空。" };
+  if (isNaN(v) || !isFinite(v)) return { ok: false, msg: "非法输入：不是数字。" };
+  var lo = RANGES[field][0], hi = RANGES[field][1];
+  if (v < lo || v > hi) return { ok: false, msg: "非法输入：超出范围 " + lo + "～" + hi + "。" };
+  if (field === "d2") {
+    // Check the entered decimal itself so a long decimal cannot be silently rounded onto the grid.
+    if (!/^(?:[0-9]+(?:\.[0-9]0*)?|\.[0-9]0*)$/.test(String(raw).trim())) {
+      return { ok: false, msg: "厚度仅接受 0.1 mm 格点上的普通十进制数（如 0、0.1、55.2）；不会舍入。" };
+    }
+    v = Math.round(v * 10) / 10; // canonical representation of an already valid grid point
+  }
+  return { ok: true, value: v };
+}
+function fmtK(k) { return String(Number(k.toPrecision(4))); }
+/* V1.1：微小量不许用两位小数舍入成 0。q′ 绝对值 < 0.01 时用科学计数法；ΔT 同理。 */
+function fmtQ(q) { if (q === 0) return "0.00"; if (Math.abs(q) < 0.01) return q.toExponential(2); return q.toFixed(2); }
+function fmtSmall(v) { if (v === 0) return "0.00"; if (Math.abs(v) < 0.01) return v.toExponential(2); return v.toFixed(2); }
+/* T2：与任一表面温度相差 < 0.005 K 时保留 3 位小数，否则两位（如 40.001 不许写成 40.00）。 */
+function fmtT2(t2) {
+  if (Math.abs(t2 - state.t1) < 0.005 || Math.abs(t2 - state.t3) < 0.005) return t2.toFixed(3);
+  return t2.toFixed(2);
+}
+function fmtR(x) { return x.toExponential(2); }
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+
+function render() {
+  var c = compute(state);
+  var roQ = document.getElementById("ro-q");
+  roQ.textContent = fmtQ(c.q);
+  roQ.setAttribute("data-q", String(c.q));
+  document.getElementById("ro-dir").textContent =
+    c.q > 0 ? "热量向外流出" : (c.q < 0 ? "热量向内流入" : "无净热流（等温）");
+  document.getElementById("ro-t2").textContent = fmtT2(c.t2);
+  document.getElementById("ro-dt1").textContent = fmtSmall(c.dt1);
+  document.getElementById("ro-dt2").textContent = fmtSmall(c.dt2);
+  document.getElementById("ro-r").textContent =
+    fmtR(c.R1) + " / " + fmtR(c.R2) + " / " + fmtR(c.Rt);
+  var note = document.getElementById("ro-note"), msgs = [];
+  if (state.d2 === 0) msgs.push("零厚度：没有第二层，热流由管壁单独决定；截面图上不画保温层，温差全在管壁（ΔT1 = T1 − T3）。");
+  if (state.k2 === K1) msgs.push("同材合并：k2 = k1 = 45，两层等效为一层从 r1 到 r3 的单层圆筒壁，对数分布与单层公式一致；界面温差分配仍按两层热阻计算。");
+  if (c.q !== 0 && Math.abs(c.q) < 0.01) msgs.push("微温差反例：T1 − T3 只有 " + (state.t1 - state.t3).toFixed(3) + " K，q′ = " + c.q.toExponential(2) + " W/m——微小但非零，不是等温；方向仍按 q′ 的符号判定（两位小数显示会写成 0.00，那是舍入，不是物理）。");
+  if (msgs.length) { note.style.display = "block"; note.textContent = msgs.join(" "); }
+  else { note.style.display = "none"; }
+  renderSection(c);
+  renderProfile(c);
+}
+
+function sectionTemperatureLabel(v, normalDigits, closeDigits) {
+  var rendered = String(Number(v.toFixed(Math.max(normalDigits, closeDigits))));
+  return (Number(rendered) === v ? " = " : " ≈ ") + rendered;
+}
+function renderSection(c) {
+  var closeDigits = 0;
+  var near = [state.t1 - c.t2, c.t2 - state.t3, state.t1 - state.t3].map(Math.abs);
+  for (var i = 0; i < near.length; i++) {
+    if (near[i] > 0 && near[i] < 0.01) {
+      closeDigits = Math.max(closeDigits, Math.min(10, Math.ceil(-Math.log10(near[i])) + 1));
+    }
+  }
+  var cx = 180, cy = 118, maxPx = 92;
+  var s = maxPx / c.r3;
+  var r3p = c.r3 * s, r2p = c.r2 * s, r1p = c.r1 * s;
+  var h = "";
+  if (state.d2 > 0) {
+    h += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r3p.toFixed(1) + '" fill="#bcd9ea" stroke="#2b7bbb" stroke-width="1.5"/>';
+  }
+  h += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r2p.toFixed(1) + '" fill="#7d8b99" stroke="#33475a" stroke-width="1.5"/>';
+  h += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r1p.toFixed(1) + '" fill="#ffffff" stroke="#33475a" stroke-width="1.5"/>';
+  h += '<text x="10" y="20" font-size="13" fill="#1c2733">内表面 T1' + sectionTemperatureLabel(state.t1, 1, closeDigits) + ' °C（r1 = 50 mm）</text>';
+  h += '<text x="10" y="40" font-size="13" fill="#1c2733">界面 T2' + sectionTemperatureLabel(c.t2, 2, closeDigits) + ' °C（r2 = 55 mm）</text>';
+  h += '<text x="10" y="60" font-size="13" fill="#1c2733">外表面 T3' + sectionTemperatureLabel(state.t3, 1, closeDigits) + ' °C（r3 = ' + (c.r3 * 1000).toFixed(1) + ' mm）</text>';
+  h += '<text x="180" y="222" font-size="12" fill="#44566a" text-anchor="middle">' +
+    (state.d2 > 0 ? "深灰：管壁 5 mm　浅蓝：保温层 " + state.d2.toFixed(1) + " mm" : "只有管壁，无保温层") + "</text>";
+  document.getElementById("sec-svg").innerHTML = h;
+}
+
+function renderProfile(c) {
+  var thin = state.d2 > 0 && state.d2 < 1; // 薄层：r2 与 r3 刻度只差 0.1 mm
+  var L = 46, R = 10, T = 16, B = thin ? 46 : 30, W = 360, H = 250;
+  var pw = W - L - R, ph = H - T - B;
+  var rMin = c.r1 * 1000, rMax = c.r3 * 1000;
+  var tLo = Math.min(state.t1, state.t3), tHi = Math.max(state.t1, state.t3);
+  if (tHi - tLo < 1e-9) { tLo -= 10; tHi += 10; }
+  var pad = (tHi - tLo) * 0.08; tLo -= pad; tHi += pad;
+  function X(rMm) { return L + (rMm - rMin) / (rMax - rMin) * pw; }
+  function Y(t) { return T + (tHi - t) / (tHi - tLo) * ph; }
+  function fmtTick(rMm) {
+    if (thin || (rMax - rMin) < 10) return rMm.toFixed(1);
+    return rMm.toFixed(0);
+  }
+  function fmtAxisT(t) {
+    if (Math.abs(state.t1 - state.t3) < 1) return t.toFixed(3);
+    return t.toFixed(0);
+  }
+  var h = "";
+  h += '<line x1="' + L + '" y1="' + (T + ph) + '" x2="' + (L + pw) + '" y2="' + (T + ph) + '" stroke="#33475a"/>';
+  h += '<line x1="' + L + '" y1="' + T + '" x2="' + L + '" y2="' + (T + ph) + '" stroke="#33475a"/>';
+  h += '<text x="' + (L + pw) + '" y="' + (T + 12) + '" font-size="12" fill="#44566a" text-anchor="end">r / mm</text>';
+  h += '<text x="6" y="' + (T + 4) + '" font-size="12" fill="#44566a">T / °C</text>';
+  // 总弦（点线，仅作对比）：复合壁整体与总弦的上下关系随热阻分配而变，不是规律
+  h += '<line id="chord-total" x1="' + X(rMin).toFixed(1) + '" y1="' + Y(state.t1).toFixed(1) +
+    '" x2="' + X(rMax).toFixed(1) + '" y2="' + Y(state.t3).toFixed(1) +
+    '" stroke="#c2cdd8" stroke-width="1.5" stroke-dasharray="1,4"/>';
+  // 分层弦（短虚线，每层各自的端点连线）
+  if (state.d2 > 0) {
+    h += '<line id="chord-l1" x1="' + X(rMin).toFixed(1) + '" y1="' + Y(state.t1).toFixed(1) +
+      '" x2="' + X(c.r2 * 1000).toFixed(1) + '" y2="' + Y(c.t2).toFixed(1) +
+      '" stroke="#9aa7b4" stroke-width="1.5" stroke-dasharray="5,4"/>';
+    h += '<line id="chord-l2" x1="' + X(c.r2 * 1000).toFixed(1) + '" y1="' + Y(c.t2).toFixed(1) +
+      '" x2="' + X(rMax).toFixed(1) + '" y2="' + Y(state.t3).toFixed(1) +
+      '" stroke="#9aa7b4" stroke-width="1.5" stroke-dasharray="5,4"/>';
+  } else {
+    h += '<line id="chord-l1" x1="' + X(rMin).toFixed(1) + '" y1="' + Y(state.t1).toFixed(1) +
+      '" x2="' + X(rMax).toFixed(1) + '" y2="' + Y(state.t3).toFixed(1) +
+      '" stroke="#9aa7b4" stroke-width="1.5" stroke-dasharray="5,4"/>';
+  }
+  // 分层对数曲线：每层分别采样，界面半径 r2 必须是采样顶点（两段在此相接）
+  var pts = [];
+  var profile = [];
+  var N1 = 31, N2 = 31, i, rMm;
+  for (i = 0; i <= N1; i++) {
+    rMm = rMin + (c.r2 * 1000 - rMin) * i / N1;
+    profile.push({ r: rMm, t: c.tempAt(rMm / 1000) });
+    pts.push(X(rMm).toFixed(1) + "," + Y(c.tempAt(rMm / 1000)).toFixed(1));
+  }
+  if (state.d2 > 0) {
+    for (i = 1; i <= N2; i++) {
+      rMm = c.r2 * 1000 + (rMax - c.r2 * 1000) * i / N2;
+      profile.push({ r: rMm, t: c.tempAt(rMm / 1000) });
+      pts.push(X(rMm).toFixed(1) + "," + Y(c.tempAt(rMm / 1000)).toFixed(1));
+    }
+  }
+  h += '<polyline id="log-curve" points="' + pts.join(" ") + '" fill="none" stroke="#2b7bbb" stroke-width="2.5"/>';
+  window.__INS_PROFILE__ = { points: profile, r2: c.r2 * 1000, r1: rMin, r3: rMax, t2: c.t2 };
+  // 界面红点
+  if (state.d2 > 0) {
+    h += '<circle cx="' + X(c.r2 * 1000).toFixed(1) + '" cy="' + Y(c.t2).toFixed(1) +
+      '" r="4.5" fill="#c0392b" stroke="#fff" stroke-width="1.5"/>';
+  }
+  // 刻度：薄层时 r2 与 r3 标签上下错开，避免 55.0 / 55.1 重叠
+  var r2x = X(c.r2 * 1000), r3x = X(rMax);
+  var stagger = thin || (r3x - r2x) < 34;
+  function tick(x, y, label) {
+    h += '<line x1="' + x.toFixed(1) + '" y1="' + (T + ph) + '" x2="' + x.toFixed(1) + '" y2="' + (T + ph + 4) + '" stroke="#33475a"/>';
+    h += '<text x="' + x.toFixed(1) + '" y="' + y + '" font-size="12" fill="#1c2733" text-anchor="middle">' + label + '</text>';
+  }
+  tick(X(rMin), T + ph + 16, fmtTick(rMin));
+  if (state.d2 > 0) tick(r2x, T + ph + 16, fmtTick(c.r2 * 1000));
+  tick(r3x, stagger ? T + ph + 32 : T + ph + 16, fmtTick(rMax));
+  // 纵轴温度标签：微温差时 T1 与 T3 几乎重合，上下错开避免重叠
+  var y1 = Y(state.t1), y3 = Y(state.t3);
+  if (Math.abs(y1 - y3) < 14) { y1 -= 8; y3 += 8; }
+  h += '<text x="' + (L - 4) + '" y="' + (y1 + 4).toFixed(1) + '" font-size="12" fill="#1c2733" text-anchor="end">' + fmtAxisT(state.t1) + '</text>';
+  h += '<text x="' + (L - 4) + '" y="' + (y3 + 4).toFixed(1) + '" font-size="12" fill="#1c2733" text-anchor="end">' + fmtAxisT(state.t3) + '</text>';
+  document.getElementById("prof-svg").innerHTML = h;
+}
+
+/* ---- 输入 ---- */
+function syncThickness() {
+  var value = state.d2.toFixed(1);
+  document.getElementById("d2-num").value = value;
+  document.getElementById("d2-slider").value = value;
+}
+function bindNumber(id, errId, field, after) {
+  var el = document.getElementById(id);
+  el.addEventListener("change", function () {
+    var r = validate(field, el.value);
+    var errEl = document.getElementById(errId);
+    if (!r.ok) {
+      errEl.textContent = r.msg + "已保留上一次有效值。";
+      if (field === "d2") syncThickness();
+      else el.value = field === "k2" ? fmtK(state.k2) : state[field];
+      return;
+    }
+    errEl.textContent = "";
+    document.getElementById("form-err").textContent = "";
+    state[field] = r.value;
+    if (after) after();
+    render();
+  });
+}
+bindNumber("t1-num", "t1-err", "t1");
+bindNumber("t3-num", "t3-err", "t3");
+bindNumber("d2-num", "d2-err", "d2", syncThickness);
+bindNumber("k2-num", "k2-err", "k2", function () {
+  document.getElementById("k2-slider").value = Math.round(100 * (Math.log10(state.k2) + 2));
+});
+document.getElementById("d2-slider").addEventListener("input", function () {
+  var r = validate("d2", this.value);
+  var errEl = document.getElementById("d2-err");
+  if (!r.ok) {
+    errEl.textContent = r.msg + "已保留上一次有效值。";
+    syncThickness();
+    return;
+  }
+  state.d2 = r.value;
+  syncThickness();
+  errEl.textContent = "";
+  render();
+});
+document.getElementById("k2-slider").addEventListener("input", function () {
+  state.k2 = Math.pow(10, Number(this.value) / 100 - 2);
+  document.getElementById("k2-num").value = fmtK(state.k2);
+  document.getElementById("k2-err").textContent = "";
+  render();
+});
+function setState(patch) {
+  if (Object.prototype.hasOwnProperty.call(patch, "d2")) {
+    var r = validate("d2", patch.d2);
+    if (!r.ok) {
+      document.getElementById("d2-err").textContent = r.msg + "已保留上一次有效值。";
+      syncThickness();
+      return;
+    }
+    patch = Object.assign({}, patch, { d2: r.value });
+  }
+  Object.assign(state, patch);
+  document.getElementById("t1-num").value = state.t1;
+  document.getElementById("t3-num").value = state.t3;
+  syncThickness();
+  document.getElementById("k2-num").value = fmtK(state.k2);
+  document.getElementById("k2-slider").value = Math.round(100 * (Math.log10(state.k2) + 2));
+  ["t1-err", "t3-err", "d2-err", "k2-err", "form-err"].forEach(function (id) {
+    document.getElementById(id).textContent = "";
+  });
+  render();
+}
+/* 预设均为完整工况（先回默认再改一项），顺序无关、结果确定。 */
+document.getElementById("preset-default").addEventListener("click", function () { setState(Object.assign({}, DEFAULT_STATE)); });
+document.getElementById("preset-iso").addEventListener("click", function () { setState({ t1: 120, t3: 120, d2: 30, k2: 0.05 }); });
+document.getElementById("preset-rev").addEventListener("click", function () { setState({ t1: 40, t3: 200, d2: 30, k2: 0.05 }); });
+document.getElementById("preset-zero").addEventListener("click", function () { setState({ t1: 200, t3: 40, d2: 0, k2: 0.05 }); });
+document.getElementById("preset-same").addEventListener("click", function () { setState({ t1: 200, t3: 40, d2: 30, k2: 45 }); });
+document.getElementById("preset-thin").addEventListener("click", function () { setState({ t1: 200, t3: 40, d2: 0.1, k2: 0.05 }); });
+document.getElementById("preset-micro").addEventListener("click", function () { setState({ t1: 40.001, t3: 40, d2: 30, k2: 0.05 }); });
+document.getElementById("preset-highk").addEventListener("click", function () { setState({ t1: 200, t3: 40, d2: 30, k2: 100 }); });
+document.getElementById("btn-reset").addEventListener("click", function () { setState(Object.assign({}, DEFAULT_STATE)); });
+
+/* ---- 自测题 ---- */
+document.querySelectorAll(".quiz-btn").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    document.getElementById(btn.getAttribute("data-target")).classList.toggle("open");
+  });
+});
+
+/* ---- 页内自检（17 项，硬编码期望值，独立于渲染） ---- */
+function approx(a, b, tol) { return Math.abs(a - b) <= tol; }
+function runSelfChecks() {
+  var items = [];
+  function ck(name, ok) { items.push({ name: name, ok: !!ok }); }
+  var d = compute({ t1: 200, t3: 40, d2: 30, k2: 0.05 });
+  ck("默认 q′ = 115.44 W/m", approx(d.q, 115.44, 0.05));
+  ck("默认 T2 = 199.96 °C", approx(d.t2, 199.96, 0.01));
+  ck("默认 ΔT1 + ΔT2 = T1 − T3 = 160 K", approx(d.dt1 + d.dt2, 160, 1e-6));
+  var iso = compute({ t1: 120, t3: 120, d2: 30, k2: 0.05 });
+  ck("等温：q′ = 0，温度处处 120 °C", iso.q === 0 && iso.tempAt(0.070) === 120);
+  var rev = compute({ t1: 40, t3: 200, d2: 30, k2: 0.05 });
+  ck("反向：q′ = −115.44 W/m（向内）", approx(rev.q, -115.44, 0.05));
+  var zero = compute({ t1: 200, t3: 40, d2: 0, k2: 0.05 });
+  ck("零厚度：q′ = 474649.55 W/m，T2 = T3", approx(zero.q, 474649.55, 1) && approx(zero.t2, 40, 1e-9));
+  var same = compute({ t1: 200, t3: 40, d2: 30, k2: 45 });
+  ck("同材 k2 = k1：q′ = 85255.42 W/m，与单层公式一致",
+    approx(same.q, 85255.42, 1) && approx(same.Rt, Math.log(85 / 50) / (2 * Math.PI * 45), 1e-9));
+  var thin = compute({ t1: 200, t3: 40, d2: 0.1, k2: 0.05 });
+  ck("极薄层 0.1 mm：q′ = 26146.83 W/m，T2 = 191.19 °C",
+    approx(thin.q, 26146.83, 1) && approx(thin.t2, 191.19, 0.01));
+  var tAtR2 = 200 - (d.q / (2 * Math.PI * K1)) * Math.log(d.r2 / d.r1);
+  ck("界面连续：管壁侧算出的界面温度 = T2", approx(tAtR2, d.t2, 1e-9));
+  /* V1.1：分层对数——每层各自与其本层弦比较；复合整体与总弦无固定上下关系 */
+  var chordL1 = function (rMm) { return 200 + (d.t2 - 200) * (rMm - 50) / 5; };
+  var chordL2 = function (rMm) { return d.t2 + (40 - d.t2) * (rMm - 55) / 30; };
+  ck("分层对数（管壁）：T(52.5 mm) = 199.9801，略低于本层弦 199.9805（差 0.0005 K）",
+    approx(d.tempAt(0.0525), 199.9801, 0.0001) && d.tempAt(0.0525) < chordL1(52.5));
+  ck("分层对数（保温层）：T(70 mm) = 111.34，低于本层弦 119.98",
+    approx(d.tempAt(0.070), 111.34, 0.01) && d.tempAt(0.070) < chordL2(70));
+  ck("分层对数（反向保温层）：T(70 mm) = 128.66，高于本层弦 120.02",
+    approx(rev.tempAt(0.070), 128.66, 0.01) && rev.tempAt(0.070) > (rev.t2 + (200 - rev.t2) * 15 / 30));
+  var hi = compute({ t1: 200, t3: 40, d2: 30, k2: 100 });
+  ck("反例 CE1：k2 = 100 时 T(52.5 mm) = 173.19，低于总弦 188.57（复合整体不在总弦上方）",
+    approx(hi.tempAt(0.0525), 173.19, 0.01) && hi.tempAt(0.0525) < 200 + (40 - 200) * 2.5 / 35);
+  var hiRev = compute({ t1: 40, t3: 200, d2: 30, k2: 100 });
+  ck("反例 CE2：反向 k2 = 100 时 T2 = 92.37 °C，距低温 52.37 K（不贴近低温）",
+    approx(hiRev.t2, 92.37, 0.01) && (hiRev.t2 - 40) > 50);
+  var micro = compute({ t1: 40.001, t3: 40, d2: 30, k2: 0.05 });
+  ck("反例 CE3：T1 = 40.001 °C 时 q′ = 7.22×10⁻⁴ W/m，微小但非零（不是等温）",
+    micro.q > 0 && micro.q < 0.01 && approx(micro.q, 0.0007215, 0.000001));
+  ck("两层热流一致：ΔT1/R′1 = ΔT2/R′2 = q′", approx(d.dt1 / d.R1, d.q, 1e-6) && approx(d.dt2 / d.R2, d.q, 1e-6));
+  var before = JSON.stringify(state);
+  var illegalOk = !validate("t1", "abc").ok && !validate("t1", "999").ok &&
+    !validate("d2", "-1").ok && !validate("k2", "").ok && JSON.stringify(state) === before;
+  ck("非法输入被拒绝（非数字 / 超范围 / 负厚度 / 空值），且不改状态", illegalOk);
+  var passed = items.filter(function (x) { return x.ok; }).length;
+  var list = document.getElementById("selfcheck-list");
+  list.innerHTML = items.map(function (x) {
+    return '<li class="' + (x.ok ? "pass" : "fail") + '">' + (x.ok ? "✓ " : "✗ ") + esc(x.name) + "</li>";
+  }).join("");
+  document.getElementById("selfcheck-summary").textContent =
+    "自检 " + passed + "/" + items.length + " 通过" + (passed === items.length ? "。" : "——有失败项，见上。");
+  window.__INS_SELFCHECK__ = { passed: passed, total: items.length, items: items };
+  return passed === items.length;
+}
+window.__INS_MODEL__ = {
+  compute: compute, setState: setState,
+  getState: function () { return Object.assign({}, state); },
+  runSelfChecks: runSelfChecks, validate: validate
+};
+render();
+runSelfChecks();
+</script>
+</body>
+</html>
