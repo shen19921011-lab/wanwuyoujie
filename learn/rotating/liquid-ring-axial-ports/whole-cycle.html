@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>液环泵整周：容积与状态判读</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "PingFang SC", "Microsoft YaHei", sans-serif; background: #f4f1ea; color: #222; }
+  main { max-width: 960px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 22px; margin: 6px 0 2px; }
+  .sub { color: #555; font-size: 14px; margin: 0 0 12px; }
+  .panel { background: #fff; border: 1px solid #d8d2c4; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .controls button { font-size: 15px; padding: 8px 16px; border-radius: 8px; border: 1px solid #8a7a5a; background: #fdf6e3; cursor: pointer; }
+  .controls button:disabled { opacity: .45; cursor: default; }
+  .controls label { font-size: 14px; }
+  .controls select { font-size: 15px; padding: 6px; border-radius: 6px; }
+  #status { font-size: 16px; font-weight: bold; margin: 8px 0 2px; }
+  #msg { font-size: 14px; color: #444; min-height: 20px; }
+  #ledger { font-size: 14px; line-height: 1.7; background: #faf7ef; border: 1px dashed #b8a888; border-radius: 8px; padding: 8px 10px; }
+  #ledger b { font-variant-numeric: tabular-nums; }
+  .bar { height: 12px; background: #eee; border: 1px solid #c9c2b2; border-radius: 6px; overflow: hidden; margin: 4px 0 8px; }
+  .bar > div { height: 100%; background: #e67e22; }
+  .bar > div.vol { background: #2e7d32; }
+  svg { width: 100%; height: auto; display: block; }
+  .lbl { font-size: 15px; fill: #222; font-weight: bold; }
+  .lbl-sm { font-size: 13px; fill: #444; }
+  .note { font-size: 14px; line-height: 1.8; }
+  .note li { margin-bottom: 4px; }
+  .warn { background: #fff4e0; border: 1px solid #d9a441; border-radius: 8px; padding: 10px 12px; font-size: 14px; line-height: 1.8; }
+  .port { fill: none; stroke-width: 12; opacity: .85; }
+  .port.active { stroke-width: 18; opacity: 1; }
+  @media (max-width: 480px) {
+    h1 { font-size: 19px; }
+    .controls button { flex: 1 1 40%; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <p class="sub"><a href="index.html">← 返回液环泵：一个排气孔，两个观察面</a>　·　<a href="../../catalog/index.html">课程目录</a></p>
+  <h1>液环泵整周：容积与状态判读</h1>
+  <p class="sub">偏心叶轮 — 液环 — 叶片间气室 — 吸排气口 · 全部参数为相对教学示意，无真实尺寸与操作参数</p>
+
+  <div class="panel">
+    <div class="controls">
+      <button id="btn-run">开始</button>
+      <button id="btn-step">单步（+3°）</button>
+      <button id="btn-reset">复位</button>
+      <label>转速（抽象档）
+        <select id="speed">
+          <option value="slow">慢</option>
+          <option value="mid" selected>中</option>
+          <option value="fast">快</option>
+        </select>
+      </label>
+    </div>
+    <div id="status">已暂停</div>
+    <div id="msg">跟踪 0 号气室：看它在吸气口容积增大时进气，离开吸气口后封闭压缩，对准排气口时排气。</div>
+    <div id="ledger">
+      叶轮转角 <b id="angle">0°</b>　·　跟踪气室 <b id="phase">封闭·容积增大</b>　·　容积变化 <b id="trend">—</b><br>
+      跟踪气室相对容积 <b id="vol">39%</b>
+      <div class="bar"><div class="vol" id="vol-bar" style="width:39%"></div></div>
+      跟踪气室相对气量 <b id="gas">39%</b>
+      <div class="bar"><div id="gas-bar" style="width:39%"></div></div>
+      跟踪气室相对压力 <b id="press">1.00×</b>　·　已完成整圈 <b id="cycles">0</b>
+    </div>
+  </div>
+
+  <div class="panel">
+    <svg id="diagram" viewBox="0 0 640 560" role="img" aria-label="液环真空泵剖视：偏心叶轮、液环、叶片间气室、吸气口与排气口">
+      <defs>
+        <marker id="arr-in" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#2e7d32"></path>
+        </marker>
+        <marker id="arr-out" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#c0392b"></path>
+        </marker>
+      </defs>
+      <!-- 液环：蓝色圆环（工作液/密封液），不是被抽送的气体 -->
+      <circle id="liquid-ring" cx="320" cy="260" r="185" fill="#3d8fd1" opacity="0.85"></circle>
+      <!-- 气室区底色 -->
+      <circle cx="320" cy="260" r="145" fill="#fff8e6"></circle>
+      <circle id="casing" cx="320" cy="260" r="185" fill="none" stroke="#333" stroke-width="2"></circle>
+      <!-- 吸排口：按气室中心角投影到液环内缘的教学弧段 -->
+      <path id="port-suction" class="port" stroke="#2e7d32"></path>
+      <path id="port-discharge" class="port" stroke="#c0392b"></path>
+      <!-- 吸气箭头（向内）与排气箭头（向外） -->
+      <line id="arrow-suction" stroke="#2e7d32" stroke-width="3" marker-end="url(#arr-in)"></line>
+      <line id="arrow-discharge" stroke="#c0392b" stroke-width="3" marker-end="url(#arr-out)"></line>
+      <g id="rotor"></g>
+      <circle id="tracked-port-point" r="4" fill="#fff" stroke="#334155" stroke-width="2"><title>0 号气室中心线在液环内缘的投影</title></circle>
+      <!-- 标注 -->
+      <text class="lbl" x="96" y="452">吸气口</text>
+      <text class="lbl-sm" x="60" y="472">容积增大 → 吸气</text>
+      <text class="lbl" x="505" y="88">排气口</text>
+      <text class="lbl-sm" x="505" y="108">容积减小 → 排气</text>
+      <text class="lbl" x="512" y="300">壳体</text>
+      <text class="lbl" x="512" y="205">液环（工作液）</text>
+      <text class="lbl-sm" x="512" y="223">密封液，非被抽气体</text>
+      <text class="lbl" x="30" y="60">偏心叶轮</text>
+      <text class="lbl-sm" x="30" y="78">叶轮中心偏向排气侧</text>
+      <text class="lbl-sm" x="30" y="530">红色粗边 = 跟踪气室（0 号） · 橙色点 = 气室内的气体（相对气量） · 蓝色环 = 液环</text>
+      <text class="lbl-sm" x="30" y="552">叶轮顺时针转动 · 吸气口在左下、排气口在右上</text>
+    </svg>
+  </div>
+
+  <div class="warn"><b>图示边界：</b>图中吸、排气弧段只是按气室中心角画出的相位投影，不是液环内缘上的真实开口；实际吸排气口（以常见结构为例）位于端盖或中间配流板上。本图不表示气室与端口的部分重叠或流通面积，顺时针仅为本图视角。</div>
+  <div class="panel">
+    <ol class="note">
+      <li><b>吸气：</b>气室转到吸气口时，叶轮偏心使它离液环越来越远，相对容积增大，气体被吸入（相对气量上升）。</li>
+      <li><b>封闭压缩：</b>气室离开吸气口后，两端都被液环与叶片封住；继续转动，相对容积减小，气体被压缩，相对压力上升（相对气量不变）。</li>
+      <li><b>排气：</b>气室对准排气口时，相对容积继续减小，气体被推出（相对气量下降、相对压力回落）。</li>
+      <li><b>再吸气：</b>排完气的气室转过排气口后，相对容积重新增大，但只有再次对准吸气口时才重新进气。</li>
+      <li><b>液环不是气体：</b>蓝色液环是随叶轮旋转的工作液/密封液，它把各气室彼此隔开、封住；被抽送的气体只在叶片之间的气室里（橙色点）。</li>
+    </ol>
+  </div>
+
+  <div class="warn">
+    <b>注意（不是工程依据）：</b>本页只讲“偏心 → 容积变化 → 吸气 / 压缩 / 排气”一个机理。
+    相对容积、相对气量、相对压力均为教学相对值，没有真实尺寸、转速、流量与压力数值；
+    不作选型、开停机、现场供液、真空极限或任何现场操作依据。
+    单级示意，不讲多级、供液回路与分离器。
+  </div>
+  <div class="warn"><b>来源与边界：</b>本页为原创自绘 SVG 与原创状态机，无第三方代码、图片或字体；原理参考 Busch 公开技术文章《Liquid Ring Vacuum Pumps》（只引用偏心叶轮、液环密封、气室容积随转角变化的原理，未复制文字与插图，性能数值未引用）。图中吸、排气弧段是气室中心角的相位投影，不是实际孔位置；不计算气室与端口的部分重叠或流通面积。</div>
+</main>
+<script>
+'use strict';
+// PROD2-RD/LIQUID-RING-TEACH/v0.2/repair/1 — single-stage liquid-ring teaching model.
+// Geometry (SVG px, y down; angle deg, 0=east, 90=south, 180=west, 270=north; increasing = clockwise):
+// casing centre C=(320,260) R=185; liquid-ring inner circle centre C r=145;
+// impeller centre I=(360,260) (eccentric +40 toward discharge side); hub r=58; 8 blades.
+// Chamber radial depth t(a)-58, t(a) = distance from I along direction a to the ring inner circle:
+//   t = -40*cos(a) + sqrt(1600*cos^2(a) + 19425); west 185 (max volume), east 105 (min volume).
+// Port windows use the impeller-centred chamber angle; project them to the
+// liquid-ring inner edge to draw in the casing-centred SVG coordinates.
+const CX = 320, CY = 260, RING_R = 145, HUB_R = 58, IX = 360, IY = 260, N = 8, STEP = 45;
+const PORTS = { suction: [100, 170], discharge: [285, 345] };
+const SPEEDS = { slow: 1.5, mid: 3, fast: 6 };
+const NS = 'http://www.w3.org/2000/svg';
+const rad = (d) => d * Math.PI / 180;
+const norm = (a) => ((a % 360) + 360) % 360;
+function tipDist(aDeg) {
+  const c = Math.cos(rad(aDeg));
+  return -40 * c + Math.sqrt(1600 * c * c + 19425);
+}
+function tipPoint(aDeg) {
+  const t = tipDist(aDeg);
+  return [IX + t * Math.cos(rad(aDeg)), IY + t * Math.sin(rad(aDeg))];
+}
+function pt(cx, cy, r, aDeg) { return [cx + r * Math.cos(rad(aDeg)), cy + r * Math.sin(rad(aDeg))]; }
+function arcPoints(cx, cy, r, a0, a1, n) {
+  const out = [];
+  for (let i = 0; i <= n; i++) out.push(pt(cx, cy, r, a0 + (a1 - a0) * i / n));
+  return out;
+}
+function relVol(aDeg) { return (tipDist(aDeg) - HUB_R) / (185 - HUB_R); } // 0.37..1.00
+function phaseOf(aDeg) {
+  const a = norm(aDeg);
+  const trend = volumeTrend(a);
+  const inPort = ([start, end]) => a >= start && a <= end;
+  if (trend === '增大' && inPort(PORTS.suction)) return '吸气';
+  if (trend === '减小' && inPort(PORTS.discharge)) return '排气';
+  if (trend === '减小') return '封闭压缩';
+  return trend === '增大' ? '封闭·容积增大' : '封闭·容积极值';
+}
+function volumeTrend(aDeg) {
+  const a = norm(aDeg);
+  if (a === 0 || a === 180) return '不变';
+  return a < 180 ? '增大' : '减小';
+}
+function drawPorts() {
+  for (const [kind, [start, end]] of Object.entries(PORTS)) {
+    const p0 = tipPoint(start), p1 = tipPoint(end);
+    const xy = (p) => p.map((v) => v.toFixed(4)).join(',');
+    document.getElementById('port-' + kind).setAttribute('d',
+      `M${xy(p0)} A${RING_R},${RING_R} 0 0,1 ${xy(p1)}`);
+
+    const a = (start + end) / 2;
+    const rim = tipDist(a);
+    const near = pt(IX, IY, rim - 22, a);
+    const far = pt(IX, IY, rim + 22, a);
+    const [from, to] = kind === 'suction' ? [far, near] : [near, far];
+    const arrow = document.getElementById('arrow-' + kind);
+    arrow.setAttribute('x1', from[0]); arrow.setAttribute('y1', from[1]);
+    arrow.setAttribute('x2', to[0]); arrow.setAttribute('y2', to[1]);
+  }
+}
+drawPorts();
+
+// ---- build rotor elements once; geometry is recomputed every frame ----
+// (The rotor is eccentric: blade tips must stay on the liquid-ring inner
+// circle, which is centred on the casing, not on the impeller. A rigid
+// rotation about the impeller centre would swing the chamber outer arcs
+// off the ring, so polygons/blades/dots are re-laid-out per frame.)
+const rotor = document.getElementById('rotor');
+const chambers = []; // {poly, dots[], gas}
+const bladeLines = [];
+for (let i = 0; i < N; i++) {
+  const poly = document.createElementNS(NS, 'polygon');
+  poly.setAttribute('id', 'chamber-' + i);
+  poly.setAttribute('fill', '#e67e22');
+  poly.setAttribute('fill-opacity', '0.25');
+  poly.setAttribute('stroke', i === 0 ? '#c0392b' : '#8a7a5a');
+  poly.setAttribute('stroke-width', i === 0 ? '3.5' : '1');
+  rotor.appendChild(poly);
+  // gas dots inside the chamber (max 5; shown count follows relative gas amount)
+  const dots = [];
+  for (let k = 0; k < 5; k++) {
+    const dot = document.createElementNS(NS, 'circle');
+    dot.setAttribute('r', '5');
+    dot.setAttribute('fill', '#b45309');
+    rotor.appendChild(dot);
+    dots.push(dot);
+  }
+  chambers.push({ poly, dots, gas: relVol(norm((i + 0.5) * STEP)) });
+}
+// blades
+const blades = document.createElementNS(NS, 'g');
+blades.setAttribute('id', 'blades');
+for (let i = 0; i < N; i++) {
+  const line = document.createElementNS(NS, 'line');
+  line.setAttribute('stroke', '#555'); line.setAttribute('stroke-width', '5');
+  blades.appendChild(line);
+  bladeLines.push(line);
+}
+rotor.appendChild(blades);
+// hub + tracked-chamber marker "0"
+const hub = document.createElementNS(NS, 'circle');
+hub.setAttribute('cx', IX); hub.setAttribute('cy', IY); hub.setAttribute('r', HUB_R);
+hub.setAttribute('fill', '#9aa5ad'); hub.setAttribute('stroke', '#555'); hub.setAttribute('stroke-width', '2');
+rotor.appendChild(hub);
+const hubDot = document.createElementNS(NS, 'circle');
+hubDot.setAttribute('cx', IX); hubDot.setAttribute('cy', IY); hubDot.setAttribute('r', '6'); hubDot.setAttribute('fill', '#333');
+rotor.appendChild(hubDot);
+const mark = document.createElementNS(NS, 'text');
+mark.setAttribute('text-anchor', 'middle'); mark.setAttribute('font-size', '16');
+mark.setAttribute('font-weight', 'bold'); mark.setAttribute('fill', '#c0392b');
+mark.textContent = '0';
+rotor.appendChild(mark);
+function layoutGeometry() {
+  for (let i = 0; i < N; i++) {
+    const b0 = norm(totalAngle + i * STEP), b1 = b0 + STEP, ac = b0 + STEP / 2;
+    const p0 = tipPoint(b0), p1 = tipPoint(b1);
+    const c0 = Math.atan2(p0[1] - CY, p0[0] - CX) * 180 / Math.PI;
+    let c1 = Math.atan2(p1[1] - CY, p1[0] - CX) * 180 / Math.PI;
+    // unwrap: tip angle seen from the casing centre increases with blade angle;
+    // atan2 wraps at +/-180, so take the short positive step from c0 to c1.
+    c1 = c0 + ((((c1 - c0) % 360) + 540) % 360) - 180;
+    const ring = arcPoints(CX, CY, RING_R, c0, c1, 4);
+    const h0 = pt(IX, IY, HUB_R, b0), h1 = pt(IX, IY, HUB_R, b1), hm = pt(IX, IY, HUB_R, ac);
+    const pts = [h0, p0, ...ring.slice(1, -1), p1, h1, hm];
+    chambers[i].poly.setAttribute('points', pts.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' '));
+    const depth = tipDist(ac) - HUB_R;
+    chambers[i].dots.forEach((dot, k) => {
+      const rr = HUB_R + depth * (0.30 + 0.16 * (k % 3));
+      const q = pt(IX, IY, rr, ac + (k - 2) * 5);
+      dot.setAttribute('cx', q[0].toFixed(1));
+      dot.setAttribute('cy', q[1].toFixed(1));
+    });
+    const h = pt(IX, IY, HUB_R, b0), t = tipPoint(b0);
+    bladeLines[i].setAttribute('x1', h[0].toFixed(1)); bladeLines[i].setAttribute('y1', h[1].toFixed(1));
+    bladeLines[i].setAttribute('x2', t[0].toFixed(1)); bladeLines[i].setAttribute('y2', t[1].toFixed(1));
+  }
+  const ac0 = norm(totalAngle + STEP / 2);
+  const mc = pt(IX, IY, HUB_R + (tipDist(ac0) - HUB_R) / 2, ac0);
+  mark.setAttribute('x', mc[0].toFixed(1)); mark.setAttribute('y', (mc[1] + 5).toFixed(1));
+}
+
+// ---- state + simulation ----
+let totalAngle = 0, running = false, timer = null, runToken = 0;
+const $ = (id) => document.getElementById(id);
+function tracked() {
+  const a = norm(totalAngle + STEP / 2);
+  const v = relVol(a);
+  return { a, v, phase: phaseOf(a), trend: volumeTrend(a), gas: chambers[0].gas, press: chambers[0].gas / Math.max(v, 0.3) };
+}
+function tick() {
+  const step = SPEEDS[$('speed').value] || 3;
+  totalAngle += step;
+  advanceGas();
+  render();
+}
+function stepOnce() { totalAngle += 3; advanceGas(); render(); }
+function advanceGas() {
+  for (let i = 0; i < N; i++) {
+    const a = norm(totalAngle + (i + 0.5) * STEP);
+    const ph = phaseOf(a);
+    if (ph === '吸气') chambers[i].gas += (1 - chambers[i].gas) * 0.22;
+    else if (ph === '排气') chambers[i].gas *= 0.55;
+    chambers[i].gas = Math.min(1, Math.max(0.02, chambers[i].gas));
+  }
+}
+function render() {
+  layoutGeometry();
+  for (let i = 0; i < N; i++) {
+    const c = chambers[i];
+    c.poly.setAttribute('fill-opacity', (0.12 + 0.55 * c.gas).toFixed(2));
+    const n = Math.round(c.gas * 5);
+    c.dots.forEach((d, k) => { d.style.display = k < n ? '' : 'none'; });
+  }
+  const t = tracked();
+  const [portX, portY] = tipPoint(t.a);
+  $('tracked-port-point').setAttribute('cx', portX);
+  $('tracked-port-point').setAttribute('cy', portY);
+  $('angle').textContent = Math.round(norm(totalAngle)) + '°';
+  $('phase').textContent = t.phase;
+  $('trend').textContent = t.trend;
+  $('vol').textContent = Math.round(t.v * 100) + '%';
+  $('vol-bar').style.width = Math.round(t.v * 100) + '%';
+  $('gas').textContent = Math.round(t.gas * 100) + '%';
+  $('gas-bar').style.width = Math.round(t.gas * 100) + '%';
+  $('press').textContent = t.press.toFixed(2) + '×';
+  $('cycles').textContent = String(Math.floor(totalAngle / 360));
+  $('port-suction').classList.toggle('active', t.phase === '吸气');
+  $('port-discharge').classList.toggle('active', t.phase === '排气');
+  $('msg').textContent =
+    t.phase === '吸气' ? '跟踪气室正在吸气：相对容积增大，气体进入，相对气量上升。' :
+    t.phase === '排气' ? '跟踪气室正在排气：相对容积减小，气体被推出，相对气量下降。' :
+    t.phase === '封闭压缩' ? '跟踪气室已离开吸气口：封闭压缩中，相对容积减小，相对压力上升，相对气量不变。' :
+    t.trend === '不变' ? '跟踪气室处于容积极值，未挂口，暂不交换气体。' :
+    '跟踪气室封闭中：相对容积正在增大，但未对准吸气口，暂不进气。';
+}
+function start() {
+  if (running) return;
+  running = true;
+  $('btn-run').textContent = '暂停';
+  $('btn-step').disabled = true;
+  $('status').textContent = '运行中';
+  const token = ++runToken;
+  timer = setInterval(() => { if (token !== runToken) return; tick(); }, 50);
+}
+function stop() {
+  running = false;
+  runToken++;
+  if (timer) { clearInterval(timer); timer = null; }
+  $('btn-run').textContent = '开始';
+  $('btn-step').disabled = false;
+  $('status').textContent = '已暂停';
+  render();
+}
+function reset() {
+  stop();
+  totalAngle = 0;
+  for (let i = 0; i < N; i++) chambers[i].gas = relVol(norm((i + 0.5) * STEP));
+  render();
+}
+$('btn-run').addEventListener('click', () => { running ? stop() : start(); });
+$('btn-step').addEventListener('click', () => { if (!running) stepOnce(); });
+$('btn-reset').addEventListener('click', reset);
+render();
+</script>
+</body>
+</html>
