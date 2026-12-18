@@ -1,0 +1,120 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>阀已全开，冷出为什么还偏高？</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f5;color:#143442;font:16px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums}main{max-width:1030px;margin:auto;padding:22px}header{background:#123644;color:white;border-radius:18px;padding:22px}h1{font-size:clamp(22px,4vw,32px);margin:5px 0 12px}strong{display:block;color:#ffe1a5;border-left:3px solid #ffbf61;padding-left:10px}small{color:#50717a}header small{color:#92e2da;letter-spacing:.1em}button{font:inherit;padding:8px 12px;border-radius:9px;background:white;border:1px solid #aac1c8;color:#143442;cursor:pointer;min-height:44px}button[aria-pressed=true]{background:#105e62;color:white}button:focus-visible,input:focus-visible{outline:3px solid #ed9435}nav,.line{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:14px 0}section,aside{background:white;border:1px solid #dbe6e7;border-radius:15px;padding:16px;margin-bottom:12px;min-width:0}h2{font-size:18px;margin:0 0 8px}p{margin:6px 0}.grid{display:grid;grid-template-columns:1.25fr 1fr;gap:12px}svg{width:100%;display:block}input{width:100%;accent-color:#006e68}table{width:100%;border-collapse:collapse;text-align:right;font-size:15px}th,td{border-bottom:1px solid #e0e9ea;padding:7px 2px}th:first-child,td:first-child{text-align:left}td:last-child,.auto{color:#00746d;font-weight:bold}.hold{color:#a44b16}aside{background:#fff5df;border:0;margin:12px 0 0}#ledger{background:#e6efef;margin-top:10px}#notice{color:#963f13}summary{cursor:pointer} [hidden]{display:none!important}@media(max-width:780px){.grid{grid-template-columns:1fr;gap:0}main{padding:10px}section,header{padding:13px}button,table{font-size:14px}button{padding:7px 9px}}
+</style><main>
+<header><small>水系统联动　/　反馈与限幅</small><h1>阀已全开，冷出为什么还偏高？</h1><strong>虚构无量纲反馈示意，不代表实测动态或控制器整定</strong><a style="display:inline-block;color:#a4f1dc;padding:10px 0 0" href="legacy.html">原扰动练习 · A/B 预测、C 判读与阀位 / UA →</a></header>
+<nav><button id="hot">热入 80 → 90°C</button><button id="flat">无扰动</button><button id="stop">0% 停流</button><button id="reset">↺ 复位</button></nav>
+<p id="notice" role="status"></p>
+<div id="work"><p id="intro"></p>
+<div class="grid"><section><h2>01　两种策略的过渡读数</h2>
+<small><b class="hold">┅ 保持阀位</b>　<b class="auto">━ 有界反馈</b>　灰线为当前步</small>
+<div id="charts"></div>
+<label for="seek">查看步号 <b id="num"></b></label><input type="range" id="seek" min="0" max="30" step="1" value="0">
+<div class="line" id="keys" hidden><button id="k2">第 2 步</button><button id="k3">第 3 步</button><button id="k12">第 12 步</button><button id="k13">第 13 步</button><button id="k30">第 30 步</button></div>
+<small>上图取本步更新后的冷出 Yₙ₊₁，下图取本步实际阀位。两线重合时为同值。横轴仅为步号。</small></section>
+<section><h2 id="heading"></h2><div id="readings" aria-live="polite"></div><aside id="insight" hidden></aside></section></div>
+<section id="quiz"><h2>02　标出反馈组的四个事件</h2>
+<p>拖动上方步号，比较相邻两步。按横轴 n 记录，步末 Yₙ₊₁ 归入第 n 步。多个事件可以选同一步。判断截断时比较请求与实际阀位。</p>
+<div style="display:grid;gap:8px;margin:12px 0"><label style="display:flex;align-items:center;justify-content:space-between;gap:6px">热入首次改变<select id="inlet" autocomplete="off" style="font:inherit;min-height:44px;border:1px solid #aac1c8;border-radius:8px;background:white;color:#143442"><option value="">选步</option><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></label><label style="display:flex;align-items:center;justify-content:space-between;gap:6px">冷出首次偏离目标（步末）<select id="outlet" autocomplete="off" style="font:inherit;min-height:44px;border:1px solid #aac1c8;border-radius:8px;background:white;color:#143442"><option value="">选步</option><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></label><label style="display:flex;align-items:center;justify-content:space-between;gap:6px">实际阀位首次改变<select id="valveStep" autocomplete="off" style="font:inherit;min-height:44px;border:1px solid #aac1c8;border-radius:8px;background:white;color:#143442"><option value="">选步</option><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></label><label style="display:flex;align-items:center;justify-content:space-between;gap:6px">请求首次被截断<select id="clipStep" autocomplete="off" style="font:inherit;min-height:44px;border:1px solid #aac1c8;border-radius:8px;background:white;color:#143442"><option value="">选步</option><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></label></div>
+<button id="send" style="background:#105e62;color:white">提交判读</button>
+<p id="msg" role="status"></p></section>
+<section id="summary" hidden><h2>03　最终能回到目标吗？</h2><p id="limits"></p></section>
+<section id="ledger"><h2>单独核账　/　本步输入对应的稳态</h2><p>假如保持本步的热入与阀位，最终会达到下列稳态。这里不用过渡读数算热量。</p><div id="accounts"></div></section>
+<details><summary>查看教学假设与边界</summary><p>两组从 80% 起步，冷入 20°C，热流 5 kg/s，UA 为 8 kW/K。虚构定性质水，定速泵、逆流换热器、阀串联。冷流由稳态工作点直接给出。</p>
+<p>目标 R 取初始稳态冷出。每步先读 Yₙ，高于目标则在上一步实际阀位上加 2 个百分点，低则减 2，误差不超过 10⁻⁹ K 时保持。只有内部请求可截到 50%–100%，不积存越限量。保持组始终为 80%。</p>
+<p>两组均按 Yₙ₊₁ = (Yₙ + Fₙ)/2 合成读数，Fₙ 是本步稳态冷出。阀位仅取整数，热入仅取 80 或 90°C。半权更新和步号不对应实际时间。停流退出比较。</p></details></div></main><script>
+const $=id=>document.getElementById(id),tol=1e-9;
+function solve(p,ua=8,tin=80){
+ if(tin!==80&&tin!==90)throw Error("未知热边界");
+ if(!Number.isInteger(p)||p<0||p>100||!Number.isFinite(ua)||ua<=0)throw Error('输入越界');
+ if(p===0)return {p,q:0,h:20,f:0,v:null,tc:null,th:null,Q:null,cold:null,hot:null,diff:null};
+ const a=p/100,q=Math.sqrt(20)*a/Math.hypot(1,a),f=q*q/2,h=20-f,v=(q/a)**2;
+ const c=4.18*q,b=4.18*5,r=c/b,u=-Math.expm1(-ua/c*(1-r)),Q=(tin-20)*c*u/(1-r+r*u);
+ const tc=20+Q/c,th=tin-Q/b,cold=c*(tc-20),hot=b*(tin-th),diff=cold-hot;
+ if(![q,h,f,v,tc,th,Q,cold,hot,diff].every(Number.isFinite)||Math.abs(h-f-v)>tol||Math.abs(diff)>tol||tc>tin+tol||th<20-tol||tc<20-tol||th>tin+tol)throw Error('模型校验未通过');
+ return {p,q,h,f,v,tc,th,Q,cold,hot,diff}
+}
+const R=solve(80).tc,fmt=x=>x.toFixed(4)
+function step(p,t,y,auto){
+ if(!Number.isInteger(p)||p<50||p>100||![80,90].includes(t)||!Number.isFinite(y)||y<20||y>90||typeof auto!=='boolean')return null
+ const u=p+(auto&&Math.abs(y-R)>tol?2*Math.sign(y-R):0),v=Math.max(50,Math.min(100,u)),s=solve(v,8,t),z=(s.tc+y)/2
+ return {...s,u,t,y,z,e:z-R,clip:u!==v}
+}
+function trace(t,auto){
+ let p=80,y=R,out=[]
+ for(let i=0;i<=30;i++){
+  let r=step(p,i<2?80:t,y,auto)
+  if(!r)return null
+  out.push(r);p=r.p;y=r.z
+ }
+ return out
+}
+function graph(key,label,lo,hi,lines,n){
+ const x=i=>38+12*i,y=v=>14+(hi-v)*102/(hi-lo)
+ let g='<svg viewBox="0 0 420 149" role="img" aria-label="'+label+'" font-size="12" fill="#42626a">'
+ for(const a of [hi,(hi+lo)/2,lo])g+='<path stroke="#dfebed" d="M38 '+y(a)+'H398"/><text x="3" y="'+(y(a)+4)+'">'+a+'</text>'
+ for(const i of [0,5,10,15,20,25,30])g+='<text text-anchor="middle" x="'+x(i)+'" y="136">'+i+'</text>'
+ if(key==='z')g+='<path stroke="#7c839c" stroke-dasharray="2 3" d="M38 '+y(R)+'H398"/>'
+ g+='<path stroke="#657984" d="M'+x(n)+' 9V119"/>'
+ for(const j of [1,0]){
+  const col=j?'#00746d':'#b95313'
+  g+='<polyline fill="none" stroke="'+col+'" stroke-width="3" stroke-dasharray="'+(j?'none':'6 5')+'" points="'+lines[j].map((r,i)=>x(i)+','+y(r[key])).join(' ')+'"/><circle cx="'+x(n)+'" cy="'+y(lines[j][n][key])+'" r="'+(j?5:3)+'" fill="'+col+'"/>'
+ }
+ return '<p><b>'+label+'</b>　<small>步号 n</small></p>'+g+'</svg>'
+}
+function table(list){return '<table><thead><tr><th>读数</th><th class="hold">保持</th><th class="auto">反馈</th></tr></thead><tbody>'+list.map(([k,a,b])=>'<tr><td>'+k+'</td><td>'+a+'</td><td>'+b+'</td></tr>').join('')+'</tbody></table>'}
+let mode=90,graded=false
+const picks=['inlet','outlet','valveStep','clipStep']
+function gate(t){
+ $('quiz').hidden=t!==90
+ for(const id of ['keys','insight','summary'])$(id).hidden=t===0||(t===90&&!graded)
+ if(t===80)$('keys').hidden=true
+}
+function clearQuiz(wipe){
+ graded=false
+ if(wipe)for(const id of picks)$(id).value=''
+ $('msg').textContent=''
+ gate(mode)
+}
+for(const id of picks)$(id).onchange=()=>clearQuiz(false)
+$('send').onclick=()=>{
+ if(mode!==90)return
+ const values=picks.map(id=>$(id).value)
+ if(!values.every(v=>/^(?:[0-9]|[12][0-9]|30)$/.test(v))){
+  clearQuiz(false);$('msg').textContent='请为四项都选择有效步号。';return
+ }
+ const data=trace(90,true)
+ const [a,b,c,d,top]=[r=>r.t!==80,r=>Math.abs(r.z-R)>tol,r=>r.p!==80,r=>r.clip,r=>r.p===100].map(fn=>data.findIndex(fn))
+ const errors=['热入','冷出','阀位','截断'].filter((_,i)=>Number(values[i])!==[a,b,c,d][i])
+ graded=true;gate(mode)
+ $('msg').textContent=(errors.length?'再核对'+errors.join('、')+'。':'全部正确。')+'第 '+a+' 步热入改变，第 '+b+' 步末冷出首次偏离。两项同列，步内先变输入再更新读数。第 '+c+' 步才根据已有偏差改变阀位。第 '+top+' 步请求与实际均为 100%，第 '+d+' 步请求 102%、实际 100%，此时首次截断。'
+}
+
+function show(t,n){
+ if(![80,90,0].includes(t)||!Number.isInteger(n)||n<0||n>30){$('notice').textContent='输入超出教学域，已拒绝。下方保留上次有效记录。';return false}
+ if(mode!==t)clearQuiz(true);gate(t);mode=t;$('work').hidden=t===0;$('seek').value=String(n)
+ for(const [id,v] of [['hot',90],['flat',80],['stop',0]])$(id).setAttribute('aria-pressed',String(t===v))
+ $('notice').textContent=''
+ if(!t){
+  for(const id of ['intro','charts','readings','insight','limits','accounts','heading','num'])$(id).innerHTML=''
+  $('notice').textContent='0% 理想隔离 · 冷流 0 L/s，泵扬程 20 m。流动阀损、出口温度、热账与反馈比较均为 N/A。';return true
+ }
+ const L=[trace(t,false),trace(t,true)],a=L[0][n],b=L[1][n],first=L[1].findIndex(r=>r.clip),top=L[1].findIndex(r=>r.p===100)
+ const pair=(name,k,f=fmt)=>[name,f(a[k]),f(b[k])]
+ $('intro').textContent='共同起点 80%　·　目标 '+fmt(R)+' °C　·　'+(t===90?'热入由 80 升到 90 °C，请从读数找出变化步号':'热入始终为 80 °C，两条线重合')
+ $('num').textContent=n;$('heading').textContent='第 '+n+' 步　·　热入 '+a.t+' °C'
+ $('charts').innerHTML=graph('z','冷出 °C · 点线为目标',46,52,L,n)+graph('p','实际阀位 %',80,100,L,n)
+ $('readings').innerHTML=table([pair('步初冷出 °C','y'),pair('请求阀位 %','u',String),pair('实际阀位 %','p',String),pair('冷流 L/s','q'),pair('步末冷出 °C','z'),pair('步末偏差 K','e'),pair('本步截断','clip',v=>v?'是':'否')])
+ $('insight').textContent=t===80?'无扰动，起点就是目标。两组阀位与温度读数完全一致。':n<2?'从第 2 步开始，先看热入，再看实际阀位。':n===2?'热入先变。步初读数仍在目标上，两组阀位都未变。':n===3?'反馈首次开大。冷出仍在上升，但已低于保持组。':n<top?'冷出高于目标，反馈组冷流增大，抵消部分升温。':n===top?'请求与实际都是 100%。刚到上限，尚未截断。':'请求 102%，实际 100%。下一步仍从实际值出发。'
+ const min=solve(100,8,t).tc
+ $('limits').textContent=t===80?'两组偏差均为 0 K，全程未触限。':'第 '+top+' 步到顶，第 '+first+' 步首次截断。保持组最终高出 '+fmt(solve(80,8,t).tc-R)+' K。全开时冷出已是允许范围内最低值 '+fmt(min)+' °C，仍高出目标 '+fmt(min-R)+' K。反馈减小了偏差，继续等待也无法消除它。'
+ $('accounts').innerHTML=table([pair('稳态冷出 °C','tc'),pair('稳态热出 °C','th'),pair('冷侧吸热 kW','cold'),pair('热侧放热 kW','hot'),pair('绝对差 kW','diff',x=>Math.abs(x).toExponential(1))])
+ return true
+}
+$('seek').oninput=()=>show(mode,$('seek').valueAsNumber)
+for(const n of [2,3,12,13,30])$('k'+n).onclick=()=>show(mode,n)
+$('flat').onclick=()=>show(80,0);$('stop').onclick=()=>show(0,0)
+$('reset').onclick=$('hot').onclick=()=>{clearQuiz(true);document.querySelector('details').open=false;show(90,0)}
+clearQuiz(true);show(90,0)
+</script></html>
