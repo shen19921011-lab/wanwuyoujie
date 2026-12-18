@@ -1,0 +1,41 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>双螺杆 · 找回同一工作腔</title><style>
+*{box-sizing:border-box}body{margin:auto;max-width:920px;padding:20px;color:#172d3c;background:#f2f5f3;font:16px/1.55 system-ui,sans-serif}h1{font-size:clamp(24px,5vw,40px);margin:0}figure,section{margin:15px 0;background:white;border:1px solid #c6d4ce;border-radius:12px;padding:14px}button{font:inherit;padding:7px 12px;margin:3px;border:1px solid #648678;background:white;color:#203f39;border-radius:6px}button[aria-pressed=true]{background:#194f45;color:white}svg{width:100%;height:auto;background:#f6faf8}figcaption,output{display:block;min-height:2em}strong{color:#075c57}p{margin:.7em 0}
+</style><h1>双螺杆 · 找回同一工作腔</h1><p>把旧展开图停在进度 55（封闭缩容）。青色腔的左右边界是 370 和 500，橙点在 435。两个端口都已与这个腔隔开。</p>
+<figure><div id="views" role="group" aria-label="观察方向"><button data-view="0">空间剖开</button><button data-view="1">端向截面</button><button data-view="2">轴向侧视</button></div><svg viewBox="0 0 760 340" role="img" aria-labelledby="description" id="scene"></svg><figcaption id="caption"></figcaption></figure>
+<p>蓝灰为阳转子，紫灰为阴转子。虚线圈标记两端壳体内缘，青色表示一段齿槽内的气体，橙点 K 随视角保留。腔的封闭来自壳体、齿面和啮合边界的共同围合；图中将近侧壳体剖去。螺旋面、闭合边界和 K 的周向方位均作教学简化。</p>
+<section><strong>读图题</strong><p>从旧图的 435 橙点出发，切到端向截面再看轴向侧视。哪一处对应示踪气体？</p><div id="answers"><button data-a="0">A　进气端口内</button><button data-a="1">B　中段齿槽与壳壁之间</button><button data-a="2">C　阳转子实体内</button></div><output aria-live="polite" id="feedback"></output></section>
+<p style="max-width:56rem;margin:1rem auto;padding:0 1rem;color:#455b6b;font:14px/1.6 system-ui,sans-serif">来源说明：双螺杆原理参照 ASHRAE 手册与 Buckney 等公开文献的通用机理，图中齿形、腔体与标记均为原创教学示意，不复制原文与图。</p><script>
+const svg=document.querySelector('#scene'), tau=2*Math.PI;
+const views=['从斜上方看，左为进气端，右为排气端。青色腔位于阳转子齿槽中，橙点 K 在腔内。','沿轴从进气端看向排气端，在 K 处横切。虚线为壳壁，K 位于阳转子齿槽到壳壁之间。','沿轴线展开视野的正交侧视。两轴投影重合，透明剖示保留 K 所在齿槽；竖线标出端向截面。'];
+const rotors=[{x:-.88,n:4,s:1,offset:0},{x:.88,n:6,s:-2/3,offset:Math.PI/6}];
+// z runs from suction (0) to discharge (1). Both rotors use a common axial frame.
+function surface(r,z,a){let phase=a-r.s*(z-.55)*2.9-r.offset;return .84+.15*Math.cos(r.n*phase)}
+function point(r,z,a,radius){return [r.x+radius*Math.cos(a),radius*Math.sin(a),z]}
+function groove(z){return 3*Math.PI/4+(z-.55)*2.9}
+function pocket(z,t,outer){const span=Math.max(0,1-((z-.55)/.16)**2),a=groove(z)+t*.29*Math.sqrt(span),inner=surface(rotors[0],z,a);return point(rotors[0],z,a,inner+(1-inner)*(outer?span:0))}
+const key=point(rotors[0],.55,groove(.55),(.69+1)/2);
+function draw(mode){
+ const project=([x,y,z])=>mode===1?[380+128*x,169-128*y]:mode===2?[98+560*z,177-100*y]:[131+419*z+59*x,190-66*y+22*x-38*z];
+ const xy=p=>project(p).map(x=>x.toFixed(2)).join(',');
+ let markup='<title id="description">'+views[mode]+'</title>';
+ const path=(points,attrs)=>'<polyline points="'+points.map(xy).join(' ')+'" '+attrs+'/>';
+ const ring=(r,z,wall)=>Array.from({length:97},(_,i)=>{let a=tau*i/96;return point(r,z,a,wall?1:surface(r,z,a))});
+ const poly=(ps,color)=>path([...ps,ps[0]],'fill="'+color+'" stroke="'+color+'" stroke-width=".5"');
+ if(mode===1){for(const [i,r] of rotors.entries()){markup+=poly(ring(r,.55,false),i?'#998da5':'#7898ac');markup+=path(ring(r,.55,true),'fill="none" stroke="#536c66" stroke-dasharray="5 4"')}}
+ else{
+ let facets=[];for(const [i,r] of rotors.entries())for(let j=0;j<20;j++)for(let h=0;h<48;h++){
+ let ps=[[j,h],[j+1,h],[j+1,h+1],[j,h+1]].map(([j,h])=>{let z=j/20,a=tau*h/48+r.s*(z-.55)*2.9;return point(r,z,a,surface(r,z,a))});
+ let depth=ps.reduce((s,[x,y,z])=>s+(mode===2?-x:-x+.3*y-.28*z),0)/4;
+ let light=Math.round(57+12*Math.sin(tau*h/48)+8*Math.cos(r.n*tau*h/48));facets.push([depth,poly(ps,'hsl('+(i?275:202)+' 19% '+light+'%)')])}
+ facets.sort((a,b)=>a[0]-b[0]);markup+=facets.map(x=>x[1]).join('');for(const r of rotors)for(const z of [0,1])markup+=path(ring(r,z,true),'fill="none" stroke="#48605e" stroke-dasharray="4 4"');
+ }
+ if(mode===1){const ts=Array.from({length:31},(_,i)=>i/15-1);markup+=poly([...ts.map(t=>pocket(.55,t,true)),...ts.reverse().map(t=>pocket(.55,t,false))],'#00ac98')}
+ else{for(let j=0;j<36;j++){let z=.39+.32*j/36,next=.39+.32*(j+1)/36;markup+=poly([pocket(z,-1,true),pocket(next,-1,true),pocket(next,1,true),pocket(z,1,true)],'#00ac98')}if(mode===2)markup+=path([[0,-1.1,.55],[0,1.1,.55]],'fill="none" stroke="#245e58" stroke-dasharray="4 4"')}
+ let [x,y]=project(key);markup+='<circle cx="'+x+'" cy="'+y+'" r="5" fill="#ff9c23" stroke="#412b16"/><text x="'+(x+9)+'" y="'+(y-7)+'" font-size="20" font-weight="bold">K</text>';
+ markup+=mode===1?'<text x="224" y="322">阳转子</text><text x="466" y="322">阴转子</text>':'<text x="50" y="310">进气端 · z=0</text><text x="500" y="310">排气端 · z=1</text>';
+ svg.innerHTML=markup;document.querySelector('#caption').textContent=views[mode];for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',Number(b.dataset.view)===mode)
+}
+for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>draw(Number(b.dataset.view));
+for(const b of document.querySelectorAll('[data-a]'))b.onclick=()=>document.querySelector('#feedback').textContent=['再看端口状态。进度 55 时进气端已与这一腔隔开。','正确。端向截面的 K 在齿槽与壳壁间，轴向侧视的 K 落在同一段青色腔内。','再看橙点与齿面的边界。转子实体排开气体，示踪点位于齿槽外侧的气体中。'][b.dataset.a];
+draw(0);
+</script></html>
