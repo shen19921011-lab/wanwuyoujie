@@ -1,0 +1,23 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>启动期能量账｜证据实训</title><style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef3f2;color:#172d2d;font:1rem/1.65 system-ui,sans-serif}
+main{max-width:46rem;margin:auto;padding:clamp(1rem,5vw,2.5rem)}
+h1{font-size:clamp(1.7rem,5vw,2.5rem);line-height:1.2}
+section,details{background:white;border:1px solid #c7d6d3;border-radius:.7rem;padding:1rem;margin:1rem 0}
+h2{font-size:1.2rem;margin:0}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+caption{text-align:left;font-weight:650}
+th,td{padding:.4rem;text-align:left;border-bottom:1px solid #dce5e3}
+summary{cursor:pointer;font-weight:700}
+select{font:inherit;padding:.3rem;margin:.4rem 0;max-width:100%}
+small{display:block}
+
+[hidden]{display:none!important}button{font:inherit;padding:.6rem 1rem;border:1px solid #215c55;border-radius:.5rem;background:#215c55;color:white;cursor:pointer}button:disabled{opacity:.5}label{display:block}select{width:100%}button:focus-visible,select:focus-visible{outline:3px solid #a86b19}th,td{overflow-wrap:anywhere}#result{border-left:4px solid #215c55}small{color:#435b57}</style><main><small>证据实训室 · 独立练习 09 · 启动期能量账</small><p><a href="../index.html">← 返回证据实训室</a></p><h1>启动期少掉的热量，去了哪里？</h1><p>控制体包括整台换热器、设备金属及内部两侧流体。假定单相、无轴功、无泄漏，忽略动能和位能变化；真实边界焓流准确。</p><section><h2>同一60秒窗口</h2><table><tr><th>热侧净放热平均功率</th><td>100 kW</td></tr><tr><th>冷侧净吸热平均功率</th><td>70 kW</td></tr><tr><th>观察时长</th><td>60 s</td></tr></table><p>候选 A：纯蓄热，净散热为零。候选 B：纯热损，净储能为零。四组是独立假想证据，不是四套实际工况。</p></section><section><h2>先判，再核对</h2><p>以下散热记录假定来自完整外边界的独立核算，且与焓流同窗。区间为虚构总误差范围，非统计置信区间。向外净散热为正。</p><form id="quiz"><div id="cases"></div><label>若证据不同窗、边界不完整、误差漏算，或散热由两侧差额反推，应怎样处理？<select required name="boundary"><option value="">请选择</option><option value="force">仍强制二选一</option><option value="reject">拒判，补齐独立证据</option></select></label><button id="submit">提交全部判断</button></form><p id="status" role="status"></p></section><section id="result" hidden tabindex="-1" aria-live="polite"><h2>揭示与复算</h2><p>热侧 6000 kJ，冷侧 4200 kJ；净差 1800 kJ = 净储能 S + 净散热 L。因此 S = 1800 − L。</p><div id="ledger"></div><p>前两组只排除一个预设候选，不证明没有混合机制。第三组负端保留：观测区间允许该值，不代表必然负散热。第四组 900/900 是混合反例，拒绝原候选集合不等于否定守恒。</p><p id="boundaryFeedback"></p><button id="reset" type="button">清空重答</button></section><small>仅虚构教学，不是工业实测、现场诊断或操作依据。沿用 HX-EVIDENCE-CHALLENGE 的先判／补测记录／能量账／解释模式，旧页不变。</small></main><script>"use strict";
+const records=[[100,100],[1700,100],[900,1000],[900,100]];
+const options=[['A','与A相容，排除B'],['B','与B相容，排除A'],['both','两者均相容，拒判'],['neither','两者均不相容，拒绝原候选集合']];
+const net=100*60-70*60;
+function evaluate([m,u]){const lo=m-u,hi=m+u,a=lo<=0&&0<=hi,b=lo<=net&&net<=hi;return {lo,hi,slo:net-hi,shi:net-lo,key:a?(b?'both':'A'):(b?'B':'neither')}}
+const quiz=document.querySelector('#quiz'), result=document.querySelector('#result'), status=document.querySelector('#status');
+document.querySelector('#cases').innerHTML=records.map(([m,u],i)=>`<label>记录 ${i+1}：${m} ± ${u} kJ<select required name="r${i}"><option value="">请选择</option>${options.map(([k,t])=>`<option value="${k}">${t}</option>`).join('')}</select></label>`).join('');
+quiz.addEventListener('submit',e=>{e.preventDefault();if(result.hidden===false||!quiz.checkValidity())return;const data=new FormData(quiz);let score=0;document.querySelector('#ledger').innerHTML=records.map((r,i)=>{const x=evaluate(r),ok=data.get('r'+i)===x.key;score+=Number(ok);return `<p><b>记录 ${i+1}：${ok?'正确':'需复习'}</b><br>散热 [${x.lo}, ${x.hi}] kJ；储能 [${x.slo}, ${x.shi}] kJ。${options.find(a=>a[0]===x.key)[1]}。</p>`}).join('');const valid=data.get('boundary')==='reject';score+=Number(valid);document.querySelector('#boundaryFeedback').textContent=(valid?'正确。':'需复习。')+'前提破坏时拒判；不能用差额反推的散热来独立验证差额。';quiz.querySelectorAll('select,button').forEach(x=>x.disabled=true);status.textContent=`已锁定，${score}/5 项正确`;result.hidden=false;result.focus()});
+document.querySelector('#reset').addEventListener('click',()=>{quiz.querySelectorAll('select,button').forEach(x=>x.disabled=false);quiz.reset();result.hidden=true;document.querySelector('#ledger').textContent='';document.querySelector('#boundaryFeedback').textContent='';status.textContent='';quiz.querySelector('select').focus()});</script></html>
